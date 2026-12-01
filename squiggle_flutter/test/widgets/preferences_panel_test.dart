@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/preferences_panel.dart';
-import 'package:squiggle_flutter/widgets/squiggle_switch.dart';
 
 import '../support/test_database.dart';
 
@@ -43,7 +42,7 @@ void main() {
     expect(await database.preferencesDao.getValue('themeMode'), 'dark');
   });
 
-  testWidgets('grid visibility toggle reads and persists the preference', (
+  testWidgets('grid style selector reads and persists the preference', (
     tester,
   ) async {
     final database = createTestDatabase();
@@ -52,7 +51,7 @@ void main() {
       await tester.pump();
       await database.close();
     });
-    await database.preferencesDao.setValue('grid-lines-visible', 'false');
+    await database.preferencesDao.setValue('grid-lines-visible', 'off');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -65,20 +64,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Show grid'), findsOneWidget);
-    final toggle = find.byType(SquiggleSwitch);
-    expect(tester.widget<SquiggleSwitch>(toggle).value, isFalse);
-    expect(_namedToggle(toggled: false), findsOneWidget);
+    expect(find.text('Grid'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('Dots'), findsOneWidget);
+    expect(find.text('Lines'), findsOneWidget);
 
-    await tester.tap(toggle);
+    await tester.tap(find.text('Dots'));
     await tester.pumpAndSettle();
-
     expect(
       await database.preferencesDao.getValue('grid-lines-visible'),
-      'true',
+      'dots',
     );
-    expect(tester.widget<SquiggleSwitch>(toggle).value, isTrue);
-    expect(_namedToggle(toggled: true), findsOneWidget);
+
+    await tester.tap(find.text('Lines'));
+    await tester.pumpAndSettle();
+    expect(
+      await database.preferencesDao.getValue('grid-lines-visible'),
+      'lines',
+    );
   });
 
   testWidgets('close button dismisses the panel', (tester) async {
@@ -118,10 +121,3 @@ void main() {
     expect(find.byType(PreferencesPanel), findsNothing);
   });
 }
-
-Finder _namedToggle({required bool toggled}) => find.byWidgetPredicate(
-  (widget) =>
-      widget is Semantics &&
-      widget.properties.label == 'Show grid' &&
-      widget.properties.toggled == toggled,
-);
