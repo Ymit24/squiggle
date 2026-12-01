@@ -32,13 +32,13 @@ void main() {
       expect(await second.appStateDao.activeDocumentId(), 'doc-1');
     });
 
-    test('seeds grid-lines-visible preference to true on create', () async {
+    test('seeds grid-lines-visible preference to lines on create', () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);
 
       expect(
         await database.preferencesDao.getValue('grid-lines-visible'),
-        'true',
+        'lines',
       );
     });
 
