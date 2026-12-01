@@ -56,7 +56,11 @@ abstract class Node {
 
   void restoreFromDataModel(data.Node raw);
 
-  void paint(Canvas canvas, ImageRepository imageRepository);
+  void paint(
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Rect? visibleWorld,
+  });
 
   bool intersectsRect(Rect rect);
 

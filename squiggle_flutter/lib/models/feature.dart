@@ -113,6 +113,10 @@ class Feature extends Node {
   );
 
   @override
-  void paint(Canvas canvas, ImageRepository imageRepository) =>
+  void paint(
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Rect? visibleWorld,
+  }) =>
       kind.paint(this, canvas, imageRepository);
 }
