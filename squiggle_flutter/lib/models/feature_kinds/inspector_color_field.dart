@@ -21,14 +21,17 @@ class InspectorColorField extends InspectorField<Color> {
   InspectorFieldShell build(
     BuildContext context,
     void Function(Color) onUpdate,
-  ) => InspectorFieldShell(
-    label: label,
-    child: ColorRow(
-      presets: stylePresets.map((item) => item.strokeColor).toList(),
-      names: stylePresets.map((item) => item.name).toList(),
-      activePresetIndex: null,
-      noneEnabled: true,
-      onPresetSelected: (index) => onUpdate(stylePresets[index].strokeColor),
-    ),
-  );
+  ) {
+    final presets = stylePresetsFor(Theme.of(context).brightness);
+    return InspectorFieldShell(
+      label: label,
+      child: ColorRow(
+        presets: presets.map((item) => item.strokeColor).toList(),
+        names: presets.map((item) => item.name).toList(),
+        activePresetIndex: null,
+        noneEnabled: true,
+        onPresetSelected: (index) => onUpdate(presets[index].strokeColor),
+      ),
+    );
+  }
 }

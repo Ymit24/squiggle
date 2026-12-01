@@ -42,8 +42,8 @@ void main() {
       ),
     );
     expect(find.byTooltip('None'), findsOneWidget);
-    expect(find.byTooltip('Rose  #C4597A'), findsOneWidget);
-    expect(find.byTooltip('Charcoal  #2E3244'), findsOneWidget);
+    expect(find.byTooltip('White  #FFFFFF'), findsOneWidget);
+    expect(find.byTooltip('Slate  #9AA4BC'), findsOneWidget);
     expect(find.byType(Tooltip), findsNWidgets(stylePresets.length));
     expect(
       stylePresets.map((p) => p.name).toSet(),
@@ -51,7 +51,7 @@ void main() {
       reason: 'preset names must be distinct',
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel(RegExp('^Rose'))),
+      tester.getSemantics(find.bySemanticsLabel(RegExp('^White'))),
       isSemantics(isButton: true, hasSelectedState: true, isSelected: true),
     );
   });

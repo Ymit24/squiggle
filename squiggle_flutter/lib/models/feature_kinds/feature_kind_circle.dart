@@ -108,15 +108,25 @@ final class FeatureKindCircle extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     final bounds = feature.localBounds();
     final path = Path()..addOval(bounds);
-    paintFill(canvas, path, Paint()..color = fillPaintColor, fillType);
+    paintFill(
+      canvas,
+      path,
+      Paint()..color = resolveDocumentColor(fillPaintColor, brightness),
+      fillType,
+    );
     paintStroke(
       canvas,
       path,
       Paint()
-        ..color = strokeColor
+        ..color = resolveDocumentColor(strokeColor, brightness)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth,
       strokeType,

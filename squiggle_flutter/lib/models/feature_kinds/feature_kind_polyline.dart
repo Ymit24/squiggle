@@ -233,14 +233,24 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     if (localPoints.length < 2) {
       return;
     }
 
     final path = _pathFor(feature);
     if (isClosed) {
-      paintFill(canvas, path, Paint()..color = fillPaintColor, fillType);
+      paintFill(
+        canvas,
+        path,
+        Paint()..color = resolveDocumentColor(fillPaintColor, brightness),
+        fillType,
+      );
     }
 
     if (hasVisibleStroke) {
@@ -248,7 +258,7 @@ final class FeatureKindPolyline extends FeatureKind
         canvas,
         path,
         Paint()
-          ..color = strokeColor
+          ..color = resolveDocumentColor(strokeColor, brightness)
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeJoin = StrokeJoin.round

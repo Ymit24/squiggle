@@ -159,7 +159,12 @@ final class FeatureKindText extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     if (feature.hideLabel) return;
     labelLayout(feature).paint(canvas, label, clipToBounds: false);
   }
