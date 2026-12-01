@@ -62,11 +62,19 @@ class Group extends Node with NodeContainer {
   }
 
   @override
-  void paint(Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Rect? visibleWorld,
+  }) {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
+    final childVisible = visibleWorld?.shift(-origin);
     for (final child in children) {
-      child.paint(canvas, imageRepository);
+      if (childVisible != null && !child.localBounds().overlaps(childVisible)) {
+        continue;
+      }
+      child.paint(canvas, imageRepository, visibleWorld: childVisible);
     }
     canvas.restore();
   }

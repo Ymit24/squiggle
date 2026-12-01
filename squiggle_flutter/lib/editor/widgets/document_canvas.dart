@@ -200,7 +200,7 @@ class RenderDocumentCanvas extends RenderBox {
       final worldBounds = node.localBounds();
       if (!worldBounds.overlaps(visibleWorld)) continue;
 
-      node.paint(canvas, _imageRepository);
+      node.paint(canvas, _imageRepository, visibleWorld: visibleWorld);
     }
   }
 }
