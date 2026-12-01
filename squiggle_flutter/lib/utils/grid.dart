@@ -61,8 +61,8 @@ void paintAdaptiveGrid(
     ..style = PaintingStyle.fill;
 
   if (style == GridStyle.dots) {
-    final minorDotRadius = zoom * 0.8;
-    final majorDotRadius = zoom * 1.5;
+    final minorDotRadius = zoom * 1.2;
+    final majorDotRadius = zoom * 2.0;
 
     for (
       var x = firstMinorGridX;
