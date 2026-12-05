@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:squiggle_flutter/theme/squiggle_spacing.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 typedef _FieldStyle = ({
@@ -16,11 +17,17 @@ _FieldStyle _resolveStyles(bool compact) {
   if (compact) {
     return (
       fontSize: 13.5,
-      hintOpacity: 0.7,
+      hintOpacity: 1,
       hintFontSize: 13.5,
       contentPadding: EdgeInsets.zero,
-      prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 38),
-      suffixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 38),
+      prefixIconConstraints: const BoxConstraints(
+        minWidth: 36,
+        minHeight: kButtonHeight,
+      ),
+      suffixIconConstraints: const BoxConstraints(
+        minWidth: 42,
+        minHeight: kButtonHeight,
+      ),
       focusOpacity: 0.6,
       focusWidth: 1,
     );
@@ -96,7 +103,7 @@ class SquiggleTextField extends StatelessWidget {
         ),
         isDense: true,
         filled: true,
-        fillColor: theme.colors.surface0,
+        fillColor: compact ? theme.colors.mantle : theme.colors.surface0,
         contentPadding: fieldStyle.contentPadding,
         prefixIcon: prefixIcon,
         prefixIconConstraints: fieldStyle.prefixIconConstraints,

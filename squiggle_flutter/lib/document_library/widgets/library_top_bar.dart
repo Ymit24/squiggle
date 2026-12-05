@@ -44,16 +44,16 @@ class LibraryTopBar extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 36,
-          height: 36,
+          width: libraryHeaderControlHeight,
+          height: libraryHeaderControlHeight,
           decoration: BoxDecoration(
-            color: theme.colors.surface0,
-            borderRadius: BorderRadius.circular(10),
+            color: theme.colors.mantle,
+            borderRadius: BorderRadius.circular(theme.radii.button),
             border: Border.all(color: theme.colors.surface1),
           ),
           child: Icon(
             Icons.gesture_rounded,
-            size: 19,
+            size: theme.spacing.buttonIconSize,
             color: theme.colors.text,
           ),
         ),
@@ -66,17 +66,9 @@ class LibraryTopBar extends StatelessWidget {
               'Squiggle',
               style: theme.typography.inputText.copyWith(
                 fontWeight: FontWeight.w700,
-                fontSize: 14.5,
-                letterSpacing: 0.1,
               ),
             ),
-            Text(
-              'Canvas library',
-              style: theme.typography.hotkey.copyWith(
-                fontSize: 11,
-                letterSpacing: 0.6,
-              ),
-            ),
+            Text('Canvas library', style: theme.typography.sectionLabel),
           ],
         ),
         if (compact) ...[
@@ -96,7 +88,7 @@ class LibraryTopBar extends StatelessWidget {
         SquiggleButton(
           onPressed: onCreateNamed,
           icon: Icons.add_rounded,
-          label: 'New canvas',
+          label: 'New',
           compact: compact,
         ),
       ],

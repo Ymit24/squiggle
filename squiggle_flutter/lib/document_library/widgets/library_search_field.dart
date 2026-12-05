@@ -36,7 +36,7 @@ class LibrarySearchField extends StatelessWidget {
         compact: true,
         prefixIcon: Icon(
           Icons.search_rounded,
-          size: 17,
+          size: theme.spacing.buttonIconSize,
           color: theme.colors.subtext0,
         ),
         suffixIcon: query.isNotEmpty
@@ -50,7 +50,7 @@ class LibrarySearchField extends StatelessWidget {
                 ),
                 icon: Icon(
                   Icons.close_rounded,
-                  size: 15,
+                  size: theme.spacing.buttonIconSize,
                   color: theme.colors.subtext0,
                 ),
               )
@@ -62,17 +62,14 @@ class LibrarySearchField extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: theme.colors.surface1,
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(theme.radii.button),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 3,
                       ),
-                      child: Text(
-                        '⌘/',
-                        style: theme.typography.hotkey.copyWith(fontSize: 10),
-                      ),
+                      child: Text('⌘/', style: theme.typography.hotkey),
                     ),
                   ),
                 ),
