@@ -71,7 +71,6 @@ abstract final class SelectionPainter {
   }) {
     final inflatedBounds = worldBounds.inflate(boxPadding);
     final worldHandleSize = camera.screenLengthToWorldLength(handleSize);
-    final halfWorldHandleSize = worldHandleSize / 2;
 
     canvas.drawRect(
       inflatedBounds,
@@ -83,13 +82,10 @@ abstract final class SelectionPainter {
     if (!showResizeHandles) return;
 
     for (final center in [
-      inflatedBounds.topLeft - Offset(halfWorldHandleSize, halfWorldHandleSize),
-      inflatedBounds.topRight +
-          Offset(halfWorldHandleSize, -halfWorldHandleSize),
-      inflatedBounds.bottomLeft +
-          Offset(-halfWorldHandleSize, halfWorldHandleSize),
-      inflatedBounds.bottomRight +
-          Offset(halfWorldHandleSize, halfWorldHandleSize),
+      inflatedBounds.topLeft,
+      inflatedBounds.topRight,
+      inflatedBounds.bottomLeft,
+      inflatedBounds.bottomRight,
     ]) {
       _paintSquareHandleAtWorldCenter(canvas, camera, center, worldHandleSize);
     }
@@ -152,7 +148,7 @@ abstract final class SelectionPainter {
         text: label,
         style: const TextStyle(
           color: SquiggleColors.base,
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
           fontFamily: 'monospace',
         ),
@@ -160,17 +156,17 @@ abstract final class SelectionPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    const horizontalPadding = 8.0;
-    const verticalPadding = 4.0;
+    const horizontalPadding = 10.0;
+    const verticalPadding = 5.0;
     const topGap = 8.0;
-    const cornerRadius = 4.0;
+    const cornerRadius = 5.0;
 
     final badgeWidth = textPainter.width + horizontalPadding * 2;
     final badgeHeight = textPainter.height + verticalPadding * 2;
 
     canvas.save();
     canvas.translate(inflatedBounds.center.dx, inflatedBounds.bottom);
-    canvas.scale(1 / camera.zoom);
+    canvas.scale(camera.screenLengthToWorldLength(1));
 
     final badgeRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(-badgeWidth / 2, topGap, badgeWidth, badgeHeight),

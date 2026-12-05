@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-const kFloatingPanelRadius = 12.0;
+const kFloatingPanelRadius = 9.0;
 const kButtonRadius = 6.0;
 const kInputRadius = 6.0;
 const kSwatchRadius = 5.0;
