@@ -1,5 +1,6 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart' show Colors;
-import 'package:flutter/painting.dart';
 
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
@@ -133,56 +134,6 @@ abstract final class SelectionPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = camera.screenLengthToWorldLength(2),
     );
-  }
-
-  /// Paints a compact pill below [worldBounds] showing `W × H` during resize.
-  static void paintResizeSizeBadge(
-    Canvas canvas,
-    Camera camera,
-    Rect worldBounds,
-  ) {
-    final inflatedBounds = worldBounds.inflate(boxPadding);
-    final label = '${worldBounds.width.round()} × ${worldBounds.height.round()}';
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: const TextStyle(
-          color: SquiggleColors.base,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          fontFamily: 'monospace',
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    const horizontalPadding = 10.0;
-    const verticalPadding = 5.0;
-    const topGap = 8.0;
-    const cornerRadius = 5.0;
-
-    final badgeWidth = textPainter.width + horizontalPadding * 2;
-    final badgeHeight = textPainter.height + verticalPadding * 2;
-
-    canvas.save();
-    canvas.translate(inflatedBounds.center.dx, inflatedBounds.bottom);
-    canvas.scale(camera.screenLengthToWorldLength(1));
-
-    final badgeRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(-badgeWidth / 2, topGap, badgeWidth, badgeHeight),
-      const Radius.circular(cornerRadius),
-    );
-    canvas.drawRRect(
-      badgeRect,
-      Paint()
-        ..color = SquiggleColors.accent
-        ..style = PaintingStyle.fill,
-    );
-    textPainter.paint(
-      canvas,
-      Offset(-textPainter.width / 2, topGap + verticalPadding),
-    );
-    canvas.restore();
   }
 
   static void _paintCircleHandleAtWorldCenter(
