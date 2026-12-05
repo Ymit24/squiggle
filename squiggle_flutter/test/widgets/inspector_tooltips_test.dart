@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/editor/inspector/widgets/stroke_width_selector.
 import 'package:squiggle_flutter/editor/inspector/widgets/text_horizontal_alignment_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/text_vertical_alignment_selector.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/feature_kinds/inspector_color_field.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
@@ -25,6 +26,41 @@ void main() {
     expect(hexColor(const Color(0xFFC4597A)), '#C4597A');
     expect(hexColor(const Color(0x00000000)), '#000000');
     expect(hexColor(const Color(0xFF0A0B0C)), '#0A0B0C');
+  });
+
+  testWidgets('inspector stroke and fill swatches use matching preset colors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SquiggleThemeData.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                InspectorColorField(
+                  fieldKey: 'strokeColor',
+                  label: 'Stroke Color',
+                  value: lightStylePresets[2].strokeColor,
+                  onColorChanged: (_) {},
+                ).build(context, (_) {}),
+                InspectorColorField(
+                  fieldKey: 'fillColor',
+                  label: 'Fill Color',
+                  value: lightStylePresets[2].fillColor,
+                  preset: InspectorColorPreset.fill,
+                  onColorChanged: (_) {},
+                ).build(context, (_) {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Black  #121418'), findsNWidgets(2));
+    expect(find.byTooltip('White  #FFFFFF'), findsNWidgets(2));
+    expect(find.byTooltip('Red  #F07178'), findsNWidgets(2));
   });
 
   testWidgets('colour swatches show the preset name and hex', (tester) async {

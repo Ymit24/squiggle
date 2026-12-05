@@ -34,7 +34,7 @@ const darkStylePresets = <StylePreset>[
   StylePreset(
     name: 'White',
     strokeColor: Color(0xFFFFFFFF),
-    fillColor: Color(0xFFD8DCE6),
+    fillColor: Color(0xFFFFFFFF),
   ),
   StylePreset(
     name: 'Red',
@@ -81,9 +81,15 @@ const darkStylePresets = <StylePreset>[
     strokeColor: Color(0xFF9AA4BC),
     fillColor: Color(0xFF3E4456),
   ),
+  StylePreset(
+    name: 'Black',
+    strokeColor: Color(0xFF121418),
+    fillColor: Color(0xFF121418),
+  ),
 ];
 
-/// Muted studio palette for light mode — strokes are deep, fills are soft tints.
+/// Light mode mirrors the dark palette's vivid hues, using the same colors for
+/// strokes and fills so both swatch rows stay bright on a light canvas.
 const lightStylePresets = <StylePreset>[
   StylePreset(
     name: 'None',
@@ -92,53 +98,58 @@ const lightStylePresets = <StylePreset>[
   ),
   StylePreset(
     name: 'Black',
-    strokeColor: Color(0xFF141414),
-    fillColor: Color(0xFF2E323C),
+    strokeColor: Color(0xFF121418),
+    fillColor: Color(0xFF121418),
   ),
   StylePreset(
     name: 'Red',
-    strokeColor: Color(0xFFC03945),
-    fillColor: Color(0xFFF5C6CA),
+    strokeColor: Color(0xFFF07178),
+    fillColor: Color(0xFFF07178),
   ),
   StylePreset(
     name: 'Orange',
-    strokeColor: Color(0xFFC66328),
-    fillColor: Color(0xFFF6D5BE),
+    strokeColor: Color(0xFFF79C65),
+    fillColor: Color(0xFFF79C65),
   ),
   StylePreset(
     name: 'Yellow',
-    strokeColor: Color(0xFF9E7B22),
-    fillColor: Color(0xFFF2E2B4),
+    strokeColor: Color(0xFFEBCB8B),
+    fillColor: Color(0xFFEBCB8B),
   ),
   StylePreset(
     name: 'Green',
-    strokeColor: Color(0xFF2B7A4B),
-    fillColor: Color(0xFFBFE6CE),
+    strokeColor: Color(0xFF76C893),
+    fillColor: Color(0xFF76C893),
   ),
   StylePreset(
     name: 'Teal',
-    strokeColor: Color(0xFF217A82),
-    fillColor: Color(0xFFB8E6EA),
+    strokeColor: Color(0xFF64D2D8),
+    fillColor: Color(0xFF64D2D8),
   ),
   StylePreset(
     name: 'Blue',
-    strokeColor: Color(0xFF345BB0),
-    fillColor: Color(0xFFC2D4F8),
+    strokeColor: Color(0xFF7AA2F7),
+    fillColor: Color(0xFF7AA2F7),
   ),
   StylePreset(
     name: 'Violet',
-    strokeColor: Color(0xFF734B7A),
-    fillColor: Color(0xFFE0CBE4),
+    strokeColor: Color(0xFFB48EAD),
+    fillColor: Color(0xFFB48EAD),
   ),
   StylePreset(
     name: 'Rose',
-    strokeColor: Color(0xFFB8426B),
-    fillColor: Color(0xFFF2C4D4),
+    strokeColor: Color(0xFFE87EA1),
+    fillColor: Color(0xFFE87EA1),
   ),
   StylePreset(
     name: 'Slate',
-    strokeColor: Color(0xFF4E566E),
-    fillColor: Color(0xFFD0D6E4),
+    strokeColor: Color(0xFF9AA4BC),
+    fillColor: Color(0xFF9AA4BC),
+  ),
+  StylePreset(
+    name: 'White',
+    strokeColor: Color(0xFFFFFFFF),
+    fillColor: Color(0xFFFFFFFF),
   ),
 ];
 
@@ -148,25 +159,44 @@ const stylePresets = darkStylePresets;
 List<StylePreset> stylePresetsFor(Brightness brightness) =>
     brightness == Brightness.dark ? darkStylePresets : lightStylePresets;
 
-/// Resolves [color] to the equivalent color in [brightness] when it matches a
-/// preset from the opposite brightness palette, preserving alpha.
-Color resolveDocumentColor(Color color, Brightness brightness) {
+/// Resolves a stroke color so it stays visible on the target canvas.
+Color resolveDocumentStrokeColor(Color color, Brightness brightness) =>
+    _resolveDocumentColor(color, brightness, useStroke: true);
+
+/// Resolves a fill color so it stays a body color in the target theme.
+Color resolveDocumentFillColor(Color color, Brightness brightness) =>
+    _resolveDocumentColor(color, brightness, useStroke: false);
+
+Color _resolveDocumentColor(
+  Color color,
+  Brightness brightness, {
+  required bool useStroke,
+}) {
   if (color.a == 0) return color;
+  final opaque = color.withValues(alpha: 1);
+  // Dark is the canonical palette. A value already used by a dark preset is
+  // stored as-is, even when the same value also exists in the light palette.
+  if (brightness == Brightness.dark &&
+      _hasRoleColor(darkStylePresets, opaque, useStroke)) {
+    return color;
+  }
   final target = stylePresetsFor(brightness);
   final other = brightness == Brightness.dark
       ? lightStylePresets
       : darkStylePresets;
-  final opaque = color.withValues(alpha: 1);
   for (var i = 1; i < other.length; i++) {
-    if (other[i].strokeColor == opaque) {
-      return target[i].strokeColor.withValues(alpha: color.a);
-    }
-    if (other[i].fillColor == opaque) {
-      return target[i].fillColor.withValues(alpha: color.a);
+    if (other[i].strokeColor == opaque || other[i].fillColor == opaque) {
+      final roleColor = useStroke ? target[i].strokeColor : target[i].fillColor;
+      return roleColor.withValues(alpha: color.a);
     }
   }
   return color;
 }
+
+bool _hasRoleColor(List<StylePreset> presets, Color color, bool useStroke) =>
+    presets.any(
+      (preset) => (useStroke ? preset.strokeColor : preset.fillColor) == color,
+    );
 
 int? strokePresetIndexForColor(Color color) {
   for (var i = 0; i < stylePresets.length; i++) {

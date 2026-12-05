@@ -117,14 +117,14 @@ final class FeatureKindRectangle extends FeatureKind
     paintFill(
       canvas,
       path,
-      Paint()..color = resolveDocumentColor(fillPaintColor, brightness),
+      Paint()..color = resolveDocumentFillColor(fillPaintColor, brightness),
       fillType,
     );
     paintStroke(
       canvas,
       path,
       Paint()
-        ..color = resolveDocumentColor(strokeColor, brightness)
+        ..color = resolveDocumentStrokeColor(strokeColor, brightness)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth,
       strokeType,
@@ -157,6 +157,7 @@ final class FeatureKindRectangle extends FeatureKind
         fieldKey: 'fillColor',
         label: 'Fill Color',
         value: fillColor,
+        preset: InspectorColorPreset.fill,
         onColorChanged: (color) {
           fillColor = color;
         },
