@@ -4,12 +4,14 @@ import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
+import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/helpers.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_policy.dart';
+import 'package:squiggle_flutter/tools/select_tool/selection_painter.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
 class ResizeState extends SelectInteractionState {
@@ -79,6 +81,20 @@ class ResizeState extends SelectInteractionState {
       return _symmetricBounds(worldPosition, lockAspectRatio);
     }
     return _asymmetricBounds(worldPosition, lockAspectRatio);
+  }
+
+  @override
+  void paint(
+    Canvas canvas,
+    Camera camera,
+    EditorContext context,
+    ImageRepository imageRepository,
+  ) {
+    SelectionPainter.paintResizeSizeBadge(
+      canvas,
+      camera,
+      _handle.node.localBounds(),
+    );
   }
 
   @override
