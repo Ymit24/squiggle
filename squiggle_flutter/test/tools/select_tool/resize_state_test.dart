@@ -182,6 +182,27 @@ void main() {
       expect(document.toDataModel().nodes, after);
     });
 
+    test('resize hit area keeps the same screen padding at any zoom', () {
+      final feature = harness.context.document.nodes.first as Feature;
+      harness.context.selection.selectNode(feature.id);
+
+      for (final zoom in [1.0, 2.0]) {
+        harness.camera.zoom = zoom;
+        final screenBounds = harness.camera.worldToScreenBounds(
+          feature.localBounds(),
+        );
+        final hitPoint = harness.camera.screenToWorld(
+          Offset(screenBounds.right + 16, screenBounds.center.dy),
+        );
+
+        expect(
+          ResizeHandleUtil.hitTest([feature], hitPoint, harness.camera)?.handle,
+          SelectionResizeHandle.right,
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+
     test('does not snap on first move when corner grab is off-center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);

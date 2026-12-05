@@ -94,11 +94,11 @@ class SelectToolTestHarness {
   );
 
   Offset cornerHitWorldPoint(Rect bounds) {
-    final selectionBounds = bounds.inflate(kSelectionBoxPadding);
-    final hitRadius = camera.screenLengthToWorldLength(
-      kSelectionHandleHitSize / 2,
-    );
-    return selectionBounds.bottomRight + Offset(hitRadius, hitRadius);
+    final padding = kSelectionBoxPadding + kSelectionHandleHitSize / 2;
+    final screenPoint =
+        camera.worldToScreenBounds(bounds).bottomRight +
+        Offset(padding, padding);
+    return camera.screenToWorld(screenPoint);
   }
 
   Offset edgeHitWorldPoint(Rect bounds, SelectionEdge edge) {
