@@ -41,7 +41,6 @@ void main() {
       tester.widget<Button>(lockButton(LucideIcons.lockOpen)).isActive,
       isFalse,
     );
-    expect(tester.widget<Button>(lockButton(LucideIcons.lockOpen)).hotkey, 'Q');
     expect(find.byTooltip('Lock tool  Q'), findsOneWidget);
     await tester.tap(lockButton(LucideIcons.lockOpen));
     await tester.pump();
@@ -51,10 +50,10 @@ void main() {
       isTrue,
     );
 
-    for (final hotkey in ['2', '1', '3']) {
+    for (final tooltip in ['Rectangle', 'Select', 'Ellipse']) {
       await tester.tap(
         find.byWidgetPredicate(
-          (widget) => widget is Button && widget.hotkey == hotkey,
+          (widget) => widget is Button && widget.tooltip == tooltip,
         ),
       );
       await tester.pump();
@@ -92,13 +91,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    void expectActive(String hotkey) {
+    void expectActive(String tooltip) {
       final buttons = tester.widgetList<Button>(find.byType(Button));
       expect(
         buttons
             .where((button) => button.isActive)
-            .map((button) => button.hotkey),
-        [hotkey],
+            .map((button) => button.tooltip),
+        [tooltip],
       );
     }
 
@@ -109,28 +108,28 @@ void main() {
     expect(tester.widget<Button>(historyButton(Icons.undo)).onPressed, isNull);
     expect(tester.widget<Button>(historyButton(Icons.redo)).onPressed, isNull);
 
-    expectActive('3');
-    for (final (tool, hotkey) in [
-      (SelectTool(), '1'),
-      (PanTool(), 'H'),
-      (CreateFeatureTool.rect(), '2'),
-      (CreateFeatureTool.circle(), '3'),
-      (CreateLineTool(), '4'),
-      (CreateTextTool(), '5'),
+    expectActive('Ellipse');
+    for (final (tool, tooltip) in [
+      (SelectTool(), 'Select'),
+      (PanTool(), 'Pan'),
+      (CreateFeatureTool.rect(), 'Rectangle'),
+      (CreateFeatureTool.circle(), 'Ellipse'),
+      (CreateLineTool(), 'Line'),
+      (CreateTextTool(), 'Text'),
     ]) {
       editor.setTool(tool);
       await tester.pump();
-      expectActive(hotkey);
+      expectActive(tooltip);
     }
 
     // A toolbar activation still installs the corresponding tool.
     await tester.tap(
       find.byWidgetPredicate(
-        (widget) => widget is Button && widget.hotkey == '2',
+        (widget) => widget is Button && widget.tooltip == 'Rectangle',
       ),
     );
     await tester.pump();
-    expectActive('2');
+    expectActive('Rectangle');
 
     editor.tool.onPointerDown(
       editor,
@@ -162,7 +161,7 @@ void main() {
     );
     await tester.pump();
 
-    expectActive('1');
+    expectActive('Select');
     expect(editor.document.nodes, hasLength(1));
     final undo = tester.widget<Button>(
       find.byWidgetPredicate(
@@ -179,7 +178,7 @@ void main() {
       tester.widget<Button>(historyButton(Icons.redo)).onPressed,
       isNotNull,
     );
-    expectActive('1');
+    expectActive('Select');
 
     await tester.tap(historyButton(Icons.redo));
     await tester.pump();
@@ -258,7 +257,7 @@ void main() {
     await gesture.moveTo(
       tester.getCenter(
         find.byWidgetPredicate(
-          (widget) => widget is Button && widget.hotkey == '2',
+          (widget) => widget is Button && widget.tooltip == 'Rectangle',
         ),
       ),
     );
