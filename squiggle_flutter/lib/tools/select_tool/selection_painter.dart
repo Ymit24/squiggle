@@ -74,7 +74,9 @@ abstract final class SelectionPainter {
     Camera camera,
     Rect worldBounds,
   ) {
-    final inflatedBounds = worldBounds.inflate(boxPadding);
+    final inflatedBounds = worldBounds.inflate(
+      camera.screenLengthToWorldLength(boxPadding),
+    );
     final worldHandleSize = camera.screenLengthToWorldLength(handleSize);
 
     canvas.drawRect(
@@ -103,14 +105,14 @@ abstract final class SelectionPainter {
     _paintCircleHandleAtWorldCenter(canvas, camera, worldPoint);
   }
 
-  static void paintMarquee(Canvas canvas, Rect worldBounds) {
+  static void paintMarquee(Canvas canvas, Camera camera, Rect worldBounds) {
     canvas.drawRect(
       worldBounds,
       Paint()
         ..color = SquiggleColors.selectionFill
         ..style = PaintingStyle.fill,
     );
-    paintDashedRect(canvas, worldBounds);
+    paintDashedRect(canvas, worldBounds, camera);
   }
 
   static void _paintSquareHandleAtWorldCenter(

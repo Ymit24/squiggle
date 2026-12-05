@@ -76,6 +76,6 @@ class BoxSelectionState extends SelectInteractionState {
       camera.worldToScreen(_current),
     );
     final worldBounds = camera.screenToWorldBounds(screenBounds);
-    SelectionPainter.paintMarquee(canvas, worldBounds);
+    SelectionPainter.paintMarquee(canvas, camera, worldBounds);
   }
 }
