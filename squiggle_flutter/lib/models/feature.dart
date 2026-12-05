@@ -117,6 +117,7 @@ class Feature extends Node {
     Canvas canvas,
     ImageRepository imageRepository, {
     Rect? visibleWorld,
+    Brightness brightness = Brightness.dark,
   }) =>
-      kind.paint(this, canvas, imageRepository);
+      kind.paint(this, canvas, imageRepository, brightness: brightness);
 }

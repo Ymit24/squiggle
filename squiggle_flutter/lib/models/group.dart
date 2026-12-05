@@ -66,6 +66,7 @@ class Group extends Node with NodeContainer {
     Canvas canvas,
     ImageRepository imageRepository, {
     Rect? visibleWorld,
+    Brightness brightness = Brightness.dark,
   }) {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
@@ -74,7 +75,12 @@ class Group extends Node with NodeContainer {
       if (childVisible != null && !child.localBounds().overlaps(childVisible)) {
         continue;
       }
-      child.paint(canvas, imageRepository, visibleWorld: childVisible);
+      child.paint(
+        canvas,
+        imageRepository,
+        visibleWorld: childVisible,
+        brightness: brightness,
+      );
     }
     canvas.restore();
   }

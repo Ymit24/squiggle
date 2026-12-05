@@ -54,7 +54,12 @@ sealed class FeatureKind {
 
   void applyBounds(Feature feature, Rect bounds) => feature.setBounds(bounds);
 
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository);
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  });
 }
 
 FillType _fillTypeFromDataModel(Map<String, dynamic> content) =>
