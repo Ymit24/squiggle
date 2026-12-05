@@ -8,20 +8,23 @@ import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
 HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
-  if (context.selection.selectedNodeIds.length == 1) {
-    final node = context.document.requireNodeById(
-      context.selection.selectedNodeIds.first,
-    );
+  final selectedNodes = [
+    for (final id in context.selection.selectedNodeIds)
+      context.document.requireNodeById(id),
+  ];
+  if (selectedNodes.length == 1) {
     final polyHandle = PolylineHandleUtil.hitTest(
-      node,
+      selectedNodes.single,
       worldPosition,
       context.camera,
     );
     if (polyHandle != null) {
       return PolylineHandleTarget(handle: polyHandle);
     }
+  }
+  if (selectedNodes.isNotEmpty) {
     final handle = ResizeHandleUtil.hitTest(
-      node,
+      selectedNodes,
       worldPosition,
       context.camera,
     );

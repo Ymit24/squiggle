@@ -5,6 +5,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/text_feature_placement.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
@@ -57,10 +58,9 @@ void main() {
         final current = SelectToolTestHarness();
         final feature = current.context.document.nodes.first as Feature;
         current.context.selection.selectNode(feature.id);
-        final handle = ResizeHandleUtil.getResizeHandles(
+        final handle = ResizeHandleUtil.getResizeHandles([
           feature,
-          current.camera,
-        ).firstWhere((handle) => handle.handle == entry.key);
+        ], current.camera).firstWhere((handle) => handle.handle == entry.key);
         final down = handle.geometry.center;
         final up = down + entry.value.$1;
 
@@ -100,10 +100,9 @@ void main() {
         final current = SelectToolTestHarness();
         final feature = current.context.document.nodes.first as Feature;
         current.context.selection.selectNode(feature.id);
-        final handle = ResizeHandleUtil.getResizeHandles(
+        final handle = ResizeHandleUtil.getResizeHandles([
           feature,
-          current.camera,
-        ).firstWhere((handle) => handle.handle == handleType);
+        ], current.camera).firstWhere((handle) => handle.handle == handleType);
         final down = handle.geometry.center;
         final up = down + delta;
 
@@ -127,7 +126,7 @@ void main() {
       final outer = Group(origin: const Offset(100, 200), children: [nested]);
       document.addNode(outer);
       harness.context.selection.selectNode(outer.id);
-      final handle = ResizeHandleUtil.getResizeHandles(outer, harness.camera)
+      final handle = ResizeHandleUtil.getResizeHandles([outer], harness.camera)
           .firstWhere(
             (handle) => handle.handle == SelectionResizeHandle.bottomRight,
           );
@@ -331,19 +330,34 @@ void main() {
       expect(feature.localBounds(), bounds);
     });
 
-    test('does not expose resize handles for multiple selections', () {
+    test('resizes a multi selection as if grouped without grouping it', () {
       final features = harness.context.document.nodes.cast<Feature>();
       harness.context.selection.setSelection(
-        features.map((feature) => feature.id),
+        features.map((feature) => feature.id).toList(),
       );
-      final bounds = features.first.localBounds();
-      final down = harness.cornerHitWorldPoint(bounds);
+      final union = Node.localBoundsOfNodes(features);
+      final down = harness.cornerHitWorldPoint(union);
+      final grabOffset = down - union.bottomRight;
 
       harness.pointerDown(down);
-      harness.pointerMove(const Offset(150, 150));
-      harness.pointerUp(const Offset(150, 150));
+      harness.pointerMove(
+        union.bottomRight + const Offset(150, 100) + grabOffset,
+      );
+      harness.pointerUp(
+        union.bottomRight + const Offset(150, 100) + grabOffset,
+      );
 
-      expect(features.first.localBounds(), bounds);
+      // Union grew from 300x100 to 450x200, so each node scales 1.5x wide
+      // and 2x tall while keeping its place in the selection.
+      expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 150, 200));
+      expect(
+        features.last.localBounds(),
+        const Rect.fromLTWH(300, 0, 150, 200),
+      );
+      expect(harness.context.document.nodes.length, 2);
+      for (final feature in features) {
+        expect(feature.parent, harness.context.document);
+      }
     });
 
     test('resizing a polyline scales its points', () {
@@ -510,10 +524,9 @@ void main() {
     test('text has no top or bottom resize handles', () {
       harness.context = _textContext(contents: 'hello');
       final feature = (harness.context.document.nodes.first as Feature);
-      final handles = ResizeHandleUtil.getResizeHandles(
+      final handles = ResizeHandleUtil.getResizeHandles([
         feature,
-        harness.camera,
-      ).map((handle) => handle.handle);
+      ], harness.camera).map((handle) => handle.handle);
 
       expect(handles, isNot(contains(SelectionResizeHandle.top)));
       expect(handles, isNot(contains(SelectionResizeHandle.bottom)));
