@@ -322,7 +322,9 @@ void main() {
       );
       final button = tester.widget<Button>(
         find.byWidgetPredicate(
-          (widget) => widget is Button && widget.hotkey == 'Q',
+          (widget) =>
+              widget is Button &&
+              (widget.tooltip == 'Lock tool' || widget.tooltip == 'Unlock tool'),
         ),
       );
       expect(button.isActive, locked);

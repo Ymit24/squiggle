@@ -52,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   Future<void> _seedPreferences() async {
-    await preferencesDao.setValue('grid-lines-visible', 'true');
+    await preferencesDao.setValue('grid-lines-visible', 'lines');
     await preferencesDao.setValue('themeMode', 'system');
   }
 }

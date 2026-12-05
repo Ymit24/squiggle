@@ -15,13 +15,13 @@ class DocumentCanvas extends LeafRenderObjectWidget {
     required this.context,
     required this.imageRepository,
     required this.colors,
-    this.showGrid = true,
+    this.gridStyle = GridStyle.lines,
   });
 
   final EditorContext context;
   final ImageRepository imageRepository;
   final SquiggleColorScheme colors;
-  final bool showGrid;
+  final GridStyle gridStyle;
 
   @override
   RenderDocumentCanvas createRenderObject(BuildContext context) {
@@ -29,7 +29,7 @@ class DocumentCanvas extends LeafRenderObjectWidget {
       context: this.context,
       imageRepository: imageRepository,
       colors: colors,
-      gridVisible: showGrid,
+      gridStyle: gridStyle,
     );
   }
 
@@ -42,7 +42,7 @@ class DocumentCanvas extends LeafRenderObjectWidget {
       ..context = this.context
       ..imageRepository = imageRepository
       ..colors = colors
-      ..showGrid = showGrid
+      ..gridStyle = gridStyle
       ..markNeedsPaint();
   }
 }
@@ -52,8 +52,8 @@ class RenderDocumentCanvas extends RenderBox {
     required this._context,
     required this._imageRepository,
     required this._colors,
-    bool gridVisible = true,
-  }) : _showGrid = gridVisible;
+    this._gridStyle = GridStyle.lines,
+  });
 
   EditorContext _context;
 
@@ -61,7 +61,7 @@ class RenderDocumentCanvas extends RenderBox {
 
   SquiggleColorScheme _colors;
 
-  bool _showGrid;
+  GridStyle _gridStyle;
 
   StreamSubscription<void>? _imageRepaintSubscription;
 
@@ -72,10 +72,10 @@ class RenderDocumentCanvas extends RenderBox {
     markNeedsPaint();
   }
 
-  bool get showGrid => _showGrid;
-  set showGrid(bool value) {
-    if (_showGrid == value) return;
-    _showGrid = value;
+  GridStyle get gridStyle => _gridStyle;
+  set gridStyle(GridStyle value) {
+    if (_gridStyle == value) return;
+    _gridStyle = value;
     markNeedsPaint();
   }
 
@@ -133,7 +133,7 @@ class RenderDocumentCanvas extends RenderBox {
 
     canvas.save();
     _applyWorldTransform(canvas);
-    if (_showGrid) {
+    if (_gridStyle != GridStyle.off) {
       paintAdaptiveGrid(
         canvas,
         size: size,
@@ -141,6 +141,7 @@ class RenderDocumentCanvas extends RenderBox {
         zoom: _context.camera.zoom,
         minorColor: _colors.canvasGridMinor,
         majorColor: _colors.canvasGridMajor,
+        style: _gridStyle,
       );
     }
     _paintNodes(canvas, document);
@@ -200,7 +201,7 @@ class RenderDocumentCanvas extends RenderBox {
       final worldBounds = node.localBounds();
       if (!worldBounds.overlaps(visibleWorld)) continue;
 
-      node.paint(canvas, _imageRepository);
+      node.paint(canvas, _imageRepository, visibleWorld: visibleWorld);
     }
   }
 }

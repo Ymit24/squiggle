@@ -59,7 +59,7 @@ class _DocumentCardState extends State<DocumentCard> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: colors.base,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
             border: Border.all(color: _borderColor(colors), width: 1),
             boxShadow: _elevated
                 ? [
@@ -106,7 +106,9 @@ class _DocumentCardState extends State<DocumentCard> {
                               opacity: _elevated ? 1 : 0,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    theme.radii.button,
+                                  ),
                                   gradient: LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,

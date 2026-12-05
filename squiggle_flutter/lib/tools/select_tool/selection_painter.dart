@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/material.dart' show Colors;
+
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -70,25 +72,21 @@ abstract final class SelectionPainter {
   }) {
     final inflatedBounds = worldBounds.inflate(boxPadding);
     final worldHandleSize = camera.screenLengthToWorldLength(handleSize);
-    final halfWorldHandleSize = worldHandleSize / 2;
 
     canvas.drawRect(
       inflatedBounds,
       Paint()
-        ..color = SquiggleColors.accent
+        ..color = Colors.white
         ..style = PaintingStyle.stroke
         ..strokeWidth = camera.screenLengthToWorldLength(2),
     );
     if (!showResizeHandles) return;
 
     for (final center in [
-      inflatedBounds.topLeft - Offset(halfWorldHandleSize, halfWorldHandleSize),
-      inflatedBounds.topRight +
-          Offset(halfWorldHandleSize, -halfWorldHandleSize),
-      inflatedBounds.bottomLeft +
-          Offset(-halfWorldHandleSize, halfWorldHandleSize),
-      inflatedBounds.bottomRight +
-          Offset(halfWorldHandleSize, halfWorldHandleSize),
+      inflatedBounds.topLeft,
+      inflatedBounds.topRight,
+      inflatedBounds.bottomLeft,
+      inflatedBounds.bottomRight,
     ]) {
       _paintSquareHandleAtWorldCenter(canvas, camera, center, worldHandleSize);
     }
@@ -118,24 +116,21 @@ abstract final class SelectionPainter {
     Offset center,
     double worldHandleSize,
   ) {
-    final handleRRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: center,
-        width: worldHandleSize,
-        height: worldHandleSize,
-      ),
-      Radius.circular(camera.screenLengthToWorldLength(2)),
+    final handleRect = Rect.fromCenter(
+      center: center,
+      width: worldHandleSize,
+      height: worldHandleSize,
     );
-    canvas.drawRRect(
-      handleRRect,
+    canvas.drawRect(
+      handleRect,
       Paint()
         ..color = SquiggleColors.base
         ..style = PaintingStyle.fill,
     );
-    canvas.drawRRect(
-      handleRRect,
+    canvas.drawRect(
+      handleRect,
       Paint()
-        ..color = SquiggleColors.accent
+        ..color = Colors.white
         ..style = PaintingStyle.stroke
         ..strokeWidth = camera.screenLengthToWorldLength(2),
     );

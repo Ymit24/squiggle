@@ -26,9 +26,9 @@ enum SquiggleButtonVariant {
       weight: FontWeight.w700,
     ),
     SquiggleButtonVariant.secondary => (
-      background: colors.surface0,
-      hoverBackground: colors.surface1,
-      pressedBackground: colors.mantle,
+      background: colors.mantle,
+      hoverBackground: colors.surface0,
+      pressedBackground: colors.surface1,
       foreground: colors.text,
       side: BorderSide(color: colors.surface1),
       weight: FontWeight.w600,
