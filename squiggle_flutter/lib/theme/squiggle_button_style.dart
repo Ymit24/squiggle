@@ -22,7 +22,7 @@ enum SquiggleButtonVariant {
       hoverBackground: Color.lerp(colors.text, colors.base, 0.12)!,
       pressedBackground: colors.subtext0,
       foreground: colors.base,
-      side: null,
+      side: BorderSide(color: colors.surface1),
       weight: FontWeight.w700,
     ),
     SquiggleButtonVariant.secondary => (
