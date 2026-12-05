@@ -7,8 +7,12 @@ import 'package:squiggle_flutter/tools/select_tool/resize_policy.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
 class ResizeHandleUtil {
-  static ResizeHandle? hitTest(Node node, Offset worldPoint, Camera camera) {
-    final resizeHandles = getResizeHandles(node, camera);
+  static ResizeHandle? hitTest(
+    List<Node> nodes,
+    Offset worldPoint,
+    Camera camera,
+  ) {
+    final resizeHandles = getResizeHandles(nodes, camera);
     final screenPoint = camera.worldToScreen(worldPoint);
     for (final handle in resizeHandles) {
       if (handle.geometry.contains(screenPoint)) {
@@ -18,11 +22,13 @@ class ResizeHandleUtil {
     return null;
   }
 
-  static List<ResizeHandle> getResizeHandles(Node node, Camera camera) {
+  static List<ResizeHandle> getResizeHandles(List<Node> nodes, Camera camera) {
     const kSelectionBoxPadding = 8.0;
     const kSelectionHandleHitSize = 20.0;
 
-    final screenBounds = camera.worldToScreenBounds(node.localBounds());
+    final screenBounds = camera.worldToScreenBounds(
+      Node.localBoundsOfNodes(nodes),
+    );
     final inflated = screenBounds.inflate(kSelectionBoxPadding / camera.zoom);
     final half = kSelectionHandleHitSize / 2;
     const cornerSize = Size.square(kSelectionHandleHitSize);
@@ -56,10 +62,10 @@ class ResizeHandleUtil {
       (SelectionResizeHandle.left, inflated.centerLeft, verticalSize),
     ];
 
-    return handles.where((entry) => _isOffered(node, entry.$1)).map((entry) {
+    return handles.where((entry) => _isOffered(nodes, entry.$1)).map((entry) {
       final (handle, center, size) = entry;
       return ResizeHandle(
-        node: node,
+        nodes: nodes,
         handle: handle,
         geometry: Rect.fromCenter(
           center: center,
@@ -70,8 +76,8 @@ class ResizeHandleUtil {
     }).toList();
   }
 
-  static bool _isOffered(Node node, SelectionResizeHandle handle) =>
-      ResizePolicy.of(node).verticalSides ||
+  static bool _isOffered(List<Node> nodes, SelectionResizeHandle handle) =>
+      nodes.any((node) => ResizePolicy.of(node).verticalSides) ||
       (handle != SelectionResizeHandle.top &&
           handle != SelectionResizeHandle.bottom);
 }

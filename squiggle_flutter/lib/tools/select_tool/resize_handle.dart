@@ -5,11 +5,11 @@ import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart'
 
 class ResizeHandle {
   ResizeHandle({
-    required this.node,
+    required this.nodes,
     required this.handle,
     required this.geometry,
   });
-  final Node node;
+  final List<Node> nodes;
   final SelectionResizeHandle handle;
   final Rect geometry;
 }
