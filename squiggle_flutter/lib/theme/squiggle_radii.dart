@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-const kFloatingPanelRadius = 9.0;
-const kButtonRadius = 6.0;
-const kInputRadius = 6.0;
-const kSwatchRadius = 5.0;
+const kFloatingPanelRadius = 5.0;
+const kButtonRadius = 3.0;
+const kInputRadius = 3.0;
+const kSwatchRadius = 3.0;
 
 /// Border radius tokens for UI chrome.
 @immutable

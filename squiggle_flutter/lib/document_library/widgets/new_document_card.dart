@@ -42,7 +42,7 @@ class _NewDocumentCardState extends State<NewDocumentCard> {
             curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: _active ? colors.surface0 : colors.base,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
               border: Border.all(
                 color: _active
                     ? colors.accent.withValues(alpha: 0.55)
