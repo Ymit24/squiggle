@@ -105,6 +105,43 @@ void main() {
       expect((feature.kind as LabelCapable).label, 'from the draft');
     });
 
+    for (final (name, contents) in [('empty', ''), ('whitespace', '  \n ')]) {
+      test('$name edit deletes the text feature', () {
+        final feature = context.document.nodes.first as Feature;
+        context.selection.setSelection([feature.id]);
+        context.startTextEdit(EditTextEditSession.forFeature(feature));
+
+        commitTextEdit(context, contents: contents);
+
+        expect(context.document.nodes, isEmpty);
+        expect(context.selection.isEmpty, isTrue);
+        expect(context.textEdit.session, isNull);
+
+        context.history.undo();
+        expect(context.document.nodes.single.id, feature.id);
+        expect(
+          ((context.document.nodes.single as Feature).kind as LabelCapable)
+              .label,
+          'initial text',
+        );
+      });
+    }
+
+    test('blank edit clears a shape label instead of deleting it', () {
+      final shape = Feature(
+        origin: const Offset(300, 0),
+        size: const Size(200, 48),
+        kind: FeatureKindRectangle(label: 'label'),
+      );
+      context.history.run('Add', (transaction) => transaction.add(shape));
+      context.startTextEdit(EditTextEditSession.forFeature(shape));
+
+      commitTextEdit(context, contents: '');
+
+      expect(context.document.nodes, hasLength(2));
+      expect((shape.kind as LabelCapable).label, isEmpty);
+    });
+
     test('does nothing when no edit is open', () {
       commitTextEdit(context, contents: 'ignored');
 
@@ -216,7 +253,7 @@ void main() {
         ),
       );
 
-      commitTextEdit(context, contents: '');
+      commitTextEdit(context, contents: ' ');
 
       expect(context.document.nodes, hasLength(1));
       expect(context.textEdit.session, isNull);
