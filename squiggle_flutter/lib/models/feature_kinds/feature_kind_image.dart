@@ -43,7 +43,7 @@ final class FeatureKindImage extends FeatureKind
     ImageRepository imageRepository, {
     Brightness brightness = Brightness.dark,
   }) {
-    final bounds = feature.localBounds();
+    final bounds = feature.bounds();
     final image = imageRepository.getCached(imageId);
     if (image != null) {
       canvas.drawImageRect(

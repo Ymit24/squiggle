@@ -2,87 +2,107 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 import 'select_tool_test_harness.dart';
 
+/// Groups the harness's two rectangles, at (0, 0) and (200, 0).
+Group _groupAll(SelectToolTestHarness harness) {
+  final document = harness.context.document;
+  final group = document.addGroup(Group());
+  for (final node in document.nodes) {
+    node.groupId = group.id;
+  }
+  return group;
+}
+
+Future<void> _withKeys(
+  WidgetTester tester,
+  List<LogicalKeyboardKey> keys,
+  void Function() body,
+) async {
+  for (final key in keys) {
+    await tester.sendKeyDownEvent(key);
+  }
+  try {
+    body();
+  } finally {
+    for (final key in keys.reversed) {
+      await tester.sendKeyUpEvent(key);
+    }
+  }
+}
+
 void main() {
-  test('click and marquee select a group rather than its descendants', () {
+  test('click and marquee select a group rather than its members', () {
     final harness = SelectToolTestHarness();
     final document = harness.context.document;
-    final children = document.nodes.toList();
-    document.removeAll(children.map((node) => node.id));
-    final group = Group(origin: const Offset(100, 200), children: children);
-    document.addNode(group);
+    final group = _groupAll(harness);
+    final before = document.toDataModel();
 
-    // The point is in the gap between the two children.
-    harness.click(const Offset(250, 250));
+    harness.click(const Offset(250, 50));
     expect(harness.context.selection.selectedNodeIds, [group.id]);
     harness.context.selection.clearSelection();
-    harness.pointerDown(const Offset(240, 180));
-    harness.pointerMove(const Offset(260, 260));
-    harness.pointerUp(const Offset(260, 260));
+    harness.pointerDown(const Offset(240, -20));
+    harness.pointerMove(const Offset(260, 60));
+    harness.pointerUp(const Offset(260, 60));
     expect(harness.context.selection.selectedNodeIds, [group.id]);
 
-    final before = document.toDataModel().nodes;
     expect(harness.keyDown(LogicalKeyboardKey.delete), isTrue);
     expect(document.nodes, isEmpty);
+    expect(document.groups, isEmpty);
     expect(harness.context.selection.selectedNodeIds, isEmpty);
     harness.context.history.undo();
-    expect(document.toDataModel().nodes, before);
-    for (final child in children) {
-      expect(document.nodeById(child.id)?.parent?.children, hasLength(2));
-    }
+    expect(document.toDataModel().nodes, before.nodes);
+    expect(document.toDataModel().groups, before.groups);
   });
 
-  const modifier = LogicalKeyboardKey.controlLeft;
+  for (final modifier in [
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.metaLeft,
+  ]) {
+    testWidgets(
+      '${modifier.keyLabel}+G groups and Shift ungroups with history',
+      (tester) async {
+        final harness = SelectToolTestHarness();
+        final context = harness.context;
+        final document = context.document;
+        final ids = document.nodes.map((node) => node.id).toList();
+        final bounds = document.nodes.map((node) => node.bounds()).toList();
+        final before = document.toDataModel();
+        context.selection.setSelection(ids);
 
-  testWidgets('${modifier.keyLabel}+G groups and Shift ungroups with history', (
-    tester,
-  ) async {
-    final harness = SelectToolTestHarness();
-    final context = harness.context;
-    final document = context.document;
-    final ids = document.nodes.map((node) => node.id).toList();
-    final bounds = document.nodes.map((node) => node.globalBounds()).toList();
-    final before = document.toDataModel().nodes;
-    context.selection.setSelection(ids);
+        await _withKeys(tester, [modifier], () {
+          expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
+        });
+        final group = document.groups.single;
+        expect(context.selection.selectedNodeIds, [group.id]);
+        expect(document.membersOf(group.id), ids);
+        expect(document.nodes.map((node) => node.bounds()), bounds);
+        final grouped = document.toDataModel();
 
-    await tester.sendKeyDownEvent(modifier);
-    try {
-      expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-      final group = document.nodes.single as Group;
-      expect(context.selection.selectedNodeIds, [group.id]);
-      expect(group.children.map((node) => node.id), ids);
-      expect(group.children.map((node) => node.globalBounds()), bounds);
-      expect(group.children.every((node) => node.parent == group), isTrue);
-      final grouped = document.toDataModel().nodes;
+        context.history.undo();
+        expect(document.toDataModel().nodes, before.nodes);
+        expect(document.groups, isEmpty);
+        expect(context.history.canUndo, isFalse);
+        context.history.redo();
+        expect(document.toDataModel().groups, grouped.groups);
+        expect(document.toDataModel().nodes, grouped.nodes);
 
-      context.history.undo();
-      expect(document.toDataModel().nodes, before);
-      expect(context.history.canUndo, isFalse);
-      context.history.redo();
-      expect(document.toDataModel().nodes, grouped);
-      context.selection.setSelection([group.id]);
-
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      try {
-        expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-      } finally {
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      }
-      expect(document.nodes.map((node) => node.id), ids);
-      expect(document.nodes.map((node) => node.globalBounds()), bounds);
-      expect(context.selection.selectedNodeIds, ids);
-      expect(document.nodes.every((node) => node.parent == document), isTrue);
-      final ungrouped = document.toDataModel().nodes;
-      context.history.undo();
-      expect(document.toDataModel().nodes, grouped);
-      context.history.redo();
-      expect(document.toDataModel().nodes, ungrouped);
-    } finally {
-      await tester.sendKeyUpEvent(modifier);
-    }
-  });
+        context.selection.setSelection([group.id]);
+        await _withKeys(tester, [modifier, LogicalKeyboardKey.shiftLeft], () {
+          expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
+        });
+        expect(document.groups, isEmpty);
+        expect(document.nodes.map((node) => node.id), ids);
+        expect(document.nodes.map((node) => node.bounds()), bounds);
+        expect(context.selection.selectedNodeIds, ids);
+        context.history.undo();
+        expect(document.toDataModel().groups, grouped.groups);
+        expect(document.toDataModel().nodes, grouped.nodes);
+      },
+    );
+  }
 
   testWidgets('group shortcuts leave empty and single selections unchanged', (
     tester,
@@ -95,81 +115,149 @@ void main() {
       context.document.nodes.map((node) => node.id),
     );
     expect(harness.keyDown(LogicalKeyboardKey.keyG), isFalse);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    try {
+    await _withKeys(tester, [LogicalKeyboardKey.controlLeft], () {
       context.selection.clearSelection();
       expect(harness.keyDown(LogicalKeyboardKey.keyG), isFalse);
       context.selection.selectNode(context.document.nodes.first.id);
       expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      try {
-        expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-      } finally {
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      }
-      expect(context.document.toDataModel().nodes, before);
-      expect(context.history.canUndo, isFalse);
-    } finally {
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    }
+    });
+    await _withKeys(tester, [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.shiftLeft,
+    ], () => expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue));
+    expect(context.document.toDataModel().nodes, before);
+    expect(context.history.canUndo, isFalse);
   });
 
-  testWidgets('grouping preserves sibling and child paint order', (
-    tester,
-  ) async {
+  testWidgets('a new group sits where its top-most member was', (tester) async {
     final harness = SelectToolTestHarness();
     final document = harness.context.document;
-    final first = document.nodes[0];
-    final second = document.nodes[1];
+    final [first, second] = document.nodes.toList();
     final third = document.addNode(
       second.copyWith(id: noId, origin: const Offset(400, 0)),
     );
-    harness.context.selection.setSelection([second.id, first.id]);
+    harness.context.selection.setSelection([third.id, first.id]);
 
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    try {
+    await _withKeys(tester, [LogicalKeyboardKey.controlLeft], () {
       expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-    } finally {
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    }
+    });
 
-    final group = document.nodes.first as Group;
-    expect(document.nodes, [group, third]);
-    expect(group.children.map((node) => node.id), [first.id, second.id]);
+    expect(document.nodes, [second, first, third]);
+    expect(document.membersOf(document.groups.single.id), [first.id, third.id]);
     harness.context.history.undo();
-    expect(document.nodes.map((node) => node.id), [
-      first.id,
-      second.id,
-      third.id,
-    ]);
+    expect(document.nodes, [first, second, third]);
   });
 
   testWidgets('ungrouping multiple groups is one undo entry', (tester) async {
     final harness = SelectToolTestHarness();
     final document = harness.context.document;
-    final children = document.nodes.toList();
-    document.removeAll(children.map((node) => node.id));
-    final firstGroup = document.addNode(
-      Group(origin: Offset.zero, children: [children.first]),
-    );
-    final secondGroup = document.addNode(
-      Group(origin: Offset.zero, children: [children.last]),
-    );
-    harness.context.selection.setSelection([firstGroup.id, secondGroup.id]);
+    final groups = [
+      for (final node in document.nodes)
+        (node..groupId = document.addGroup(Group()).id).groupId!,
+    ];
+    harness.context.selection.setSelection(groups);
 
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    try {
-      expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-    } finally {
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    }
+    await _withKeys(tester, [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.shiftLeft,
+    ], () => expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue));
 
-    expect(document.nodes.whereType<Group>(), isEmpty);
-    expect(harness.context.history.canUndo, isTrue);
+    expect(document.groups, isEmpty);
     harness.context.history.undo();
-    expect(document.nodes.whereType<Group>(), hasLength(2));
+    expect(document.groups, hasLength(2));
     expect(harness.context.history.canUndo, isFalse);
+  });
+
+  test('double-click enters a group; clicking the canvas leaves it', () {
+    final harness = SelectToolTestHarness();
+    final selection = harness.context.selection;
+    final group = _groupAll(harness);
+    final [first, second] = harness.context.document.nodes.toList();
+
+    harness.doubleClick(const Offset(50, 50));
+    expect(selection.enteredGroupId, group.id);
+    expect(selection.selectedNodeIds, [first.id]);
+
+    harness.click(const Offset(250, 50));
+    expect(selection.enteredGroupId, group.id);
+    expect(selection.selectedNodeIds, [second.id]);
+
+    harness.click(const Offset(150, 300));
+    expect(selection.enteredGroupId, isNull);
+    expect(selection.selectedNodeIds, isEmpty);
+  });
+
+  testWidgets('Ctrl/Cmd click selects a node inside nested groups', (
+    tester,
+  ) async {
+    final harness = SelectToolTestHarness();
+    final document = harness.context.document;
+    final selection = harness.context.selection;
+    final outer = _groupAll(harness);
+    final inner = document.addGroup(Group(groupId: outer.id));
+    final second = document.nodes.last..groupId = inner.id;
+
+    harness.click(const Offset(250, 50));
+    expect(selection.selectedNodeIds, [outer.id]);
+
+    await _withKeys(tester, [LogicalKeyboardKey.metaLeft], () {
+      harness.click(const Offset(250, 50));
+    });
+    expect(selection.selectedNodeIds, [second.id]);
+    expect(selection.enteredGroupId, inner.id);
+
+    harness.context.escapeSelection();
+    expect(selection.selectedNodeIds, [inner.id]);
+    expect(selection.enteredGroupId, outer.id);
+    harness.context.escapeSelection();
+    expect(selection.selectedNodeIds, [outer.id]);
+    expect(selection.enteredGroupId, isNull);
+    harness.context.escapeSelection();
+    expect(selection.selectedNodeIds, isEmpty);
+  });
+
+  test('select all and marquee stay within the entered group', () {
+    final harness = SelectToolTestHarness();
+    final document = harness.context.document;
+    final selection = harness.context.selection;
+    final group = _groupAll(harness);
+    final members = document.membersOf(group.id);
+    final outside = document.addNode(
+      document.nodes.first.copyWith(id: noId, origin: const Offset(0, 200))
+        ..groupId = null,
+    );
+    selection.enterGroup(group.id);
+
+    harness.context.selectAll();
+    expect(selection.selectedNodeIds, members);
+
+    selection.clearSelection();
+    harness.pointerDown(const Offset(-20, -20));
+    harness.pointerMove(const Offset(320, 320));
+    harness.pointerUp(const Offset(320, 320));
+    expect(selection.selectedNodeIds, members);
+    expect(selection.selectedNodeIds, isNot(contains(outside.id)));
+
+    selection.enterGroup(null);
+    harness.context.selectAll();
+    expect(selection.selectedNodeIds, [group.id, outside.id]);
+  });
+
+  test('hovering outlines the unit a click would select', () {
+    final harness = SelectToolTestHarness();
+    final tool = harness.context.tool.activeTool as SelectTool;
+    final group = _groupAll(harness);
+    void hover(Offset world) => tool.onPointerHover(
+      harness.context,
+      world,
+      harness.camera,
+      isShiftPressed: false,
+      isAltPressed: false,
+    );
+
+    hover(const Offset(50, 50));
+    expect(tool.hoveredId, group.id);
+    hover(const Offset(150, 300));
+    expect(tool.hoveredId, isNull);
   });
 }

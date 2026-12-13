@@ -1,133 +1,97 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
 
 void main() {
-  Document docWithRectangles(
-    List<Offset> origins, {
-    Size size = const Size(10, 10),
-  }) {
-    return Document.fromFeatures([
-      for (final origin in origins)
-        Feature(origin: origin, size: size, kind: FeatureKindRectangle()),
-    ]);
-  }
+  Rect box(double left, double top, [double size = 10]) =>
+      Rect.fromLTWH(left, top, size, size);
 
-  test('centering preserves group contents, relative positions, and IDs', () {
-    final child = Feature(
+  test('centering preserves relative positions and IDs', () {
+    final first = Feature(
       id: NodeId.newId(2),
-      origin: const Offset(5, 10),
+      origin: const Offset(105, 210),
       size: const Size(20, 30),
       kind: FeatureKindRectangle(),
     );
-    final group = Group(
-      id: NodeId.newId(1),
-      origin: const Offset(100, 200),
-      children: [child],
-    );
-    final sibling = Feature(
+    final second = Feature(
       id: NodeId.newId(3),
       origin: const Offset(200, 300),
       size: const Size(40, 50),
       kind: FeatureKindCircle(),
     );
-    final nodes = <Node>[group, sibling];
-    final childBefore = child.toDataModel();
-    final relativeOffset = sibling.origin - group.origin;
+    final nodes = <Node>[first, second];
+    final relativeOffset = second.origin - first.origin;
 
     centerNodesAt(nodes, const Offset(500, 400));
 
-    expect(Node.localBoundsOfNodes(nodes).center, const Offset(500, 400));
-    expect(sibling.origin - group.origin, relativeOffset);
-    expect(child.toDataModel(), childBefore);
-    expect(group.children.single, same(child));
-    expect(group.id, NodeId.newId(1));
-    expect(sibling.id, NodeId.newId(3));
+    expect(Node.boundsOf(nodes).center, const Offset(500, 400));
+    expect(second.origin - first.origin, relativeOffset);
+    expect(first.id, NodeId.newId(2));
+    expect(second.id, NodeId.newId(3));
   });
 
-  group('alignNodes', () {
-    test('does nothing for fewer than two features', () {
-      final doc = docWithRectangles([Offset.zero]);
-      final node = doc.nodes.first;
-
-      alignNodes([node], NodeAlignment.left);
-
-      expect(node.origin, Offset.zero);
+  group('alignmentDeltas', () {
+    test('does nothing for fewer than two boxes', () {
+      expect(alignmentDeltas([box(0, 0)], NodeAlignment.left), [Offset.zero]);
     });
 
-    test('aligns left edges to selection bounds', () {
-      final doc = docWithRectangles([
-        const Offset(0, 0),
-        const Offset(30, 5),
-        const Offset(10, 20),
-      ]);
-      final nodes = doc.nodes;
-
-      alignNodes(nodes, NodeAlignment.left);
-
-      expect(nodes[0].origin, const Offset(0, 0));
-      expect(nodes[1].origin, const Offset(0, 5));
-      expect(nodes[2].origin, const Offset(0, 20));
+    test('aligns left edges to the union', () {
+      expect(
+        alignmentDeltas([
+          box(0, 0),
+          box(30, 5),
+          box(10, 20),
+        ], NodeAlignment.left),
+        [Offset.zero, const Offset(-30, 0), const Offset(-10, 0)],
+      );
     });
 
-    test('aligns centers horizontally', () {
-      final doc = docWithRectangles([const Offset(0, 0), const Offset(40, 0)]);
-      final nodes = doc.nodes;
-
-      alignNodes(nodes, NodeAlignment.centerHorizontal);
-
-      expect(nodes[0].origin, const Offset(20, 0));
-      expect(nodes[1].origin, const Offset(20, 0));
+    test('aligns centers horizontally, treating each box as one unit', () {
+      expect(
+        alignmentDeltas([
+          box(0, 0),
+          const Rect.fromLTWH(40, 0, 30, 10),
+        ], NodeAlignment.centerHorizontal),
+        [const Offset(30, 0), const Offset(-20, 0)],
+      );
     });
   });
 
-  group('distributeNodes', () {
-    test('does nothing for fewer than three features', () {
-      final doc = docWithRectangles([Offset.zero, const Offset(20, 0)]);
-      final nodes = doc.nodes;
-
-      distributeNodes(nodes, NodeDistribution.horizontal);
-
-      expect(nodes.map((node) => node.origin), [
-        Offset.zero,
-        const Offset(20, 0),
-      ]);
+  group('distributionDeltas', () {
+    test('does nothing for fewer than three boxes', () {
+      expect(
+        distributionDeltas([
+          box(0, 0),
+          box(20, 0),
+        ], NodeDistribution.horizontal),
+        [Offset.zero, Offset.zero],
+      );
     });
 
-    test('distributes features with equal spacing horizontally', () {
-      final doc = docWithRectangles([
-        const Offset(0, 0),
-        const Offset(30, 0),
-        const Offset(100, 0),
-      ]);
-      final nodes = doc.nodes;
-
-      distributeNodes(nodes, NodeDistribution.horizontal);
-
-      expect(nodes[0].origin, const Offset(0, 0));
-      expect(nodes[1].origin, const Offset(50, 0));
-      expect(nodes[2].origin, const Offset(100, 0));
+    test('spaces boxes evenly horizontally, whatever their order', () {
+      expect(
+        distributionDeltas([
+          box(100, 0),
+          box(0, 0),
+          box(30, 0),
+        ], NodeDistribution.horizontal),
+        [Offset.zero, Offset.zero, const Offset(20, 0)],
+      );
     });
 
-    test('distributes features with equal spacing vertically', () {
-      final doc = docWithRectangles([
-        const Offset(0, 0),
-        const Offset(0, 30),
-        const Offset(0, 100),
-      ]);
-      final nodes = doc.nodes;
-
-      distributeNodes(nodes, NodeDistribution.vertical);
-
-      expect(nodes[0].origin, const Offset(0, 0));
-      expect(nodes[1].origin, const Offset(0, 50));
-      expect(nodes[2].origin, const Offset(0, 100));
+    test('spaces boxes evenly vertically', () {
+      expect(
+        distributionDeltas([
+          box(0, 0),
+          box(0, 30),
+          box(0, 100),
+        ], NodeDistribution.vertical),
+        [Offset.zero, const Offset(0, 20), Offset.zero],
+      );
     });
   });
 }

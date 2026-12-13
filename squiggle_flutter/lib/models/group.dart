@@ -1,111 +1,38 @@
-import 'dart:ui';
-
 import 'package:data_models/data_models.dart' as data;
-import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 
-class Group extends Node with NodeContainer {
-  Group({super.id, required List<Node> children, required super.origin}) {
-    for (final child in children) {
-      insert(child);
-    }
-  }
+/// A set of nodes and groups that select and move together.
+///
+/// Groups share the node id space but own no geometry: members point at their
+/// group through `groupId`, keep world-space positions, and give the group its
+/// bounds.
+class Group {
+  Group({this.id = noId, this.groupId, this.name});
 
   factory Group.fromDataModel(data.Group raw) => Group(
     id: NodeId.newId(raw.id),
-    origin: Offset(raw.originX, raw.originY),
-    children: raw.children.map(Node.fromDataModel).toList(),
+    groupId: raw.groupId == null ? null : NodeId.newId(raw.groupId!),
+    name: raw.name,
   );
 
-  @override
-  Rect localBounds() => Node.localBoundsOfNodes(children).shift(origin);
+  NodeId id;
 
-  @override
-  Group copyWith({NodeId? id, Offset? origin}) => Group(
-    id: id ?? this.id,
-    origin: origin ?? this.origin,
-    children: children
-        .map((child) => child.copyWith(id: id == noId ? noId : null))
-        .toList(),
-  );
+  /// The enclosing group, if any.
+  NodeId? groupId;
 
-  @override
-  data.Group toDataModel() => data.Group(
-    id: id.value,
-    originX: origin.dx,
-    originY: origin.dy,
-    children: children.map((child) => child.toDataModel()).toList(),
-  );
+  String? name;
 
-  @override
-  void restoreFromDataModel(data.Node raw) {
-    if (raw is! data.Group || raw.id != id.value) {
-      throw ArgumentError.value(raw, 'raw', 'Group snapshot does not match');
-    }
-    final restored = raw.children.map(Node.fromDataModel).toList();
-    removeAll(children.map((child) => child.id));
-    for (final child in restored) {
-      insert(child);
-    }
-    origin = Offset(raw.originX, raw.originY);
+  String get displayName => name ?? 'Group';
+
+  data.Group toDataModel() =>
+      data.Group(id: id.value, groupId: groupId?.value, name: name);
+
+  void restoreFromDataModel(data.Group raw) {
+    final restored = Group.fromDataModel(raw);
+    groupId = restored.groupId;
+    name = restored.name;
   }
 
-  @override
-  bool intersectsRect(Rect rect) {
-    return localBounds().overlaps(rect);
-  }
-
-  @override
-  bool hitTest(Offset worldPoint) {
-    return localBounds().contains(worldPoint);
-  }
-
-  @override
-  void paint(
-    Canvas canvas,
-    ImageRepository imageRepository, {
-    Rect? visibleWorld,
-    Brightness brightness = Brightness.dark,
-  }) {
-    canvas.save();
-    canvas.translate(origin.dx, origin.dy);
-    final childVisible = visibleWorld?.shift(-origin);
-    for (final child in children) {
-      if (childVisible != null && !child.localBounds().overlaps(childVisible)) {
-        continue;
-      }
-      child.paint(
-        canvas,
-        imageRepository,
-        visibleWorld: childVisible,
-        brightness: brightness,
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  void resize(Rect bounds) {
-    final childBounds = Node.localBoundsOfNodes(children);
-    final scaleX = childBounds.width == 0
-        ? 1.0
-        : bounds.width / childBounds.width;
-    final scaleY = childBounds.height == 0
-        ? 1.0
-        : bounds.height / childBounds.height;
-
-    for (final child in children) {
-      final current = child.localBounds();
-      child.resize(
-        Rect.fromLTWH(
-          (current.left - childBounds.left) * scaleX,
-          (current.top - childBounds.top) * scaleY,
-          current.width * scaleX,
-          current.height * scaleY,
-        ),
-      );
-    }
-    origin = bounds.topLeft;
-  }
+  Group copyWith({NodeId? id}) =>
+      Group(id: id ?? this.id, groupId: groupId, name: name);
 }

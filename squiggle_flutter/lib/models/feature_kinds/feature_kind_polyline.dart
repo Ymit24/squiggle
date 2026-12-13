@@ -123,13 +123,13 @@ final class FeatureKindPolyline extends FeatureKind
   }) {
     feature.origin = origin;
     this.localPoints = List.of(localPoints);
-    feature.size = feature.localBounds().size;
+    feature.size = feature.bounds().size;
   }
 
   void setClosed(Feature feature, bool value) {
     isClosed = value;
     // Arrow caps pad the bounds only while the line is open.
-    feature.size = feature.localBounds().size;
+    feature.size = feature.bounds().size;
   }
 
   @override

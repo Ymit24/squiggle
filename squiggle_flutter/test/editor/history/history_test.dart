@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/history/history.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 
 void main() {
   late Document document;
@@ -13,7 +12,7 @@ void main() {
 
   setUp(() {
     document = Document();
-    node = document.insert(_rectangle());
+    node = document.addNode(_rectangle());
     history = History(document: document);
   });
 
@@ -169,32 +168,6 @@ void main() {
     expect(history.undo, throwsStateError);
     expect(history.redo, throwsStateError);
     expect(history.isActive, isFalse);
-  });
-
-  test('begin and run forward the container and share one history stack', () {
-    final child = _rectangle();
-    final container = document.insert(
-      Group(origin: Offset.zero, children: [child]),
-    );
-    history.begin('Move child', container: container);
-    history.active.update(child, (node) => node.origin = const Offset(5, 0));
-    history.commit();
-    move(10);
-    history.run('Move child again', (transaction) {
-      transaction.update(child, (node) => node.origin = const Offset(15, 0));
-    }, container: container);
-
-    history.undo();
-    expect(child.origin, const Offset(5, 0));
-    history.undo();
-    expect(node.origin, Offset.zero);
-    history.undo();
-    expect(child.origin, Offset.zero);
-    history.redo();
-    history.redo();
-    history.redo();
-    expect(child.origin, const Offset(15, 0));
-    expect(node.origin, const Offset(10, 0));
   });
 }
 

@@ -99,25 +99,43 @@ void main() {
       expect(feature.origin, Offset.zero);
     });
 
-    test('captures and restores groups through Node data models', () {
-      final group = Group(
-        id: NodeId.newId(1),
-        origin: const Offset(10, 20),
-        children: [_rectangle(2, Offset.zero)],
-      );
-      final document = Document()..addNode(group);
-      final edit = DocumentTransaction(document: document, label: 'Move group');
+    test('captures and restores group records and membership', () {
+      final group = Group(id: NodeId.newId(1), name: 'Before');
+      final member = _rectangle(2, Offset.zero)..groupId = group.id;
+      final document = Document()
+        ..addGroup(group)
+        ..addNode(member);
+      final edit = DocumentTransaction(document: document, label: 'Edit');
 
-      edit.update(group, (node) => node.origin = const Offset(40, 50));
+      group.name = 'After';
+      edit.update(member, (node) => node.groupId = null);
       final change = edit.commit()!;
+      // The group lost its only member, so committing dropped it.
+      expect(document.groupById(group.id), isNull);
       change.undo(document);
 
-      expect(group.origin, const Offset(10, 20));
-      expect(group.children.single, isA<Feature>());
-      expect(group.children.single.id, NodeId.newId(2));
+      expect(document.groupById(group.id)!.name, 'Before');
+      expect(member.groupId, group.id);
 
       change.redo(document);
-      expect(group.origin, const Offset(40, 50));
+      expect(document.groupById(group.id), isNull);
+      expect(member.groupId, isNull);
+    });
+
+    test('adds and replays groups', () {
+      final document = Document();
+      final edit = DocumentTransaction(document: document, label: 'Add group');
+
+      final group = edit.addGroup(Group());
+      edit.add(_rectangle(2, Offset.zero)..groupId = group.id);
+      final change = edit.commit()!;
+      change.undo(document);
+      expect(document.nodes, isEmpty);
+      expect(document.groups, isEmpty);
+
+      change.redo(document);
+      expect(document.groupById(group.id), isNotNull);
+      expect(document.nodes.single.groupId, group.id);
     });
 
     test('closed edits reject further use', () {

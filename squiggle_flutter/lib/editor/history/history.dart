@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/editor/history/edit.dart';
 import 'package:squiggle_flutter/models/document.dart';
-import 'package:squiggle_flutter/models/node.dart';
 
 export 'package:squiggle_flutter/editor/history/edit.dart';
 
@@ -19,16 +18,12 @@ class History extends ChangeNotifier {
   bool get canUndo => _undoStack.isNotEmpty;
   bool get canRedo => _redoStack.isNotEmpty;
 
-  void begin(String label, {NodeContainer? container}) {
+  void begin(String label) {
     if (_active != null) {
       throw StateError('A transaction is already active');
     }
 
-    _active = DocumentTransaction(
-      document: _document,
-      label: label,
-      container: container,
-    );
+    _active = DocumentTransaction(document: _document, label: label);
   }
 
   void clear() {
@@ -101,12 +96,8 @@ class History extends ChangeNotifier {
     notifyListeners();
   }
 
-  void run(
-    String label,
-    void Function(Transaction transaction) action, {
-    NodeContainer? container,
-  }) {
-    begin(label, container: container);
+  void run(String label, void Function(Transaction transaction) action) {
+    begin(label);
     try {
       action(_active!);
       commit();

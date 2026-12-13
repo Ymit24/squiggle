@@ -123,9 +123,9 @@ void main() {
     await pumpShortcuts(tester, context);
     await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
     expect(writes, 1);
-    expect(copiedText, startsWith('squiggle-nodes:3:'));
+    expect(copiedText, startsWith('squiggle-nodes:4:'));
     final payload = jsonDecode(
-      copiedText!.substring('squiggle-nodes:3:'.length),
+      copiedText!.substring('squiggle-nodes:4:'.length),
     );
     expect(payload['nodes'], hasLength(2));
     expect(context.document.toDataModel().toJson(), before);

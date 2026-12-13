@@ -91,7 +91,7 @@ final class FeatureKindText extends FeatureKind
   /// Auto-sized text keeps its alignment point fixed as the width changes;
   /// fixed-width text keeps its width and only its height follows.
   Rect fittedBounds(Feature feature, {String? contents}) {
-    final current = feature.localBounds();
+    final current = feature.bounds();
     final size = measureContents(
       text: contents,
       fontSize: fontSize,
@@ -134,7 +134,7 @@ final class FeatureKindText extends FeatureKind
   /// resize scales the font with the box.
   @override
   void applyBounds(Feature feature, Rect bounds) {
-    final current = feature.localBounds();
+    final current = feature.bounds();
     final size = _resizedSize(bounds, current);
     feature.setBounds(
       Rect.fromLTWH(
@@ -170,7 +170,7 @@ final class FeatureKindText extends FeatureKind
   }
 
   @override
-  LabelLayout labelLayout(Feature feature) => _layoutIn(feature.localBounds());
+  LabelLayout labelLayout(Feature feature) => _layoutIn(feature.bounds());
 
   /// The layout [feature] would have if its label were [contents]; the inline
   /// editor follows it as the draft grows.

@@ -76,7 +76,7 @@ void main() {
         expect(styles['strokeWidth'], tool.kind.toDataModel()['strokeWidth']);
         expect(styles['strokeType'], 'solid');
         expect(styles['fillColor'], 0xFF123456);
-        expect(feature.localBounds(), const Rect.fromLTWH(10, 20, 100, 50));
+        expect(feature.bounds(), const Rect.fromLTWH(10, 20, 100, 50));
 
         context.undo();
         expect(context.document.nodes, isEmpty);
@@ -113,7 +113,7 @@ void main() {
       expect(context.document.nodes, hasLength(2));
       expect(context.selection.selectedNodeIds, [previousId]);
       expect(
-        context.document.nodes.last.localBounds(),
+        context.document.nodes.last.bounds(),
         const Rect.fromLTWH(200, 200, 100, 50),
       );
 
@@ -169,7 +169,7 @@ void main() {
       expect(features.first.kind, isA<FeatureKindRectangle>());
       expect(context.selection.selectedNodeIds, [features.first.id]);
       expect(context.tool.activeTool, isA<SelectTool>());
-      expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 100, 100));
+      expect(features.first.bounds(), const Rect.fromLTWH(0, 0, 100, 100));
     });
 
     test('shift-drag creates square rectangle from non-square drag', () {
@@ -182,11 +182,8 @@ void main() {
 
       final features = context.document.nodes.cast<Feature>();
       expect(features, hasLength(1));
-      expect(
-        features.first.localBounds().width,
-        features.first.localBounds().height,
-      );
-      expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 100, 100));
+      expect(features.first.bounds().width, features.first.bounds().height);
+      expect(features.first.bounds(), const Rect.fromLTWH(0, 0, 100, 100));
     });
 
     test('alt-drag creates rectangle from center', () {
@@ -198,7 +195,7 @@ void main() {
       pointerUp(const Offset(100, 80), alt: true);
 
       expect(
-        context.document.nodes.first.localBounds(),
+        context.document.nodes.first.bounds(),
         const Rect.fromLTWH(0, 20, 100, 60),
       );
     });

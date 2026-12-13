@@ -98,11 +98,7 @@ final class FeatureKindRectangle extends FeatureKind
   @override
   void setLabel(Feature feature, String value) {
     label = value;
-    _growHeightToFitLabel(
-      feature,
-      value,
-      _paddedLabelBounds(feature.localBounds()),
-    );
+    _growHeightToFitLabel(feature, value, _paddedLabelBounds(feature.bounds()));
   }
 
   @override
@@ -112,7 +108,7 @@ final class FeatureKindRectangle extends FeatureKind
     ImageRepository imageRepository, {
     Brightness brightness = Brightness.dark,
   }) {
-    final bounds = feature.localBounds();
+    final bounds = feature.bounds();
     final path = Path()..addRect(bounds);
     paintFill(
       canvas,
@@ -135,7 +131,7 @@ final class FeatureKindRectangle extends FeatureKind
 
   @override
   LabelLayout labelLayout(Feature feature) => LabelLayout(
-    bounds: _paddedLabelBounds(feature.localBounds()),
+    bounds: _paddedLabelBounds(feature.bounds()),
     fontSize: labelFontSize,
     color: _labelColor,
     horizontalAlignment: labelHorizontalAlignment,

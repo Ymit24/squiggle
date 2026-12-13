@@ -1,10 +1,14 @@
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/document.dart';
+import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 
 /// One in-progress document edit.
+///
+/// Nodes must be watched before they change. Group records and paint order
+/// are captured when the edit begins, so groups may be changed directly.
 abstract interface class Transaction {
   String get label;
   bool get isOpen;
@@ -15,13 +19,16 @@ abstract interface class Transaction {
   /// Captures [node], then applies [change].
   void update<T extends Node>(T node, void Function(T node) change);
 
-  /// Adds a node as part of this edit.
+  /// Adds a node at paint [index] (default: on top) as part of this edit.
   T add<T extends Node>(T node, {int? index});
 
-  /// Removes nodes as part of this edit.
+  /// Adds a group record as part of this edit.
+  Group addGroup(Group group);
+
+  /// Removes nodes and groups; a group takes everything inside it.
   void removeAll(Iterable<NodeId> ids);
 
-  /// Reorders the scoped container's immediate children.
+  /// Sets the paint order of every node.
   void reorder(Iterable<NodeId> ids);
 
   /// Closes the edit and returns its change, or null when nothing changed.
@@ -41,30 +48,23 @@ abstract interface class Commit {
   void redo(Document document);
 }
 
-/// Snapshots affected immediate children (including their subtrees) in one
-/// container. Group/ungroup within that scope; transfers between existing
-/// containers require separate edits. Do not mutate other containers directly.
+typedef _NodeStates = Map<NodeId, data.Node?>;
+typedef _GroupStates = Map<NodeId, data.Group?>;
+
 final class DocumentTransaction implements Transaction {
-  DocumentTransaction({
-    required this.document,
-    required this.label,
-    NodeContainer? container,
-  }) : container = container ?? document {
-    if (!identical(this.container.document, document)) {
-      throw ArgumentError('The container must belong to the document');
-    }
-  }
+  DocumentTransaction({required this.document, required this.label})
+    : _groupsBefore = _groupStates(document),
+      _orderBefore = _order(document);
 
   final Document document;
-  final NodeContainer container;
 
   @override
   final String label;
 
-  final Map<NodeId, data.Node?> _before = {};
-  List<NodeId>? _orderBefore;
+  final _NodeStates _nodesBefore = {};
+  final _GroupStates _groupsBefore;
+  final List<NodeId> _orderBefore;
   bool _isOpen = true;
-  NodeId? get _containerId => container is Node ? (container as Node).id : null;
 
   @override
   bool get isOpen => _isOpen;
@@ -73,10 +73,10 @@ final class DocumentTransaction implements Transaction {
   void watch(Iterable<Node> nodes) {
     _ensureOpen();
     for (final node in nodes) {
-      if (!identical(container.childById(node.id), node)) {
-        throw ArgumentError.value(node, 'nodes', 'Node is not a direct child');
+      if (!identical(document.nodeById(node.id), node)) {
+        throw ArgumentError.value(node, 'nodes', 'Node is not in the document');
       }
-      _before.putIfAbsent(node.id, node.toDataModel);
+      _nodesBefore.putIfAbsent(node.id, node.toDataModel);
     }
   }
 
@@ -89,58 +89,60 @@ final class DocumentTransaction implements Transaction {
   @override
   T add<T extends Node>(T node, {int? index}) {
     _ensureOpen();
-    _watchOrder();
-    container.insert(node, index: index);
-    _before.putIfAbsent(node.id, () => null);
+    document.addNode(node, index: index);
+    _nodesBefore.putIfAbsent(node.id, () => null);
     return node;
+  }
+
+  @override
+  Group addGroup(Group group) {
+    _ensureOpen();
+    return document.addGroup(group);
   }
 
   @override
   void removeAll(Iterable<NodeId> ids) {
     _ensureOpen();
-    final nodes = <Node>[];
-    for (final id in ids) {
-      final node = container.childById(id);
-      if (node != null) nodes.add(node);
-    }
-    if (nodes.isEmpty) return;
-    _watchOrder();
-    watch(nodes);
-    container.removeAll(nodes.map((node) => node.id));
+    final targets = ids.toList();
+    watch(targets.expand(document.nodesIn).toSet());
+    document.removeAll(targets);
   }
 
   @override
   void reorder(Iterable<NodeId> ids) {
     _ensureOpen();
-    _watchOrder();
-    container.reorder(ids);
+    document.reorder(ids);
   }
 
   @override
   Commit? commit() {
     _ensureOpen();
-    final before = <NodeId, data.Node?>{};
-    final after = <NodeId, data.Node?>{};
-    for (final entry in _before.entries) {
-      final state = container.childById(entry.key)?.toDataModel();
-      if (entry.value != state) {
-        before[entry.key] = entry.value;
-        after[entry.key] = state;
-      }
-    }
+    document.normalize();
 
-    final orderAfter = _orderBefore == null ? null : _captureOrder();
-    final orderChanged =
-        _orderBefore != null &&
-        !const ListEquality<NodeId>().equals(_orderBefore, orderAfter);
+    final nodes = _changes(_nodesBefore, (id) {
+      return document.nodeById(id)?.toDataModel();
+    });
+    final groups = _changes({
+      ..._groupsBefore,
+      for (final group in document.groups)
+        if (!_groupsBefore.containsKey(group.id)) group.id: null,
+    }, (id) => document.groupById(id)?.toDataModel());
+    final orderAfter = _order(document);
+    final orderChanged = !const ListEquality<NodeId>().equals(
+      _orderBefore,
+      orderAfter,
+    );
     _isOpen = false;
-    if (before.isEmpty && !orderChanged) return null;
+    if (nodes.before.isEmpty && groups.before.isEmpty && !orderChanged) {
+      return null;
+    }
 
     return DocumentCommit._(
       label: label,
-      containerId: _containerId,
-      before: before,
-      after: after,
+      nodesBefore: nodes.before,
+      nodesAfter: nodes.after,
+      groupsBefore: groups.before,
+      groupsAfter: groups.after,
       orderBefore: orderChanged ? _orderBefore : null,
       orderAfter: orderChanged ? orderAfter : null,
     );
@@ -149,92 +151,124 @@ final class DocumentTransaction implements Transaction {
   @override
   void cancel() {
     _ensureOpen();
-    _apply(container, states: _before, order: _orderBefore);
+    _apply(
+      document,
+      nodes: _nodesBefore,
+      groups: {
+        ..._groupsBefore,
+        for (final group in document.groups)
+          if (!_groupsBefore.containsKey(group.id)) group.id: null,
+      },
+      order: _orderBefore,
+    );
     _isOpen = false;
   }
 
-  void _watchOrder() {
-    _orderBefore ??= _captureOrder();
-  }
-
-  List<NodeId> _captureOrder() =>
-      List<NodeId>.unmodifiable(container.children.map((node) => node.id));
-
   void _ensureOpen() {
     if (!_isOpen) throw StateError('Edit is already closed');
+  }
+
+  static _GroupStates _groupStates(Document document) => {
+    for (final group in document.groups) group.id: group.toDataModel(),
+  };
+
+  static List<NodeId> _order(Document document) =>
+      List.unmodifiable(document.nodes.map((node) => node.id));
+
+  /// The entries of [before] whose current state differs, as before/after.
+  static ({Map<NodeId, T?> before, Map<NodeId, T?> after}) _changes<T>(
+    Map<NodeId, T?> before,
+    T? Function(NodeId id) current,
+  ) {
+    final changedBefore = <NodeId, T?>{};
+    final changedAfter = <NodeId, T?>{};
+    for (final entry in before.entries) {
+      final state = current(entry.key);
+      if (entry.value != state) {
+        changedBefore[entry.key] = entry.value;
+        changedAfter[entry.key] = state;
+      }
+    }
+    return (before: changedBefore, after: changedAfter);
   }
 }
 
 final class DocumentCommit implements Commit {
   DocumentCommit._({
     required this.label,
-    required this.containerId,
-    required Map<NodeId, data.Node?> before,
-    required Map<NodeId, data.Node?> after,
+    required _NodeStates nodesBefore,
+    required _NodeStates nodesAfter,
+    required _GroupStates groupsBefore,
+    required _GroupStates groupsAfter,
     required this._orderBefore,
     required this._orderAfter,
-  }) : _before = Map.unmodifiable(before),
-       _after = Map.unmodifiable(after),
+  }) : _nodesBefore = Map.unmodifiable(nodesBefore),
+       _nodesAfter = Map.unmodifiable(nodesAfter),
+       _groupsBefore = Map.unmodifiable(groupsBefore),
+       _groupsAfter = Map.unmodifiable(groupsAfter),
        assert((_orderBefore == null) == (_orderAfter == null));
 
   @override
   final String label;
 
-  /// Null identifies the document; group instances are resolved again on replay.
-  final NodeId? containerId;
-  final Map<NodeId, data.Node?> _before;
-  final Map<NodeId, data.Node?> _after;
+  final _NodeStates _nodesBefore;
+  final _NodeStates _nodesAfter;
+  final _GroupStates _groupsBefore;
+  final _GroupStates _groupsAfter;
   final List<NodeId>? _orderBefore;
   final List<NodeId>? _orderAfter;
 
   @override
-  int get affectedNodeCount => _before.length;
+  int get affectedNodeCount => _nodesBefore.length;
 
   @override
   bool get changesOrder => _orderBefore != null;
 
   @override
-  void undo(Document document) =>
-      _apply(_resolve(document), states: _before, order: _orderBefore);
+  void undo(Document document) => _apply(
+    document,
+    nodes: _nodesBefore,
+    groups: _groupsBefore,
+    order: _orderBefore,
+  );
 
   @override
-  void redo(Document document) =>
-      _apply(_resolve(document), states: _after, order: _orderAfter);
-
-  NodeContainer _resolve(Document document) {
-    if (containerId == null) return document;
-    final node = document.nodeById(containerId!);
-    if (node is NodeContainer) return node as NodeContainer;
-    throw StateError('Edit container no longer exists');
-  }
+  void redo(Document document) => _apply(
+    document,
+    nodes: _nodesAfter,
+    groups: _groupsAfter,
+    order: _orderAfter,
+  );
 }
 
-/// Applies one saved side. Structural replay detaches outgoing subtrees first
-/// so grouping/ungrouping can reuse descendant IDs without index collisions.
+/// Restores one saved side: null states remove records, and others restore
+/// them in place or recreate them. Adding or removing a node always changes
+/// the paint order, which is then reapplied.
 void _apply(
-  NodeContainer container, {
-  required Map<NodeId, data.Node?> states,
+  Document document, {
+  required _NodeStates nodes,
+  required _GroupStates groups,
   required List<NodeId>? order,
 }) {
-  if (order == null) {
-    _restoreInPlace(container, states);
-    return;
-  }
-  final restored = <NodeId, Node>{
-    for (final entry in states.entries)
-      if (entry.value != null) entry.key: Node.fromDataModel(entry.value!),
-  };
-  container.removeAll(states.keys);
-  for (final node in restored.values) {
-    container.insert(node);
-  }
-  container.reorder(order);
-}
-
-void _restoreInPlace(NodeContainer container, Map<NodeId, data.Node?> states) {
-  for (final entry in states.entries) {
-    if (entry.value != null) {
-      container.childById(entry.key)!.restoreFromDataModel(entry.value!);
+  for (final MapEntry(key: id, value: state) in groups.entries) {
+    switch ((state, document.groupById(id))) {
+      case (null, _):
+        document.removeGroup(id);
+      case (final state?, final group?):
+        group.restoreFromDataModel(state);
+      case (final state?, null):
+        document.addGroup(Group.fromDataModel(state));
     }
   }
+  for (final MapEntry(key: id, value: state) in nodes.entries) {
+    switch ((state, document.nodeById(id))) {
+      case (null, _):
+        document.removeNode(id);
+      case (final state?, final node?):
+        node.restoreFromDataModel(state);
+      case (final state?, null):
+        document.addNode(Node.fromDataModel(state));
+    }
+  }
+  if (order != null) document.reorder(order);
 }

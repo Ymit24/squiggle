@@ -163,7 +163,7 @@ void main() {
 
     test('a uniform resize scales the font about the corner that stays', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
 
       feature.resize(scaledBounds(start, 2));
 
@@ -174,7 +174,7 @@ void main() {
 
     test('a resize flipped past the start grows the other way', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
 
       feature.resize(
         Rect.fromLTRB(
@@ -185,24 +185,24 @@ void main() {
         ),
       );
 
-      final end = feature.localBounds();
+      final end = feature.bounds();
       expect(end.right, closeTo(start.left, 1e-9));
       expect(end.bottom, closeTo(start.top, 1e-9));
     });
 
     test('a resize about the centre keeps the centre', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
 
       feature.resize(scaledBounds(start, 2, pin: Alignment.center));
 
-      expect(feature.localBounds().center.dx, closeTo(start.center.dx, 1e-9));
-      expect(feature.localBounds().center.dy, closeTo(start.center.dy, 1e-9));
+      expect(feature.bounds().center.dx, closeTo(start.center.dx, 1e-9));
+      expect(feature.bounds().center.dy, closeTo(start.center.dy, 1e-9));
     });
 
     test('a width-only resize sets the wrap width and keeps the font', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
 
       feature.resize(
         Rect.fromLTRB(start.left, start.top, start.left + 120, start.bottom),
@@ -222,7 +222,7 @@ void main() {
 
     test('a width-only resize never goes narrower than one em', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
 
       feature.resize(
         Rect.fromLTRB(start.left, start.top, start.left + 1, start.bottom),
@@ -233,14 +233,14 @@ void main() {
 
     test('a resize sharing no edge with the start centres the text', () {
       final feature = textFeature();
-      final start = feature.localBounds();
+      final start = feature.bounds();
       final target = Rect.fromLTWH(0, 0, start.width / 2, start.height / 2);
 
       feature.resize(target);
 
       expect((feature.kind as FeatureKindText).fontSize, closeTo(12, 1e-9));
-      expect(feature.localBounds().center.dx, closeTo(target.center.dx, 1e-9));
-      expect(feature.localBounds().center.dy, closeTo(target.center.dy, 1e-9));
+      expect(feature.bounds().center.dx, closeTo(target.center.dx, 1e-9));
+      expect(feature.bounds().center.dy, closeTo(target.center.dy, 1e-9));
     });
   });
 

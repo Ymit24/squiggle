@@ -102,7 +102,7 @@ final class FeatureKindCircle extends FeatureKind
     _growHeightToFitLabel(
       feature,
       value,
-      _inscribedLabelBounds(feature.localBounds()),
+      _inscribedLabelBounds(feature.bounds()),
       outerHeightScale: math.sqrt2,
     );
   }
@@ -114,7 +114,7 @@ final class FeatureKindCircle extends FeatureKind
     ImageRepository imageRepository, {
     Brightness brightness = Brightness.dark,
   }) {
-    final bounds = feature.localBounds();
+    final bounds = feature.bounds();
     final path = Path()..addOval(bounds);
     paintFill(
       canvas,
@@ -137,7 +137,7 @@ final class FeatureKindCircle extends FeatureKind
 
   @override
   LabelLayout labelLayout(Feature feature) => LabelLayout(
-    bounds: _inscribedLabelBounds(feature.localBounds()),
+    bounds: _inscribedLabelBounds(feature.bounds()),
     fontSize: labelFontSize,
     color: _labelColor,
     horizontalAlignment: labelHorizontalAlignment,

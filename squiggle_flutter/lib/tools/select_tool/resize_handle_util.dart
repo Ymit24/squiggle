@@ -26,9 +26,7 @@ class ResizeHandleUtil {
     const kSelectionBoxPadding = 8.0;
     const kSelectionHandleHitSize = 20.0;
 
-    final screenBounds = camera.worldToScreenBounds(
-      Node.localBoundsOfNodes(nodes),
-    );
+    final screenBounds = camera.worldToScreenBounds(Node.boundsOf(nodes));
     final inflated = screenBounds.inflate(kSelectionBoxPadding);
     final half = kSelectionHandleHitSize / 2;
     const cornerSize = Size.square(kSelectionHandleHitSize);

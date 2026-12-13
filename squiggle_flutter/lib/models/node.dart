@@ -1,55 +1,39 @@
-import 'dart:collection';
 import 'dart:ui';
 
 import 'package:data_models/data_models.dart' as data;
-import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 
-part 'node_container.dart';
-
+/// Something drawn on the canvas. Every node is positioned in world space;
+/// [groupId] records membership only and never changes coordinates.
 abstract class Node {
   factory Node.fromDataModel(data.Node raw) => switch (raw) {
     data.Feature feature => Feature.fromDataModel(feature),
-    data.Group group => Group.fromDataModel(group),
     _ => throw FormatException('Unknown node type: ${raw.runtimeType}'),
   };
 
-  Node({this.id = noId, required this.origin});
-  NodeContainer? _parent;
+  Node({this.id = noId, required this.origin, this.groupId});
 
   NodeId id;
 
-  /// Relative to parent node.
   Offset origin;
 
-  /// Direct owner; null while detached. Maintained by container operations.
-  NodeContainer? get parent => _parent;
+  /// The innermost group this node belongs to, if any.
+  NodeId? groupId;
 
-  Document? get document => parent?.document;
-
-  Offset get globalOrigin => origin + (parent?.globalOrigin ?? Offset.zero);
-
-  /// Returns the union of [nodes] bounds in local world space.
-  static Rect localBoundsOfNodes(List<Node> nodes) {
-    if (nodes.isEmpty) {
-      return Rect.zero;
+  /// Returns the union of [nodes] bounds.
+  static Rect boundsOf(Iterable<Node> nodes) {
+    Rect? rect;
+    for (final node in nodes) {
+      rect = rect?.expandToInclude(node.bounds()) ?? node.bounds();
     }
-    var rect = nodes.first.localBounds();
-    for (final node in nodes.skip(1)) {
-      rect = rect.expandToInclude(node.localBounds());
-    }
-    return rect;
+    return rect ?? Rect.zero;
   }
 
-  Rect globalBounds() {
-    return localBounds().shift(parent?.globalOrigin ?? Offset.zero);
-  }
+  Rect bounds();
 
-  Rect localBounds();
-
+  /// Copies keep [groupId]; callers re-home copies that need another group.
   Node copyWith({NodeId? id, Offset? origin});
 
   data.Node toDataModel();
@@ -59,7 +43,6 @@ abstract class Node {
   void paint(
     Canvas canvas,
     ImageRepository imageRepository, {
-    Rect? visibleWorld,
     Brightness brightness = Brightness.dark,
   });
 
@@ -71,5 +54,5 @@ abstract class Node {
   /// may end up near [bounds] rather than exactly on it.
   void resize(Rect bounds);
 
-  Offset center() => localBounds().center;
+  Offset center() => bounds().center;
 }

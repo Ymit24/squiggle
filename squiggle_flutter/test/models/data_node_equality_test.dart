@@ -12,43 +12,30 @@ void main() {
     expect(first, isNot(changed));
   });
 
-  test('groups use recursive value equality', () {
-    final first = data.Group(
-      id: 1,
-      originX: 10,
-      originY: 20,
-      children: [_feature(2)],
-    );
-    final equal = data.Group(
-      id: 1,
-      originX: 10,
-      originY: 20,
-      children: [_feature(2)],
-    );
-    final changed = data.Group(
-      id: 1,
-      originX: 10,
-      originY: 20,
-      children: [_feature(3)],
-    );
+  test('groups and group membership use value equality', () {
+    const first = data.Group(id: 1, groupId: 2, name: 'Legend');
+    const equal = data.Group(id: 1, groupId: 2, name: 'Legend');
 
     expect(first, equal);
     expect(first.hashCode, equal.hashCode);
-    expect(first, isNot(changed));
+    expect(first, isNot(const data.Group(id: 1, name: 'Legend')));
+    expect(_feature(1), isNot(_feature(1, groupId: 4)));
   });
 }
 
-data.Feature _feature(int id, {double strokeWidth = 2}) => data.Feature(
-  id: id,
-  originX: 10,
-  originY: 20,
-  width: 100,
-  height: 80,
-  content: {
-    'type': 'rectangle',
-    'style': {
-      'strokeWidth': strokeWidth,
-      'dash': ['solid'],
-    },
-  },
-);
+data.Feature _feature(int id, {double strokeWidth = 2, int? groupId}) =>
+    data.Feature(
+      id: id,
+      groupId: groupId,
+      originX: 10,
+      originY: 20,
+      width: 100,
+      height: 80,
+      content: {
+        'type': 'rectangle',
+        'style': {
+          'strokeWidth': strokeWidth,
+          'dash': ['solid'],
+        },
+      },
+    );

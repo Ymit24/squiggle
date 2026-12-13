@@ -4,7 +4,6 @@ import 'package:data_models/data_models.dart' as data;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 
 void main() {
@@ -26,42 +25,37 @@ void main() {
   });
 
   group('Document.nodeAtPoint', () {
-    test('returns the top-most root node, including group interiors', () {
-      final child = Feature(
-        origin: const Offset(10, 20),
-        size: const Size(20, 20),
-        kind: FeatureKindRectangle(),
-      );
-      final group = Group(origin: const Offset(100, 200), children: [child]);
-      final foreground = Feature(
-        origin: const Offset(120, 220),
-        size: const Size(20, 20),
-        kind: FeatureKindRectangle(),
-      );
-      final doc = Document()..addNodes([group, foreground]);
+    test('returns top-most feature at point', () {
+      final doc = Document.fromFeatures([
+        Feature(
+          origin: const Offset(0, 0),
+          size: const Size(100, 100),
+          kind: FeatureKindRectangle(),
+        ),
+        Feature(
+          origin: const Offset(50, 50),
+          size: const Size(100, 100),
+          kind: FeatureKindRectangle(),
+        ),
+      ]);
 
-      expect(doc.nodeAtPoint(const Offset(115, 225)), same(group));
-      expect(doc.nodeAtPoint(const Offset(125, 225)), same(foreground));
-      expect(doc.nodeAtPoint(const Offset(15, 25)), isNull);
+      final hit = doc.nodeAtPoint(const Offset(75, 75));
+
+      expect(hit, isNotNull);
+      expect(hit!.origin, const Offset(50, 50));
     });
-  });
 
-  test('nodesInBounds returns overlapping root nodes', () {
-    final overlapping = Feature(
-      origin: const Offset(5, 5),
-      size: const Size(10, 10),
-      kind: FeatureKindRectangle(),
-    );
-    final outside = Feature(
-      origin: const Offset(30, 30),
-      size: const Size(10, 10),
-      kind: FeatureKindRectangle(),
-    );
-    final document = Document.fromFeatures([overlapping, outside]);
+    test('returns null when no feature contains point', () {
+      final doc = Document.fromFeatures([
+        Feature(
+          origin: const Offset(0, 0),
+          size: const Size(50, 50),
+          kind: FeatureKindRectangle(),
+        ),
+      ]);
 
-    expect(document.nodesInBounds(const Rect.fromLTWH(0, 0, 10, 10)), [
-      overlapping,
-    ]);
+      expect(doc.nodeAtPoint(const Offset(200, 200)), isNull);
+    });
   });
 
   group('Document Serde', () {
@@ -150,7 +144,7 @@ void main() {
       ]);
       final id = doc.nodes.first.id;
 
-      doc.removeFeature(id);
+      doc.removeAll([id]);
 
       expect(doc.nodes, isEmpty);
     });

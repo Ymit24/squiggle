@@ -81,9 +81,9 @@ class _DocumentPreviewPainter extends CustomPainter {
   }
 
   Rect _contentBounds(List<Node> nodes) {
-    var bounds = nodes.first.localBounds();
+    var bounds = nodes.first.bounds();
     for (var i = 1; i < nodes.length; i++) {
-      bounds = bounds.expandToInclude(nodes[i].localBounds());
+      bounds = bounds.expandToInclude(nodes[i].bounds());
     }
     final w = math.max(bounds.width, 64.0);
     final h = math.max(bounds.height, 64.0);

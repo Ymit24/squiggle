@@ -145,10 +145,10 @@ void main() {
       final kind = feature.kind as FeatureKindPolyline;
       final halfStroke = kind.strokeWidth / 2;
       expect(
-        feature.localBounds(),
+        feature.bounds(),
         const Rect.fromLTRB(0, 0, 100, 100).inflate(halfStroke),
       );
-      expect(feature.size, feature.localBounds().size);
+      expect(feature.size, feature.bounds().size);
     });
 
     test(
@@ -194,7 +194,7 @@ void main() {
         localPoints: const [Offset.zero, Offset(100, 100)],
       );
 
-      expect(feature.localBounds(), const Rect.fromLTWH(6, 16, 108, 108));
+      expect(feature.bounds(), const Rect.fromLTWH(6, 16, 108, 108));
     });
 
     test('hitTest hits on segment and misses off to the side', () {
@@ -300,7 +300,7 @@ void main() {
       (doc.nodes.first as Feature).resize(const Rect.fromLTWH(0, 0, 200, 50));
 
       final resized = (doc.nodes.first as Feature);
-      expect(resized.localBounds(), const Rect.fromLTWH(0, 0, 200, 50));
+      expect(resized.bounds(), const Rect.fromLTWH(0, 0, 200, 50));
       expect(worldPoint(resized, 0), const Offset(4, 4));
       expect(worldPoint(resized, 1), const Offset(196, 46));
     });

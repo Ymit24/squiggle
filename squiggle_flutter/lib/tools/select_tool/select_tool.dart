@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
@@ -25,15 +26,19 @@ class SelectTool extends Tool {
 
   bool _hasTransaction = false;
 
+  /// The unit a click would select, outlined while the pointer is over it.
+  NodeId? hoveredId;
+
   void beginTransaction(EditorContext context, String label, List<Node> nodes) {
-    final container = nodes.first.parent;
-    if (container == null ||
-        nodes.any((node) => !identical(node.parent, container))) {
-      throw StateError('Selected nodes must share a container');
-    }
-    context.history.begin(label, container: container);
+    context.history.begin(label);
     _hasTransaction = true;
     context.history.active.watch(nodes);
+  }
+
+  void setHovered(EditorContext context, NodeId? id) {
+    if (hoveredId == id) return;
+    hoveredId = id;
+    context.notifyOverlayChanged();
   }
 
   @override
@@ -43,13 +48,7 @@ class SelectTool extends Tool {
       context.history.cancel();
       _hasTransaction = false;
 
-      // TODO: Move this somewhere else. we will need something like
-      // this during normal undo/redo anyway.
-      context.selection.setSelection(
-        context.selection.selectedNodeIds.where(
-          (id) => context.document.nodeById(id) != null,
-        ),
-      );
+      context.refreshSelection();
     }
   }
 
@@ -66,7 +65,28 @@ class SelectTool extends Tool {
   @override
   void deactivate(EditorContext context) {
     cancelInteraction(context);
-    context.selection.clearSelection();
+    hoveredId = null;
+    context.selection
+      ..clearSelection()
+      ..enterGroup(null);
+  }
+
+  @override
+  bool onPointerHover(
+    EditorContext context,
+    Offset worldPosition,
+    Camera camera, {
+    required bool isShiftPressed,
+    required bool isAltPressed,
+  }) {
+    _activeInteractionState.onPointerHover(
+      context,
+      worldPosition,
+      camera,
+      isShiftPressed: isShiftPressed,
+      isAltPressed: isAltPressed,
+    );
+    return true;
   }
 
   @override
@@ -150,8 +170,12 @@ class SelectTool extends Tool {
   ) {
     _activeInteractionState.paint(canvas, camera, context, imageRepository);
 
-    SelectionPainter.paintSelectedFeatureBoxes(canvas, camera, context);
-    SelectionPainter.paintSelectedPolylineHandles(canvas, camera, context);
+    SelectionPainter.paintSelection(
+      canvas,
+      camera,
+      context,
+      hoveredId: hoveredId,
+    );
   }
 
   @override
