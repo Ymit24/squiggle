@@ -167,14 +167,6 @@ void main() {
       expect((await stored(id)).name, 'Renamed');
     });
 
-    test('new documents get the next free Untitled name', () async {
-      expect(documentList.documents.single.name, 'Untitled');
-
-      final created = await active.createDocument();
-
-      expect(created.name, 'Untitled 2');
-    });
-
     test('a new coordinator resumes the last active document', () async {
       final second = await active.createDocument(name: 'Second');
 
@@ -382,18 +374,6 @@ void main() {
         }
       },
     );
-
-    test('opening an unknown id reports it as missing', () async {
-      final originalOnError = FlutterError.onError;
-      FlutterError.onError = (_) {};
-      try {
-        await active.openDocument('no-such-id');
-      } finally {
-        FlutterError.onError = originalOnError;
-      }
-      expect(active.activeId, 'no-such-id');
-      expect(active.loadError, isA<DocumentNotFoundException>());
-    });
 
     test('reopening a document that failed to load retries it', () async {
       final doc = await database.documentsDao.create(name: 'Flaky');

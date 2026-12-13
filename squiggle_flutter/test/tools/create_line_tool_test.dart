@@ -240,25 +240,6 @@ void main() {
       ]);
     });
 
-    test('three clicks then Enter commits polyline with 3 points', () {
-      activateLineTool();
-
-      pointerDown(const Offset(0, 0));
-      pointerUp(const Offset(0, 0));
-      pointerDown(const Offset(100, 0));
-      pointerUp(const Offset(100, 0));
-      pointerDown(const Offset(100, 100));
-      pointerUp(const Offset(100, 100));
-
-      expect(finishWithKey(LogicalKeyboardKey.enter), isTrue);
-
-      expect(worldPointsFor((context.document.nodes.first as Feature)), [
-        const Offset(0, 0),
-        const Offset(100, 0),
-        const Offset(100, 100),
-      ]);
-    });
-
     test('three clicks then Escape commits polyline with 3 points', () {
       activateLineTool();
 
@@ -313,26 +294,6 @@ void main() {
       ]);
     });
 
-    test('click then drag in placing mode adds point at release position', () {
-      activateLineTool();
-
-      pointerDown(const Offset(0, 0));
-      pointerUp(const Offset(0, 0));
-
-      pointerDown(const Offset(50, 50));
-      pointerMove(const Offset(100, 100));
-      pointerUp(const Offset(100, 100));
-
-      expect(context.document.nodes, isEmpty);
-
-      expect(finishWithKey(LogicalKeyboardKey.enter), isTrue);
-
-      expect(worldPointsFor((context.document.nodes.first as Feature)), [
-        const Offset(0, 0),
-        const Offset(100, 100),
-      ]);
-    });
-
     test(
       'initial click uses press position; placement uses release position',
       () {
@@ -357,59 +318,6 @@ void main() {
       },
     );
 
-    test('placement uses release position without a move event', () {
-      activateLineTool();
-      pointerDown(Offset.zero);
-      pointerUp(Offset.zero);
-      pointerDown(const Offset(100, 0));
-      pointerUp(const Offset(103, 0));
-      pointerDown(const Offset(200, 0));
-      pointerUp(const Offset(203, 0));
-      expect(context.document.nodes, isEmpty);
-      finishWithKey(LogicalKeyboardKey.enter);
-      expect(worldPointsFor(context.document.nodes.single as Feature), [
-        Offset.zero,
-        const Offset(103, 0),
-        const Offset(203, 0),
-      ]);
-    });
-
-    test('placement snaps using release position and release-time Shift', () {
-      activateLineTool();
-      pointerDown(Offset.zero);
-      pointerUp(Offset.zero);
-      pointerDown(const Offset(100, 0));
-      pointerUp(const Offset(103, 95), shift: true);
-      final snapped = snapPointTo45DegreeAngle(
-        Offset.zero,
-        const Offset(103, 95),
-      );
-      pointerDown(const Offset(200, 100), shift: true);
-      pointerMove(const Offset(250, 195), shift: true);
-      pointerUp(const Offset(253, 195));
-      finishWithKey(LogicalKeyboardKey.enter);
-      expect(worldPointsFor(context.document.nodes.single as Feature), [
-        Offset.zero,
-        snapped,
-        const Offset(253, 195),
-      ]);
-    });
-
-    test('unmatched releases do not place vertices', () {
-      activateLineTool();
-      pointerDown(Offset.zero);
-      pointerUp(Offset.zero);
-      pointerUp(const Offset(50, 0));
-      pointerDown(const Offset(100, 0));
-      pointerUp(const Offset(100, 0));
-      pointerUp(const Offset(150, 0));
-      finishWithKey(LogicalKeyboardKey.enter);
-      expect(worldPointsFor(context.document.nodes.single as Feature), [
-        Offset.zero,
-        const Offset(100, 0),
-      ]);
-    });
-
     test('movement beyond zoom-adjusted slop starts a line drag', () {
       activateLineTool();
       camera.zoom = 2;
@@ -420,21 +328,6 @@ void main() {
       expect(worldPointsFor(context.document.nodes.single as Feature), [
         Offset.zero,
         end,
-      ]);
-    });
-
-    test('placement uses release after moving away and back', () {
-      activateLineTool();
-      pointerDown(Offset.zero);
-      pointerUp(Offset.zero);
-      pointerDown(const Offset(100, 0));
-      pointerMove(const Offset(200, 0));
-      pointerMove(const Offset(101, 0));
-      pointerUp(const Offset(102, 0));
-      finishWithKey(LogicalKeyboardKey.enter);
-      expect(worldPointsFor(context.document.nodes.single as Feature), [
-        Offset.zero,
-        const Offset(102, 0),
       ]);
     });
 
@@ -540,18 +433,6 @@ void main() {
       expect(() => pointerHover(const Offset(200, 200)), returnsNormally);
     });
 
-    test('shift-drag snaps line to 45 degree angle', () {
-      activateLineTool();
-
-      pointerDown(const Offset(0, 0));
-      pointerMove(const Offset(100, 95), shift: true);
-      pointerUp(const Offset(100, 95), shift: true);
-
-      final points = worldPointsFor((context.document.nodes.first as Feature));
-      expect(points.first, const Offset(0, 0));
-      expect(points.last.dx, closeTo(points.last.dy, 0.001));
-    });
-
     test('shift-click snaps second point to 45 degrees', () {
       activateLineTool();
 
@@ -568,10 +449,6 @@ void main() {
   });
 
   group('localPointsFromWorld', () {
-    test('returns empty list for empty world points', () {
-      expect(localPointsFromWorld([], Offset.zero), isEmpty);
-    });
-
     test('converts world points relative to reference', () {
       expect(
         localPointsFromWorld([

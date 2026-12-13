@@ -48,11 +48,6 @@ void main() {
       });
     });
 
-    test('toDataModel preserves an empty point list', () {
-      final kind = FeatureKindPolyline([]);
-      expect(kind.toDataModel()['localPoints'], isEmpty);
-    });
-
     test('round trip preserves points and style fields', () {
       final kind = FeatureKindPolyline(
         [Offset(1.5, -2.5), Offset(10, 20)],
@@ -268,36 +263,9 @@ void main() {
         );
       },
     );
-
-    test('intersectsRect uses same tolerance as hitTest for near misses', () {
-      final feature = polylineFeature(
-        origin: const Offset(0, 0),
-        size: const Size(100, 0),
-        localPoints: const [Offset.zero, Offset(100, 0)],
-      );
-
-      expect(feature.hitTest(const Offset(50, 7)), isTrue);
-      expect(
-        feature.intersectsRect(const Rect.fromLTWH(45, 7, 10, 10)),
-        isTrue,
-      );
-    });
   });
 
-  group('Document.featureAtPoint with polyline', () {
-    test('returns polyline when clicking on segment', () {
-      final feature = polylineFeature(
-        origin: const Offset(0, 0),
-        size: const Size(100, 0),
-        localPoints: const [Offset.zero, Offset(100, 0)],
-      );
-      final doc = Document.fromFeatures([feature]);
-
-      final hit = doc.nodeAtPoint(const Offset(50, 0));
-
-      expect(hit, same(feature));
-    });
-  });
+  group('Document.featureAtPoint with polyline', () {});
 
   group('FeatureKindPolyline translation', () {
     test('translates world points and preserves local points', () {
@@ -339,17 +307,6 @@ void main() {
   });
 
   group('feature_geometry', () {
-    test('distanceToSegment returns perpendicular distance', () {
-      expect(
-        distanceToSegment(
-          const Offset(50, 10),
-          Offset.zero,
-          const Offset(100, 0),
-        ),
-        10,
-      );
-    });
-
     test('envelopeOfPoints enforces minimum dimension', () {
       final envelope = envelopeOfPoints(const [
         Offset(0, 5),

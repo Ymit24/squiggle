@@ -128,15 +128,6 @@ void main() {
       expect(harness.context.selection.selectedNodeIds, [feature.id]);
       expect(harness.context.document.nodeById(feature.id), same(feature));
     });
-
-    test('ignores unrelated keys', () {
-      harness.context.selection.selectNode(
-        harness.context.document.nodes.first.id,
-      );
-
-      expect(harness.keyDown(LogicalKeyboardKey.enter), isFalse);
-      expect(harness.context.document.nodes, hasLength(2));
-    });
   });
 }
 

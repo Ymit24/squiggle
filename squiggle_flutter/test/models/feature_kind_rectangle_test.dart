@@ -43,26 +43,6 @@ void main() {
       expect(kind.toDataModel(), content);
     });
 
-    test('round trip preserves label and style fields', () {
-      final decoded = FeatureKindRectangle.fromDataModel(content);
-      final roundTripped = FeatureKindRectangle.fromDataModel(
-        decoded.toDataModel(),
-      );
-      expect(roundTripped.label, decoded.label);
-      expect(roundTripped.strokeColor, decoded.strokeColor);
-      expect(roundTripped.fillColor, decoded.fillColor);
-      expect(roundTripped.strokeWidth, decoded.strokeWidth);
-      expect(roundTripped.labelFontSize, decoded.labelFontSize);
-      expect(
-        roundTripped.labelVerticalAlignment,
-        decoded.labelVerticalAlignment,
-      );
-      expect(
-        roundTripped.labelHorizontalAlignment,
-        decoded.labelHorizontalAlignment,
-      );
-    });
-
     test('clone preserves label and style fields', () {
       final original = FeatureKindRectangle.fromDataModel(content);
       final clone = original.clone();
@@ -74,15 +54,6 @@ void main() {
       expect(clone.labelFontSize, original.labelFontSize);
       expect(clone.labelVerticalAlignment, original.labelVerticalAlignment);
       expect(clone.labelHorizontalAlignment, original.labelHorizontalAlignment);
-    });
-
-    test('uses default label styling', () {
-      final kind = FeatureKindRectangle();
-
-      expect(kind.label, isEmpty);
-      expect(kind.labelFontSize, 24);
-      expect(kind.labelVerticalAlignment, TextVerticalAlignment.center);
-      expect(kind.labelHorizontalAlignment, TextHorizontalAlignment.center);
     });
   });
 

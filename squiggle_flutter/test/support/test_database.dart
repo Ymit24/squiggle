@@ -7,8 +7,5 @@ import 'package:squiggle_flutter/database/app_database.dart';
 /// Query streams close synchronously so widget tests don't leave drift's
 /// deferred-cleanup timers pending after the widget tree is disposed.
 AppDatabase createTestDatabase() => AppDatabase(
-  DatabaseConnection(
-    NativeDatabase.memory(),
-    closeStreamsSynchronously: true,
-  ),
+  DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
 );

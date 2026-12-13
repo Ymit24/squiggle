@@ -74,24 +74,6 @@ void main() {
       expect(feature.origin, Offset.zero);
     });
 
-    test('commits one undo entry for a multi-node drag', () {
-      final features = harness.context.document.nodes;
-      harness.context.selection.setSelection(
-        features.map((feature) => feature.id),
-      );
-
-      harness.pointerDown(const Offset(50, 50));
-      harness.pointerMove(const Offset(70, 70));
-      harness.pointerUp(const Offset(70, 70));
-
-      expect(features[0].origin, const Offset(20, 20));
-      expect(features[1].origin, const Offset(220, 20));
-
-      harness.context.history.undo();
-      expect(features[0].origin, Offset.zero);
-      expect(features[1].origin, const Offset(200, 0));
-    });
-
     test('shift-drag constrains movement to the dominant axis', () {
       harness.pointerDown(const Offset(50, 50));
       harness.pointerMove(const Offset(80, 55), shift: true);

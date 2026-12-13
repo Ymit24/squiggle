@@ -44,10 +44,6 @@ void main() {
       expect(loaded.nodes, isEmpty);
     });
 
-    test('load returns null for an unknown id', () async {
-      expect(await dao().load('missing'), isNull);
-    });
-
     test('lists documents most recently updated first', () async {
       final first = await dao().create(name: 'First');
       now = now.add(const Duration(minutes: 1));

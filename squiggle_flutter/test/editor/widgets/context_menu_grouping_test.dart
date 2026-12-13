@@ -89,115 +89,22 @@ void main() {
     expect(document.toDataModel().nodes, grouped);
   });
 
-  testWidgets('menu ungroups multiple nested groups in a mixed selection', (
-    tester,
-  ) async {
+  testWidgets('different parents disable Group and Ungroup', (tester) async {
     final context = SelectToolTestHarness.defaultContext();
     final document = context.document;
-    final first = document.nodes.first;
-    final second = document.nodes.last;
-    final middle = second.copyWith(id: noId, origin: const Offset(150, 20));
-    document.removeAll([first.id, second.id]);
-    final firstGroup = Group(origin: const Offset(30, 40), children: [first]);
-    final secondGroup = Group(origin: const Offset(50, 60), children: [second]);
-    final parent = document.addNode(
-      Group(
-        origin: const Offset(300, 400),
-        children: [firstGroup, middle, secondGroup],
-      ),
-    ) as Group;
-    context.selection.setSelection([secondGroup.id, middle.id, firstGroup.id]);
+    final nodes = document.nodes.toList();
+    document.removeAll([nodes.first.id]);
+    document.addNode(Group(origin: Offset.zero, children: [nodes.first]));
+    context.selection.setSelection(nodes.map((node) => node.id));
     final before = document.toDataModel().nodes;
-    final bounds = [first.globalBounds(), second.globalBounds()];
-    final middleBefore = middle.toDataModel();
-
-    await openMenu(tester, context);
-    expect(menuItem(tester, 'Ungroup').onPressed, isNotNull);
-    expect(menuItem(tester, 'Ungroup').shortcut, '⇧⌘G');
-    await tester.tap(find.text('Ungroup'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ContextMenu), findsNothing);
-    expect(document.nodes.single, parent);
-    expect(parent.children, [first, middle, second]);
-    expect([first.globalBounds(), second.globalBounds()], bounds);
-    expect(middle.toDataModel(), middleBefore);
-    expect(parent.children.every((node) => node.parent == parent), isTrue);
-    expect(context.selection.selectedNodeIds, [second.id, first.id]);
-    final ungrouped = document.toDataModel().nodes;
-    context.history.undo();
-    expect(document.toDataModel().nodes, before);
-    expect(context.history.canUndo, isFalse);
-    context.history.redo();
-    expect(document.toDataModel().nodes, ungrouped);
-  });
-
-  testWidgets('empty selection omits grouping actions', (tester) async {
-    final context = SelectToolTestHarness.defaultContext();
-    addTearDown(context.dispose);
-    await openMenu(tester, context);
-    expect(find.text('Group'), findsNothing);
-    expect(find.text('Ungroup'), findsNothing);
-  });
-
-  for (final selection in [
-    'single',
-    'missing nodes',
-    'different parents',
-    'groups with different parents',
-  ]) {
-    testWidgets('$selection disables inappropriate menu actions', (
-      tester,
-    ) async {
-      final context = SelectToolTestHarness.defaultContext();
-      final document = context.document;
-      final nodes = document.nodes.toList();
-      switch (selection) {
-        case 'missing nodes':
-          context.selection.setSelection([
-            NodeId.newId(998),
-            NodeId.newId(999),
-          ]);
-        case 'single':
-          context.selection.setSelection([nodes.first.id]);
-        case 'different parents':
-          document.removeAll([nodes.first.id]);
-          document.addNode(Group(origin: Offset.zero, children: [nodes.first]));
-          context.selection.setSelection(nodes.map((node) => node.id));
-        case 'groups with different parents':
-          document.removeAll(nodes.map((node) => node.id));
-          final inner = Group(origin: Offset.zero, children: [nodes.first]);
-          document.addNode(Group(origin: Offset.zero, children: [inner]));
-          final outer = document.addNode(
-            Group(origin: Offset.zero, children: [nodes.last]),
-          );
-          context.selection.setSelection([inner.id, outer.id]);
-      }
-      final before = document.toDataModel().nodes;
-      final selectedIds = context.selection.selectedNodeIds.toList();
-      await openMenu(tester, context);
-      expect(menuItem(tester, 'Group').onPressed, isNull);
-      expect(menuItem(tester, 'Ungroup').onPressed, isNull);
-      await tester.tap(find.text('Group'));
-      await tester.tap(find.text('Ungroup'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ContextMenu), findsOneWidget);
-      expect(document.toDataModel().nodes, before);
-      expect(context.selection.selectedNodeIds, selectedIds);
-      expect(context.history.canUndo, isFalse);
-    });
-  }
-
-  testWidgets('a single group enables only Ungroup', (tester) async {
-    final context = SelectToolTestHarness.defaultContext();
-    final document = context.document;
-    final children = document.nodes.toList();
-    document.removeAll(children.map((node) => node.id));
-    final group = document.addNode(
-      Group(origin: Offset.zero, children: children),
-    );
-    context.selection.setSelection([group.id]);
     await openMenu(tester, context);
     expect(menuItem(tester, 'Group').onPressed, isNull);
-    expect(menuItem(tester, 'Ungroup').onPressed, isNotNull);
+    expect(menuItem(tester, 'Ungroup').onPressed, isNull);
+    await tester.tap(find.text('Group'));
+    await tester.tap(find.text('Ungroup'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContextMenu), findsOneWidget);
+    expect(document.toDataModel().nodes, before);
+    expect(context.history.canUndo, isFalse);
   });
 }

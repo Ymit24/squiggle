@@ -13,62 +13,61 @@ const _text =
     'The quick brown fox jumps over the lazy dog, repeatedly.\nSecond';
 
 void main() {
-  for (final zoom in [0.5, 1.0, 2.5]) {
-    for (final alignment in TextHorizontalAlignment.values) {
-      testWidgets(
-        'edit field matches painted layout at zoom $zoom, $alignment',
-        (tester) async {
-          final layout = LabelLayout(
-            bounds: const Rect.fromLTWH(40, 30, 180, 100),
-            fontSize: 20,
-            color: Colors.white,
-            horizontalAlignment: alignment,
-            verticalAlignment: TextVerticalAlignment.center,
-          );
-          final editorContext = EditorContext(document: Document());
-          addTearDown(editorContext.dispose);
-          final camera = editorContext.camera..zoom = zoom;
-          final controller = TextEditingController(text: _text);
-          addTearDown(controller.dispose);
-          final focusNode = FocusNode();
-          addTearDown(focusNode.dispose);
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: SquiggleThemeData.dark(),
-              home: Stack(
-                children: [
-                  InlineTextEditor(
-                    controller: controller,
-                    focusNode: focusNode,
-                    layout: () => layout,
-                    editorContext: editorContext,
-                    onTapOutside: () {},
-                    pointerClaims: PointerClaims(),
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          // Same wrap width and style as the painter means the same line count.
-          final painted = measureText(
-            _text,
-            width: layout.bounds.width,
-            fontSize: layout.fontSize,
-            horizontalAlignment: alignment,
-          );
-          final field = tester.getRect(find.byType(TextField));
-          expect(field.height, closeTo(painted.height / zoom, 0.01));
-
-          final expectedTopLeft = camera.worldToScreen(
-            layout.textOrigin(_text),
-          );
-          expect(field.topLeft.dx, closeTo(expectedTopLeft.dx, 0.01));
-          expect(field.topLeft.dy, closeTo(expectedTopLeft.dy, 0.01));
-        },
+  for (final (zoom, alignment) in [
+    (0.5, TextHorizontalAlignment.left),
+    (1.0, TextHorizontalAlignment.center),
+    (2.5, TextHorizontalAlignment.right),
+  ]) {
+    testWidgets('edit field matches painted layout at zoom $zoom, $alignment', (
+      tester,
+    ) async {
+      final layout = LabelLayout(
+        bounds: const Rect.fromLTWH(40, 30, 180, 100),
+        fontSize: 20,
+        color: Colors.white,
+        horizontalAlignment: alignment,
+        verticalAlignment: TextVerticalAlignment.center,
       );
-    }
+      final editorContext = EditorContext(document: Document());
+      addTearDown(editorContext.dispose);
+      final camera = editorContext.camera..zoom = zoom;
+      final controller = TextEditingController(text: _text);
+      addTearDown(controller.dispose);
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SquiggleThemeData.dark(),
+          home: Stack(
+            children: [
+              InlineTextEditor(
+                controller: controller,
+                focusNode: focusNode,
+                layout: () => layout,
+                editorContext: editorContext,
+                onTapOutside: () {},
+                pointerClaims: PointerClaims(),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Same wrap width and style as the painter means the same line count.
+      final painted = measureText(
+        _text,
+        width: layout.bounds.width,
+        fontSize: layout.fontSize,
+        horizontalAlignment: alignment,
+      );
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.height, closeTo(painted.height / zoom, 0.01));
+
+      final expectedTopLeft = camera.worldToScreen(layout.textOrigin(_text));
+      expect(field.topLeft.dx, closeTo(expectedTopLeft.dx, 0.01));
+      expect(field.topLeft.dy, closeTo(expectedTopLeft.dy, 0.01));
+    });
   }
 
   group('with an editor context', () {

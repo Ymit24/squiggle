@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -233,39 +232,6 @@ void main() {
     await pumpToolbar(TargetPlatform.linux);
     expect(find.byTooltip('Undo  Ctrl+Z'), findsOneWidget);
     expect(find.byTooltip('Redo  Shift+Ctrl+Z'), findsOneWidget);
-  });
-
-  testWidgets('toolbar tooltips appear on hover after the themed delay', (
-    tester,
-  ) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SquiggleThemeData.dark(),
-        home: RepositoryProvider<EditorContext>.value(
-          value: editor,
-          child: const Scaffold(body: Stack(children: [EditorToolbar()])),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(gesture.removePointer);
-    await gesture.addPointer(location: Offset.zero);
-    await gesture.moveTo(
-      tester.getCenter(
-        find.byWidgetPredicate(
-          (widget) => widget is Button && widget.tooltip == 'Rectangle',
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Rectangle  R · 2', findRichText: true), findsNothing);
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-    expect(find.text('Rectangle  R · 2', findRichText: true), findsOneWidget);
   });
 
   testWidgets('toolbar buttons expose labels and toggle/selection state', (

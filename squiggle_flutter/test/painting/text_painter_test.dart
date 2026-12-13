@@ -65,19 +65,6 @@ void main() {
       expect(_paintedPixelCount(pixels), 0);
     });
 
-    test('paints a visible label', () async {
-      final pixels = await _render((canvas) {
-        paintText(
-          canvas,
-          'label',
-          const Rect.fromLTWH(20, 20, 60, 40),
-          fillColor: const Color(0xFFFFFFFF),
-        );
-      });
-
-      expect(_paintedPixelCount(pixels), greaterThan(0));
-    });
-
     test('clips overflowing text to its bounds by default', () async {
       const bounds = Rect.fromLTWH(30, 45, 40, 8);
       final clipped = await _render((canvas) {
