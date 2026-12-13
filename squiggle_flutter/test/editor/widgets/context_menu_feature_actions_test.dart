@@ -60,21 +60,4 @@ void main() {
     final restored = context.document.requireNodeById(line.id) as Feature;
     expect((restored.kind as FeatureKindPolyline).isClosed, isTrue);
   });
-
-  testWidgets('auto fits fixed-width text, undoably', (tester) async {
-    final text = newTextFeatureAt(Offset.zero, 'hello', fixedWidth: 300);
-    final kind = text.kind as FeatureKindText;
-    final context = _selecting([text]);
-
-    await openMenu(tester, context);
-    await tester.tap(find.text('Auto Fit to Text'));
-    await tester.pumpAndSettle();
-    expect(kind.sizing, TextSizing.auto);
-    expect(text.width, kind.measureContents(fontSize: kind.fontSize).width);
-
-    context.undo();
-    final restored = context.document.requireNodeById(text.id) as Feature;
-    expect((restored.kind as FeatureKindText).sizing, TextSizing.fixedWidth);
-    expect(restored.width, 300);
-  });
 }

@@ -324,7 +324,8 @@ void main() {
         find.byWidgetPredicate(
           (widget) =>
               widget is Button &&
-              (widget.tooltip == 'Lock tool' || widget.tooltip == 'Unlock tool'),
+              (widget.tooltip == 'Lock tool' ||
+                  widget.tooltip == 'Unlock tool'),
         ),
       );
       expect(button.isActive, locked);

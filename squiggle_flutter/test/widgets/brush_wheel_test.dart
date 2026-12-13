@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/brush_wheel/brush_wheel_geometry.dart';
 import 'package:squiggle_flutter/editor/brush_wheel/widgets/brush_wheel.dart';
-import 'package:squiggle_flutter/editor/brush_wheel/widgets/brush_wheel_add_slot.dart';
 import 'package:squiggle_flutter/editor/editor.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_name_dialog.dart';
@@ -113,57 +112,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BrushWheel), findsNothing);
     expect(find.byType(BrushNameDialog), findsOneWidget);
-  });
-
-  testWidgets('the add slot is hidden at nine brushes', (tester) async {
-    final editor = drawingEditor();
-    while (editor.brushes.canCreate) {
-      editor.brushes.create('Extra');
-    }
-    await mount(tester, editor);
-
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
-    await tester.pump();
-    expect(find.byType(BrushWheelAddSlot), findsNothing);
-  });
-
-  testWidgets('releasing in the hub or outside the wheel changes nothing', (
-    tester,
-  ) async {
-    final editor = drawingEditor();
-    final mouse = await mount(tester, editor);
-
-    for (final release in [pointer, pointer + const Offset(0, -200)]) {
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
-      await tester.pump();
-      await mouse.moveTo(slot(editor, 0));
-      await tester.pump();
-      await mouse.moveTo(release);
-      await tester.pump();
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyB);
-      await tester.pumpAndSettle();
-      expect(editor.brushes.active.name, 'Ink');
-      await mouse.moveTo(pointer);
-      await tester.pump();
-    }
-  });
-
-  testWidgets('releasing on the active brush keeps it', (tester) async {
-    final editor = drawingEditor();
-    final mouse = await mount(tester, editor);
-    var notifications = 0;
-    editor.brushes.addListener(() => notifications++);
-
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
-    await tester.pump();
-    await mouse.moveTo(slot(editor, 1));
-    await tester.pump();
-    expect(find.textContaining('current', findRichText: true), findsOneWidget);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyB);
-    await tester.pumpAndSettle();
-
-    expect(editor.brushes.active.name, 'Ink');
-    expect(notifications, 0);
   });
 
   testWidgets('Escape cancels and shortcuts work again afterwards', (

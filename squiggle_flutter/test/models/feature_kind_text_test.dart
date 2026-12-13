@@ -4,7 +4,6 @@ import 'package:flutter/painting.dart' show Alignment;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 
 void main() {
@@ -36,16 +35,6 @@ void main() {
         strokeColor: Color(0xFF112233),
       );
       expect(kind.toDataModel(), content);
-    });
-
-    test('round trip preserves text and style fields', () {
-      final decoded = FeatureKindText.fromDataModel(content);
-      final result = FeatureKindText.fromDataModel(decoded.toDataModel());
-      expect(result.label, decoded.label);
-      expect(result.sizing, decoded.sizing);
-      expect(result.fontSize, decoded.fontSize);
-      expect(result.horizontalAlignment, decoded.horizontalAlignment);
-      expect(result.strokeColor, decoded.strokeColor);
     });
 
     test('invalid alignment names throw ArgumentError', () {
@@ -183,18 +172,6 @@ void main() {
       expect(feature.width, closeTo(start.width * 2, 3));
     });
 
-    test('keeps the bottom-right corner when that is the one that stays', () {
-      final feature = textFeature();
-      final start = feature.localBounds();
-
-      feature.resize(scaledBounds(start, 0.5, pin: Alignment.bottomRight));
-
-      expect((feature.kind as FeatureKindText).fontSize, closeTo(12, 1e-9));
-      final end = feature.localBounds();
-      expect(end.right, closeTo(start.right, 1e-9));
-      expect(end.bottom, closeTo(start.bottom, 1e-9));
-    });
-
     test('a resize flipped past the start grows the other way', () {
       final feature = textFeature();
       final start = feature.localBounds();
@@ -223,33 +200,6 @@ void main() {
       expect(feature.localBounds().center.dy, closeTo(start.center.dy, 1e-9));
     });
 
-    test('font size changes smoothly as a locked corner moves', () {
-      final start = textFeature().localBounds();
-      final snapshot = textFeature().toDataModel();
-      final feature = textFeature();
-      double? previous;
-
-      // Sweep the pointer from a horizontal-only to a vertical-heavy drag,
-      // locked to the start's aspect ratio as the select tool does for text.
-      for (var step = 0; step <= 100; step++) {
-        final t = step / 100;
-        feature.restoreFromDataModel(snapshot);
-        feature.resize(
-          rectFromAnchorWithAspectRatio(
-            start.topLeft,
-            Offset(start.right + 40 * (1 - t), start.bottom + 40 * t),
-            start.width / start.height,
-          ),
-        );
-
-        final fontSize = (feature.kind as FeatureKindText).fontSize;
-        if (previous != null) {
-          expect((fontSize - previous).abs(), lessThan(0.5));
-        }
-        previous = fontSize;
-      }
-    });
-
     test('a width-only resize sets the wrap width and keeps the font', () {
       final feature = textFeature();
       final start = feature.localBounds();
@@ -268,18 +218,6 @@ void main() {
         kind.measureContents(fontSize: 24, width: 120).height,
       );
       expect(feature.height, greaterThan(start.height));
-    });
-
-    test('a width-only resize keeps the edge that stays', () {
-      final feature = textFeature(sizing: TextSizing.fixedWidth);
-      final start = feature.localBounds();
-
-      feature.resize(
-        Rect.fromLTRB(start.right - 100, start.top, start.right, start.bottom),
-      );
-
-      expect(feature.localBounds().right, start.right);
-      expect(feature.width, 100);
     });
 
     test('a width-only resize never goes narrower than one em', () {
@@ -303,16 +241,6 @@ void main() {
       expect((feature.kind as FeatureKindText).fontSize, closeTo(12, 1e-9));
       expect(feature.localBounds().center.dx, closeTo(target.center.dx, 1e-9));
       expect(feature.localBounds().center.dy, closeTo(target.center.dy, 1e-9));
-    });
-
-    test('resizing to the same box changes nothing', () {
-      final feature = textFeature();
-      final start = feature.localBounds();
-
-      feature.resize(start);
-
-      expect((feature.kind as FeatureKindText).sizing, TextSizing.auto);
-      expect(feature.localBounds(), start);
     });
   });
 

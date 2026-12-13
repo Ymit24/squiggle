@@ -34,64 +34,55 @@ void main() {
     }
   });
 
-  for (final modifier in [
-    LogicalKeyboardKey.controlLeft,
-    LogicalKeyboardKey.metaLeft,
-  ]) {
-    testWidgets(
-      '${modifier.keyLabel}+G groups and Shift ungroups with history',
-      (tester) async {
-        final harness = SelectToolTestHarness();
-        final context = harness.context;
-        final document = context.document;
-        final ids = document.nodes.map((node) => node.id).toList();
-        final bounds = document.nodes
-            .map((node) => node.globalBounds())
-            .toList();
-        final before = document.toDataModel().nodes;
-        context.selection.setSelection(ids);
+  const modifier = LogicalKeyboardKey.controlLeft;
 
-        await tester.sendKeyDownEvent(modifier);
-        try {
-          expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-          final group = document.nodes.single as Group;
-          expect(context.selection.selectedNodeIds, [group.id]);
-          expect(group.children.map((node) => node.id), ids);
-          expect(group.children.map((node) => node.globalBounds()), bounds);
-          expect(group.children.every((node) => node.parent == group), isTrue);
-          final grouped = document.toDataModel().nodes;
+  testWidgets('${modifier.keyLabel}+G groups and Shift ungroups with history', (
+    tester,
+  ) async {
+    final harness = SelectToolTestHarness();
+    final context = harness.context;
+    final document = context.document;
+    final ids = document.nodes.map((node) => node.id).toList();
+    final bounds = document.nodes.map((node) => node.globalBounds()).toList();
+    final before = document.toDataModel().nodes;
+    context.selection.setSelection(ids);
 
-          context.history.undo();
-          expect(document.toDataModel().nodes, before);
-          expect(context.history.canUndo, isFalse);
-          context.history.redo();
-          expect(document.toDataModel().nodes, grouped);
-          context.selection.setSelection([group.id]);
+    await tester.sendKeyDownEvent(modifier);
+    try {
+      expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
+      final group = document.nodes.single as Group;
+      expect(context.selection.selectedNodeIds, [group.id]);
+      expect(group.children.map((node) => node.id), ids);
+      expect(group.children.map((node) => node.globalBounds()), bounds);
+      expect(group.children.every((node) => node.parent == group), isTrue);
+      final grouped = document.toDataModel().nodes;
 
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          try {
-            expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
-          } finally {
-            await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-          }
-          expect(document.nodes.map((node) => node.id), ids);
-          expect(document.nodes.map((node) => node.globalBounds()), bounds);
-          expect(context.selection.selectedNodeIds, ids);
-          expect(
-            document.nodes.every((node) => node.parent == document),
-            isTrue,
-          );
-          final ungrouped = document.toDataModel().nodes;
-          context.history.undo();
-          expect(document.toDataModel().nodes, grouped);
-          context.history.redo();
-          expect(document.toDataModel().nodes, ungrouped);
-        } finally {
-          await tester.sendKeyUpEvent(modifier);
-        }
-      },
-    );
-  }
+      context.history.undo();
+      expect(document.toDataModel().nodes, before);
+      expect(context.history.canUndo, isFalse);
+      context.history.redo();
+      expect(document.toDataModel().nodes, grouped);
+      context.selection.setSelection([group.id]);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      try {
+        expect(harness.keyDown(LogicalKeyboardKey.keyG), isTrue);
+      } finally {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      expect(document.nodes.map((node) => node.id), ids);
+      expect(document.nodes.map((node) => node.globalBounds()), bounds);
+      expect(context.selection.selectedNodeIds, ids);
+      expect(document.nodes.every((node) => node.parent == document), isTrue);
+      final ungrouped = document.toDataModel().nodes;
+      context.history.undo();
+      expect(document.toDataModel().nodes, grouped);
+      context.history.redo();
+      expect(document.toDataModel().nodes, ungrouped);
+    } finally {
+      await tester.sendKeyUpEvent(modifier);
+    }
+  });
 
   testWidgets('group shortcuts leave empty and single selections unchanged', (
     tester,

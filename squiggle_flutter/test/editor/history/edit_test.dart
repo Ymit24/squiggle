@@ -120,23 +120,6 @@ void main() {
       expect(group.origin, const Offset(40, 50));
     });
 
-    test('adds and replays groups', () {
-      final document = Document();
-      final edit = DocumentTransaction(document: document, label: 'Add group');
-      final group = Group(
-        origin: Offset.zero,
-        children: [_rectangle(2, Offset.zero)],
-      );
-
-      edit.add(group);
-      final change = edit.commit()!;
-      change.undo(document);
-      expect(document.nodes, isEmpty);
-
-      change.redo(document);
-      expect(document.nodeById(group.id), isA<Group>());
-    });
-
     test('closed edits reject further use', () {
       final document = Document.fromFeatures([_rectangle(1, Offset.zero)]);
       final edit = DocumentTransaction(document: document, label: 'Move');

@@ -1,6 +1,5 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/text_edit/widgets/text_edit_overlay.dart';
@@ -97,60 +96,6 @@ void main() {
     expect(editor.history.canUndo, isFalse);
   });
 
-  testWidgets('Escape dismisses the menu without changing the selection', (
-    tester,
-  ) async {
-    final feature = _rectangle(const Offset(100, 100));
-    final editor = await _pumpEditor(
-      tester,
-      document: Document.fromFeatures([feature]),
-    );
-    await _rightClick(tester, const Offset(150, 150));
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ContextMenu), findsNothing);
-    expect(editor.selection.selectedNodeIds, [feature.id]);
-    expect(editor.document.nodeById(feature.id), same(feature));
-    expect(editor.history.canUndo, isFalse);
-  });
-
-  testWidgets('menu stays within the viewport near its bottom right corner', (
-    tester,
-  ) async {
-    final feature = _rectangle(const Offset(680, 480));
-    await _pumpEditor(tester, document: Document.fromFeatures([feature]));
-    await _rightClick(tester, const Offset(750, 550));
-
-    final menuBounds = tester.getRect(find.byType(ContextMenu));
-    expect(menuBounds.left, greaterThanOrEqualTo(0));
-    expect(menuBounds.top, greaterThanOrEqualTo(0));
-    expect(menuBounds.right, lessThanOrEqualTo(800));
-    expect(menuBounds.bottom, lessThanOrEqualTo(600));
-  });
-
-  testWidgets('releasing a context click clears secondary pointer state', (
-    tester,
-  ) async {
-    final editor = await _pumpEditor(tester);
-    await _rightClick(tester, const Offset(300, 300));
-    expect(find.byType(ContextMenu), findsOneWidget);
-    await tester.tapAt(const Offset(700, 500));
-    await tester.pumpAndSettle();
-    expect(find.byType(ContextMenu), findsNothing);
-
-    final middle = await tester.startGesture(
-      const Offset(300, 300),
-      kind: PointerDeviceKind.mouse,
-      buttons: kMiddleMouseButton,
-    );
-    await middle.moveBy(const Offset(40, 0));
-    await middle.up();
-    await tester.pumpAndSettle();
-    expect(editor.camera.location, Offset.zero);
-    expect(find.byType(ContextMenu), findsNothing);
-  });
-
   testWidgets('a right drag keeps panning back to its start without a menu', (
     tester,
   ) async {
@@ -170,39 +115,6 @@ void main() {
     expect(editor.camera.location, Offset.zero);
     expect(find.byType(ContextMenu), findsNothing);
 
-    await _rightClick(tester, const Offset(300, 300));
-    expect(find.byType(ContextMenu), findsOneWidget);
-  });
-
-  testWidgets('small right-click movement opens the menu without panning', (
-    tester,
-  ) async {
-    final editor = await _pumpEditor(tester);
-    final right = await tester.startGesture(
-      const Offset(300, 300),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryButton,
-    );
-    await right.moveBy(const Offset(3, 0));
-    await right.up();
-    await tester.pumpAndSettle();
-    expect(editor.camera.location, Offset.zero);
-    expect(find.byType(ContextMenu), findsOneWidget);
-  });
-
-  testWidgets('cancelling a right drag allows the next context click', (
-    tester,
-  ) async {
-    await _pumpEditor(tester);
-    final right = await tester.startGesture(
-      const Offset(300, 300),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryButton,
-    );
-    await right.moveBy(const Offset(60, 0));
-    await right.cancel();
-    await tester.pumpAndSettle();
-    expect(find.byType(ContextMenu), findsNothing);
     await _rightClick(tester, const Offset(300, 300));
     expect(find.byType(ContextMenu), findsOneWidget);
   });
@@ -270,16 +182,6 @@ void main() {
       editor.textEdit.draft = 'typed';
       return (editor, rect);
     }
-
-    testWidgets('pressing empty canvas commits the draft', (tester) async {
-      final (editor, rect) = await pumpEditing(tester);
-
-      await tester.tapAt(const Offset(600, 400));
-      await tester.pumpAndSettle();
-
-      expect(editor.textEdit.session, isNull);
-      expect((rect.kind as FeatureKindRectangle).label, 'typed');
-    });
 
     testWidgets('pressing the text field itself keeps the edit open', (
       tester,

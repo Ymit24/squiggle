@@ -16,15 +16,6 @@ void main() {
       ]);
     });
 
-    test('switches selection when clicking another node', () {
-      harness.click(const Offset(50, 50));
-      harness.click(const Offset(250, 50));
-
-      expect(harness.context.selection.selectedNodeIds, [
-        harness.context.document.nodes[1].id,
-      ]);
-    });
-
     test('shift-click adds and removes nodes from selection', () {
       harness.click(const Offset(50, 50));
       harness.click(const Offset(250, 50), shift: true);

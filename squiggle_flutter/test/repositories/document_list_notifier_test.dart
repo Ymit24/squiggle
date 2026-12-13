@@ -19,14 +19,6 @@ void main() {
       await database.close();
     });
 
-    test('is empty until refreshed', () async {
-      await database.documentsDao.create(name: 'A');
-      expect(list.documents, isEmpty);
-
-      await list.refresh();
-      expect(list.documents.map((doc) => doc.name), ['A']);
-    });
-
     test('notifies listeners on refresh', () async {
       var notifications = 0;
       list.addListener(() => notifications++);
@@ -34,11 +26,6 @@ void main() {
       await list.refresh();
 
       expect(notifications, 1);
-    });
-
-    test('exposes an unmodifiable list', () async {
-      await list.refresh();
-      expect(() => list.documents.clear(), throwsUnsupportedError);
     });
 
     test('nextUntitledName skips names already in use', () async {

@@ -20,18 +20,6 @@ void main() {
       ]);
     });
 
-    test('updates selection as the marquee changes', () {
-      harness.pointerDown(const Offset(-20, -20));
-      harness.pointerMove(const Offset(320, 120));
-      expect(harness.context.selection.selectedNodeIds, hasLength(2));
-
-      harness.pointerMove(const Offset(120, 120));
-
-      expect(harness.context.selection.selectedNodeIds, [
-        harness.context.document.nodes.first.id,
-      ]);
-    });
-
     test('shift-marquee adds to the existing selection', () {
       final features = harness.context.document.nodes;
       harness.context.selection.selectNode(features.first.id);

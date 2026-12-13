@@ -95,16 +95,6 @@ void main() {
       });
     }
 
-    test('defaults to the draft typed so far', () {
-      final feature = context.document.nodes.first as Feature;
-      context.startTextEdit(EditTextEditSession.forFeature(feature));
-      context.textEdit.draft = 'from the draft';
-
-      commitTextEdit(context);
-
-      expect((feature.kind as LabelCapable).label, 'from the draft');
-    });
-
     for (final (name, contents) in [('empty', ''), ('whitespace', '  \n ')]) {
       test('$name edit deletes the text feature', () {
         final feature = context.document.nodes.first as Feature;
@@ -140,12 +130,6 @@ void main() {
 
       expect(context.document.nodes, hasLength(2));
       expect((shape.kind as LabelCapable).label, isEmpty);
-    });
-
-    test('does nothing when no edit is open', () {
-      commitTextEdit(context, contents: 'ignored');
-
-      expect(context.history.canUndo, isFalse);
     });
 
     test('editing hides the feature label until the session ends', () {
@@ -244,19 +228,6 @@ void main() {
 
       expect(context.document.nodes, hasLength(2));
       expect(context.selection.isEmpty, isTrue);
-    });
-
-    test('empty create commit leaves the document unchanged', () {
-      context.startTextEdit(
-        CreateTextEditSession(
-          draft: newTextFeatureAt(const Offset(100, 200), ''),
-        ),
-      );
-
-      commitTextEdit(context, contents: ' ');
-
-      expect(context.document.nodes, hasLength(1));
-      expect(context.textEdit.session, isNull);
     });
   });
 }

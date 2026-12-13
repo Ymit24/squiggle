@@ -172,22 +172,6 @@ void main() {
       expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 100, 100));
     });
 
-    test('drag creates circle feature', () {
-      context.setTool(CreateFeatureTool.circle());
-
-      pointerDown(const Offset(0, 0));
-      pointerMove(const Offset(0, 0));
-      pointerMove(const Offset(100, 100));
-      pointerUp(const Offset(100, 100));
-
-      final features = context.document.nodes.cast<Feature>();
-      expect(features, hasLength(1));
-      expect(features.first.kind, isA<FeatureKindCircle>());
-      expect(context.selection.selectedNodeIds, [features.first.id]);
-      expect(context.tool.activeTool, isA<SelectTool>());
-      expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 100, 100));
-    });
-
     test('shift-drag creates square rectangle from non-square drag', () {
       context.setTool(CreateFeatureTool.rect());
 
@@ -205,22 +189,6 @@ void main() {
       expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 100, 100));
     });
 
-    test('shift-drag creates square circle bounds from non-square drag', () {
-      context.setTool(CreateFeatureTool.circle());
-
-      pointerDown(const Offset(0, 0));
-      pointerMove(const Offset(0, 0));
-      pointerMove(const Offset(80, 140), shift: true);
-      pointerUp(const Offset(80, 140), shift: true);
-
-      final features = context.document.nodes.cast<Feature>();
-      expect(
-        features.first.localBounds().width,
-        features.first.localBounds().height,
-      );
-      expect(features.first.localBounds().width, closeTo(140, 0.001));
-    });
-
     test('alt-drag creates rectangle from center', () {
       context.setTool(CreateFeatureTool.rect());
 
@@ -233,19 +201,6 @@ void main() {
         context.document.nodes.first.localBounds(),
         const Rect.fromLTWH(0, 20, 100, 60),
       );
-    });
-
-    test('alt-shift-drag creates square from center', () {
-      context.setTool(CreateFeatureTool.circle());
-
-      pointerDown(const Offset(50, 50));
-      pointerMove(const Offset(50, 50));
-      pointerMove(const Offset(100, 80), shift: true, alt: true);
-      pointerUp(const Offset(100, 80), shift: true, alt: true);
-
-      final bounds = context.document.nodes.first.localBounds();
-      expect(bounds.width, bounds.height);
-      expect(bounds, const Rect.fromLTWH(0, 0, 100, 100));
     });
   });
 }

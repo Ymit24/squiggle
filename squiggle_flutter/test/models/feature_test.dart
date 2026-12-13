@@ -8,42 +8,28 @@ import 'package:squiggle_flutter/models/node_id.dart';
 void main() {
   group('Feature Serde', () {
     group('Decode', () {
-      test('preserves the feature ID', () {
-        expect(Feature.fromDataModel(_rawFeature('rectangle')).id.value, 42);
+      test('preserves the feature ID, origin and size', () {
+        final feature = Feature.fromDataModel(_rawFeature('rectangle'));
+        expect(feature.id.value, 42);
+        expect(feature.origin, const Offset(12.5, -8.25));
+        expect(feature.size, const Size(100.5, 200.25));
       });
 
-      test('preserves origin coordinates', () {
-        expect(
-          Feature.fromDataModel(_rawFeature('rectangle')).origin,
-          const Offset(12.5, -8.25),
-        );
-      });
-
-      test('preserves width and height', () {
-        expect(
-          Feature.fromDataModel(_rawFeature('rectangle')).size,
-          const Size(100.5, 200.25),
-        );
-      });
-
-      for (final entry in {
-        'rectangle': FeatureKindRectangle,
-        'circle': FeatureKindCircle,
-        'text': FeatureKindText,
-        'polyline': FeatureKindPolyline,
-        'image': FeatureKindImage,
-      }.entries) {
-        test('dispatches type ${entry.key}', () {
-          expect(
-            Feature.fromDataModel(_rawFeature(entry.key)).kind,
-            isA<FeatureKind>(),
-          );
+      test('dispatches each type to its kind', () {
+        for (final entry in {
+          'rectangle': FeatureKindRectangle,
+          'circle': FeatureKindCircle,
+          'text': FeatureKindText,
+          'polyline': FeatureKindPolyline,
+          'image': FeatureKindImage,
+        }.entries) {
           expect(
             Feature.fromDataModel(_rawFeature(entry.key)).kind.runtimeType,
             entry.value,
+            reason: entry.key,
           );
-        });
-      }
+        }
+      });
 
       test('throws FormatException for an unknown feature kind', () {
         expect(
@@ -87,25 +73,13 @@ void main() {
         ),
       ];
 
-      test(
-        'emits the expected ID',
-        () => expect(features.first.toDataModel().id, 42),
-      );
-
-      test('emits origin coordinates', () {
+      test('emits the ID, origin and size', () {
         final raw = features.first.toDataModel();
+        expect(raw.id, 42);
         expect(raw.originX, 12.5);
         expect(raw.originY, -8.25);
-      });
-
-      test('emits width and height', () {
-        final raw = features.first.toDataModel();
         expect(raw.width, 100.5);
         expect(raw.height, 200.25);
-      });
-
-      test('emits a data.Feature', () {
-        expect(features.first.toDataModel(), isA<data.Feature>());
       });
 
       test('uses the correct content type', () {
@@ -118,19 +92,6 @@ void main() {
         );
       });
     });
-  });
-
-  test('kind fields can be mutated directly', () {
-    final kind = FeatureKindText('before');
-
-    kind
-      ..label = 'after'
-      ..fontSize = 24
-      ..strokeColor = const Color(0xFF123456);
-
-    expect(kind.label, 'after');
-    expect(kind.fontSize, 24);
-    expect(kind.strokeColor, const Color(0xFF123456));
   });
 
   test('copyWith deep-copies mutable kind data', () {

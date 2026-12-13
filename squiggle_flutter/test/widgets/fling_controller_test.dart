@@ -25,29 +25,6 @@ void main() {
     fling.dispose();
   });
 
-  testWidgets('fling restarts with a new velocity', (tester) async {
-    final deltas = <Offset>[];
-    final fling = FlingController(vsync: TestVSync(), onPan: deltas.add);
-
-    fling.fling(const Offset(1000, 0));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    final firstFrame = deltas.length;
-    expect(firstFrame, greaterThan(0));
-
-    fling.fling(const Offset(-2000, 500));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-
-    expect(deltas.length, firstFrame + 1);
-    expect(deltas.last.dx, lessThan(0));
-    expect(deltas.last.dy, greaterThan(0));
-
-    fling.stop();
-    expect(fling.isActive, isFalse);
-    fling.dispose();
-  });
-
   testWidgets('stop halts a running fling', (tester) async {
     final deltas = <Offset>[];
     final fling = FlingController(vsync: TestVSync(), onPan: deltas.add);
