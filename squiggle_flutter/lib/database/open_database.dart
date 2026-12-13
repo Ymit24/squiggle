@@ -1,12 +1,5 @@
-import 'dart:io';
-
-import 'package:path_provider/path_provider.dart';
-import 'package:squiggle_flutter/database/app_database.dart';
-
-/// Opens the app database in the application support directory.
-Future<AppDatabase> openAppDatabase() async {
-  final supportDirectory = await getApplicationSupportDirectory();
-  final directory = Directory('${supportDirectory.path}/Squiggle');
-  await directory.create(recursive: true);
-  return AppDatabase.file(File('${directory.path}/squiggle.db'));
-}
+// Opens the platform's persistent app database: SQLite on disk for desktop,
+// SQLite compiled to WebAssembly over browser storage for web.
+export 'package:squiggle_flutter/database/open_database_native.dart'
+    if (dart.library.js_interop) 'package:squiggle_flutter/database/open_database_web.dart'
+    show openAppDatabase;

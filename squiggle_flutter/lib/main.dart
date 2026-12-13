@@ -17,15 +17,19 @@ String get _buildMode {
   return 'RELEASE';
 }
 
+Future<void> _initializeWindow() async {
+  await windowManager.ensureInitialized();
+  final packageInfo = await PackageInfo.fromPlatform();
+  await windowManager.setTitle(
+    'Squiggle - v${packageInfo.version}+${packageInfo.buildNumber} $_buildMode',
+  );
+  await windowManager.setMinimumSize(const Size(640, 480));
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
-
-  final packageInfo = await PackageInfo.fromPlatform();
-  final appTitle =
-      'Squiggle - v${packageInfo.version}+${packageInfo.buildNumber} $_buildMode';
-  await windowManager.setTitle(appTitle);
-  await windowManager.setMinimumSize(const Size(640, 480));
+  // Browsers own the window; the tab title comes from the app.
+  if (!kIsWeb) await _initializeWindow();
 
   final database = await openAppDatabase();
   final imageRepository = ImageRepository(images: database.imagesDao);

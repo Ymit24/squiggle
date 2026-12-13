@@ -16,6 +16,21 @@ For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
 
+## Web
+
+Squiggle runs in the browser with `flutter run -d chrome` or
+`flutter build web`. Documents are stored in the browser through Drift's
+WebAssembly SQLite backend, which needs two vendored files in `web/`:
+`drift_worker.js` and `sqlite3.wasm`. They must match the `drift` and
+`sqlite3` versions in `pubspec.lock`, so run `tool/update_web_assets.sh` after
+upgrading either package.
+
+When hosting a build, serve `sqlite3.wasm` with the `application/wasm` content
+type. Drift picks the best storage the browser offers; serving the page
+cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp`) lets it use the origin private
+file system instead of IndexedDB in more browsers.
+
 ## Linux releases
 
 Every push to `main` increments the version in `pubspec.yaml`. By default, the
