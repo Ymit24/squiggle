@@ -46,6 +46,7 @@ class EditorToolbar extends StatelessWidget {
                         icon: editor.tool.isLocked
                             ? LucideIcons.lock
                             : LucideIcons.lockOpen,
+                        hotkey: 'Q',
                         tooltip: editor.tool.isLocked
                             ? 'Unlock tool'
                             : 'Lock tool',
@@ -59,6 +60,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         icon: LucideIcons.hand,
+                        hotkey: 'H',
                         tooltip: 'Pan',
                         shortcuts: const ['H'],
                         isActive: activeTool is PanTool,
@@ -67,6 +69,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         iconAsset: 'assets/icons/arrow_selector_tool.svg',
+                        hotkey: '1',
                         tooltip: 'Select',
                         shortcuts: const ['V', '1'],
                         isActive: activeTool is SelectTool,
@@ -75,6 +78,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         iconAsset: 'assets/icons/crop_square.svg',
+                        hotkey: '2',
                         tooltip: 'Rectangle',
                         shortcuts: const ['R', '2'],
                         isActive:
@@ -86,6 +90,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         iconAsset: 'assets/icons/circle.svg',
+                        hotkey: '3',
                         tooltip: 'Ellipse',
                         shortcuts: const ['C', '3'],
                         isActive:
@@ -97,6 +102,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         iconAsset: 'assets/icons/line.svg',
+                        hotkey: '4',
                         tooltip: 'Line',
                         shortcuts: const ['L', '4'],
                         isActive: activeTool is CreateLineTool,
@@ -105,6 +111,7 @@ class EditorToolbar extends StatelessWidget {
                       const Gap(),
                       Button(
                         label: 'A',
+                        hotkey: '5',
                         tooltip: 'Text',
                         shortcuts: const ['T', '5'],
                         isActive: activeTool is CreateTextTool,

@@ -1,13 +1,17 @@
 import 'package:flutter/widgets.dart';
+import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 
-void paintDashedRect(Canvas canvas, Rect bounds) {
+/// Paints a dashed rectangle in world space with screen-constant styling.
+void paintDashedRect(Canvas canvas, Rect bounds, Camera camera) {
   const dashLength = 8.0;
   const gapLength = 4.0;
+  final worldDashLength = camera.screenLengthToWorldLength(dashLength);
+  final worldGapLength = camera.screenLengthToWorldLength(gapLength);
   final paint = Paint()
     ..color = SquiggleColors.accent
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.5;
+    ..strokeWidth = camera.screenLengthToWorldLength(1.5);
 
   void drawDashedLine(Offset start, Offset end) {
     final delta = end - start;
@@ -17,7 +21,7 @@ void paintDashedRect(Canvas canvas, Rect bounds) {
     var drawn = 0.0;
     var drawing = true;
     while (drawn < length) {
-      final segment = drawing ? dashLength : gapLength;
+      final segment = drawing ? worldDashLength : worldGapLength;
       final next = (drawn + segment).clamp(0.0, length);
       if (drawing) {
         canvas.drawLine(

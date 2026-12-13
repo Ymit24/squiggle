@@ -4,6 +4,7 @@ import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/helpers.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
@@ -19,16 +20,30 @@ class ResizeState extends SelectInteractionState {
     required Offset pointerDownWorld,
   }) : _resizeOffset =
            pointerDownWorld -
-           _referenceFor(_handle.handle, _handle.node.localBounds());
+           _referenceFor(
+             _handle.handle,
+             Node.localBoundsOfNodes(_handle.nodes),
+           );
 
   final ResizeHandle _handle;
   final Offset _resizeOffset;
-  late final Rect _initialBounds = _handle.node.localBounds();
-  late final ResizePolicy _policy = ResizePolicy.of(_handle.node);
+  late final Rect _initialBounds = Node.localBoundsOfNodes(_handle.nodes);
+  late final List<Rect> _initialNodeBounds = [
+    for (final node in _handle.nodes) node.localBounds(),
+  ];
+  late final ResizePolicy _policy = switch (_handle.nodes) {
+    [final node] => ResizePolicy.of(node),
+    final nodes => ResizePolicy(
+      lockCornerAspect: nodes.any(
+        (node) => ResizePolicy.of(node).lockCornerAspect,
+      ),
+    ),
+  };
 
-  /// The node as it was before the drag. Every move restores it first, so a
-  /// resize is always computed from the initial state and cannot compound.
-  late final data.Node _snapshot;
+  /// The nodes as they were before the drag. Every move restores them first,
+  /// so a resize is always computed from the initial state and cannot
+  /// compound.
+  late final List<data.Node> _snapshots;
 
   bool get _movesLeft => _handle.handle.movesLeft;
   bool get _movesRight => _handle.handle.movesRight;
@@ -37,8 +52,8 @@ class ResizeState extends SelectInteractionState {
 
   @override
   void onEnter(EditorContext context) {
-    _snapshot = _handle.node.toDataModel();
-    parent.beginTransaction(context, 'Resize', [_handle.node]);
+    _snapshots = [for (final node in _handle.nodes) node.toDataModel()];
+    parent.beginTransaction(context, 'Resize', _handle.nodes);
   }
 
   @override
@@ -58,16 +73,15 @@ class ResizeState extends SelectInteractionState {
     required bool isShiftPressed,
     required bool isAltPressed,
   }) {
-    final newBounds = getNewBounds(
-      worldPosition - _resizeOffset,
-      lockAspectRatio:
-          isShiftPressed ||
-          (_policy.lockCornerAspect && _handle.handle.isCorner),
-      symmetric: isAltPressed,
+    _applyResize(
+      getNewBounds(
+        worldPosition - _resizeOffset,
+        lockAspectRatio:
+            isShiftPressed ||
+            (_policy.lockCornerAspect && _handle.handle.isCorner),
+        symmetric: isAltPressed,
+      ),
     );
-    _handle.node
-      ..restoreFromDataModel(_snapshot)
-      ..resize(newBounds);
   }
 
   Rect getNewBounds(
@@ -90,6 +104,38 @@ class ResizeState extends SelectInteractionState {
     required bool isAltPressed,
   }) {
     parent.transition(IdleInteractionState(parent: parent), context);
+  }
+
+  /// Scales every selected node's initial bounds into [newBounds] so the
+  /// selection resizes as one, without grouping the nodes.
+  void _applyResize(Rect newBounds) {
+    final scaleX = _initialBounds.width == 0
+        ? 1.0
+        : newBounds.width / _initialBounds.width;
+    final scaleY = _initialBounds.height == 0
+        ? 1.0
+        : newBounds.height / _initialBounds.height;
+    for (final (index, node) in _handle.nodes.indexed) {
+      node
+        ..restoreFromDataModel(_snapshots[index])
+        ..resize(
+          _scaledBounds(_initialNodeBounds[index], newBounds, scaleX, scaleY),
+        );
+    }
+  }
+
+  Rect _scaledBounds(
+    Rect bounds,
+    Rect newBounds,
+    double scaleX,
+    double scaleY,
+  ) {
+    return Rect.fromLTRB(
+      newBounds.left + (bounds.left - _initialBounds.left) * scaleX,
+      newBounds.top + (bounds.top - _initialBounds.top) * scaleY,
+      newBounds.left + (bounds.right - _initialBounds.left) * scaleX,
+      newBounds.top + (bounds.bottom - _initialBounds.top) * scaleY,
+    );
   }
 
   Rect _symmetricBounds(Offset worldPosition, bool lockAspectRatio) {

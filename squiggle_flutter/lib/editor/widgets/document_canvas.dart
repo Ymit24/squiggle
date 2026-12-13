@@ -197,11 +197,19 @@ class RenderDocumentCanvas extends RenderBox {
       size.height * zoom,
     );
 
+    final brightness = _colors.canvasBackground.computeLuminance() < 0.5
+        ? Brightness.dark
+        : Brightness.light;
     for (final node in document.nodes) {
       final worldBounds = node.localBounds();
       if (!worldBounds.overlaps(visibleWorld)) continue;
 
-      node.paint(canvas, _imageRepository, visibleWorld: visibleWorld);
+      node.paint(
+        canvas,
+        _imageRepository,
+        visibleWorld: visibleWorld,
+        brightness: brightness,
+      );
     }
   }
 }

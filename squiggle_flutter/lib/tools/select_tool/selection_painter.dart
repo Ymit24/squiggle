@@ -6,6 +6,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 import 'package:squiggle_flutter/utils/painting.dart';
 
@@ -33,17 +34,21 @@ abstract final class SelectionPainter {
     Camera camera,
     EditorContext context,
   ) {
-    final showResizeHandles = context.selection.selectedNodeIds.length == 1;
+    final nodes = [
+      for (final id in context.selection.selectedNodeIds)
+        context.document.requireNodeById(id),
+    ];
+    if (nodes.length > 1) {
+      // One box around the whole selection so it can be resized as a group
+      // without actually grouping the nodes.
+      paintSelectionBox(canvas, camera, Node.localBoundsOfNodes(nodes));
+      return;
+    }
     for (final featureId in context.selection.selectedNodeIds) {
       // The inline text editor is the frame while a feature's text is edited.
       if (context.textEdit.isEditing(featureId)) continue;
       final node = context.document.requireNodeById(featureId);
-      paintSelectionBox(
-        canvas,
-        camera,
-        node.localBounds(),
-        showResizeHandles: showResizeHandles,
-      );
+      paintSelectionBox(canvas, camera, node.localBounds());
     }
   }
 
@@ -67,10 +72,11 @@ abstract final class SelectionPainter {
   static void paintSelectionBox(
     Canvas canvas,
     Camera camera,
-    Rect worldBounds, {
-    bool showResizeHandles = true,
-  }) {
-    final inflatedBounds = worldBounds.inflate(boxPadding);
+    Rect worldBounds,
+  ) {
+    final inflatedBounds = worldBounds.inflate(
+      camera.screenLengthToWorldLength(boxPadding),
+    );
     final worldHandleSize = camera.screenLengthToWorldLength(handleSize);
 
     canvas.drawRect(
@@ -80,7 +86,6 @@ abstract final class SelectionPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = camera.screenLengthToWorldLength(2),
     );
-    if (!showResizeHandles) return;
 
     for (final center in [
       inflatedBounds.topLeft,
@@ -100,14 +105,14 @@ abstract final class SelectionPainter {
     _paintCircleHandleAtWorldCenter(canvas, camera, worldPoint);
   }
 
-  static void paintMarquee(Canvas canvas, Rect worldBounds) {
+  static void paintMarquee(Canvas canvas, Camera camera, Rect worldBounds) {
     canvas.drawRect(
       worldBounds,
       Paint()
         ..color = SquiggleColors.selectionFill
         ..style = PaintingStyle.fill,
     );
-    paintDashedRect(canvas, worldBounds);
+    paintDashedRect(canvas, worldBounds, camera);
   }
 
   static void _paintSquareHandleAtWorldCenter(

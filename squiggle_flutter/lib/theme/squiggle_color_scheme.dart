@@ -12,23 +12,23 @@ const squiggleSelectionFillColor = Color(0x1AA8B3C2);
 const squiggleDangerColor = Color.fromARGB(255, 242, 139, 139);
 const squiggleOnDangerColor = Color.fromARGB(255, 217, 95, 95);
 
-const squiggleLightBaseColor = Color(0xFFF7F7F7);
-const squiggleLightMantleColor = Color(0xFFEEEEEE);
-const squiggleLightSurface0Color = Color(0xFFE2E2E2);
-const squiggleLightSurface1Color = Color(0xFFCCCCCC);
-const squiggleLightSubtext0Color = Color(0xFF5F5F5F);
-const squiggleLightTextColor = Color(0xFF1E1E1E);
-const squiggleLightAccentColor = Color(0xFF3F5875);
-const squiggleLightSelectionFillColor = Color(0x223F5875);
-const squiggleLightDangerColor = Color(0xFFC0392B);
-const squiggleLightOnDangerColor = Color(0xFFA5281B);
+const squiggleLightBaseColor = Color(0xFFFAFAFA);
+const squiggleLightMantleColor = Color(0xFFF0F0F0);
+const squiggleLightSurface0Color = Color(0xFFE4E4E4);
+const squiggleLightSurface1Color = Color(0xFFBFBFBF);
+const squiggleLightSubtext0Color = Color(0xFF4A4A4A);
+const squiggleLightTextColor = Color(0xFF121418);
+const squiggleLightAccentColor = Color(0xFF2D4A70);
+const squiggleLightSelectionFillColor = Color(0x2B2D4A70);
+const squiggleLightDangerColor = Color(0xFFA82A1E);
+const squiggleLightOnDangerColor = Color(0xFF8C2015);
 
 const squiggleCanvasColor = Color(0xFF171717);
 const squiggleGridMinorColor = Color(0xFF323232);
 const squiggleGridMajorColor = Color(0xFF484848);
-const squiggleLightCanvasColor = Color(0xFFECECEC);
-const squiggleLightGridMinorColor = Color(0xFFB8B8B8);
-const squiggleLightGridMajorColor = Color(0xFF969696);
+const squiggleLightCanvasColor = Color(0xFFF8F8F8);
+const squiggleLightGridMinorColor = Color(0xFFADADAD);
+const squiggleLightGridMajorColor = Color(0xFF8A8A8A);
 
 /// Semantic UI color tokens for Squiggle's dark graphite theme.
 @immutable

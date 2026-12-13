@@ -60,6 +60,7 @@ abstract class Node {
     Canvas canvas,
     ImageRepository imageRepository, {
     Rect? visibleWorld,
+    Brightness brightness = Brightness.dark,
   });
 
   bool intersectsRect(Rect rect);

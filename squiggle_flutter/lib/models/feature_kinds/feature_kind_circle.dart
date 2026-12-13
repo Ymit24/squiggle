@@ -108,15 +108,25 @@ final class FeatureKindCircle extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     final bounds = feature.localBounds();
     final path = Path()..addOval(bounds);
-    paintFill(canvas, path, Paint()..color = fillPaintColor, fillType);
+    paintFill(
+      canvas,
+      path,
+      Paint()..color = resolveDocumentFillColor(fillPaintColor, brightness),
+      fillType,
+    );
     paintStroke(
       canvas,
       path,
       Paint()
-        ..color = strokeColor
+        ..color = resolveDocumentStrokeColor(strokeColor, brightness)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth,
       strokeType,
@@ -149,6 +159,7 @@ final class FeatureKindCircle extends FeatureKind
         fieldKey: 'fillColor',
         label: 'Fill Color',
         value: fillColor,
+        preset: InspectorColorPreset.fill,
         onColorChanged: (color) {
           fillColor = color;
         },
