@@ -1,0 +1,3 @@
+# Vendored Drift web runtime; regenerate with squiggle_flutter/tool/update_web_assets.sh.
+squiggle_flutter/web/drift_worker.js linguist-generated -diff
+squiggle_flutter/web/sqlite3.wasm binary

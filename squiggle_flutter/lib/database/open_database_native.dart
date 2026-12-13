@@ -5,16 +5,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 
-/// Opens the on-disk SQLite database used by desktop builds.
+/// Opens the database in the application support directory.
 Future<AppDatabase> openAppDatabase() async {
   final supportDirectory = await getApplicationSupportDirectory();
   final directory = Directory('${supportDirectory.path}/Squiggle');
   await directory.create(recursive: true);
-  final file = File('${directory.path}/squiggle.db');
-  return openAppDatabaseFile(file);
+  return openAppDatabaseFile(File('${directory.path}/squiggle.db'));
 }
 
-/// Opens [file] as a native database. Used by the desktop opener and tests.
+/// On-disk database in WAL mode, queried from a background isolate.
 AppDatabase openAppDatabaseFile(File file) => AppDatabase(
   NativeDatabase.createInBackground(file, setup: _configureConnection),
 );

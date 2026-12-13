@@ -40,5 +40,8 @@ jobs:
       - name: Analyze Dart and Flutter code
         run: flutter analyze
 
+      - name: Build web
+        run: flutter build web
+
       - name: Enforce DCL lints and report advisory metrics
         run: dart run dart_code_linter:metrics analyze lib packages/data_models/lib test --reporter=console
