@@ -33,7 +33,7 @@ class GroupBreadcrumb extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Text(
-                group.displayName,
+                'Group',
                 style: theme.typography.actionButtonLabel.copyWith(
                   color: index == path.length - 1
                       ? theme.colors.text

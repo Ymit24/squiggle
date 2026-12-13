@@ -21,7 +21,7 @@ void main() {
   test('duplicates each unit just above it, in its group, as one edit', () {
     // parent { nested { first }, second }, other
     final document = Document();
-    final parent = document.addGroup(Group(name: 'Parent'));
+    final parent = document.addGroup(Group());
     final nested = document.addGroup(Group(groupId: parent.id));
     final first = document.addNode(rectangle(const Offset(10, 20), nested.id));
     final second = document.addNode(

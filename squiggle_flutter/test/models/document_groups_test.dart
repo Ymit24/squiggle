@@ -15,7 +15,7 @@ void main() {
 
   setUp(() {
     doc = Document();
-    outer = doc.addGroup(Group(name: 'Outer'));
+    outer = doc.addGroup(Group());
     inner = doc.addGroup(Group(groupId: outer.id));
     a = doc.addNode(rect(const Rect.fromLTWH(0, 0, 10, 10), outer.id));
     b = doc.addNode(rect(const Rect.fromLTWH(20, 0, 10, 10), inner.id));
@@ -78,7 +78,7 @@ void main() {
     final loaded = Document.fromDataModel(doc.toDataModel());
 
     expect(loaded.toDataModel().nodes, doc.toDataModel().nodes);
-    expect(loaded.groupById(outer.id)!.name, 'Outer');
+    expect(loaded.groupById(outer.id), isNotNull);
     expect(loaded.groupById(inner.id)!.groupId, outer.id);
   });
 

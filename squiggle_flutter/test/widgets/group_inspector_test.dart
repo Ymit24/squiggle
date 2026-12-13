@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +11,6 @@ import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
-import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 /// Two rectangles in one group, with the group selected.
 (EditorContext, Group) _groupedEditor() {
@@ -62,14 +60,12 @@ Future<void> _pump(WidgetTester tester, EditorContext editor) async {
 void main() {
   setUpAll(() => Provider.debugCheckInvalidValueType = null);
 
-  testWidgets('a selected group shows its name, style and arrange sections', (
+  testWidgets('a selected group shows ungroup, style and arrange sections', (
     tester,
   ) async {
-    final (editor, group) = _groupedEditor();
+    final (editor, _) = _groupedEditor();
     await _pump(tester, editor);
 
-    expect(find.text('Group name'), findsOneWidget);
-    expect(find.text('Ungroup'), findsOneWidget);
     // Styling a group styles every feature inside it.
     expect(find.byType(InspectorFields), findsOneWidget);
     expect(find.byType(GroupBreadcrumb), findsNothing);
@@ -77,52 +73,20 @@ void main() {
     await tester.tap(find.text('Ungroup'));
     await tester.pumpAndSettle();
     expect(editor.document.groups, isEmpty);
-    expect(find.text('Group name'), findsNothing);
+    expect(find.text('Ungroup'), findsNothing);
   });
-
-  testWidgets(
-    'renaming a group is one undo step and typing is not a shortcut',
-    (tester) async {
-      final (editor, group) = _groupedEditor();
-      await _pump(tester, editor);
-
-      await tester.tap(find.byType(TextField));
-      await tester.pump();
-      for (final key in [
-        LogicalKeyboardKey.keyR,
-        LogicalKeyboardKey.backspace,
-        LogicalKeyboardKey.escape,
-      ]) {
-        await tester.sendKeyEvent(key);
-      }
-      expect(editor.tool.activeTool, isA<SelectTool>());
-      expect(editor.selection.selectedNodeIds, [group.id]);
-      expect(editor.document.nodes, hasLength(2));
-
-      await tester.enterText(find.byType(TextField), '  Header  ');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(group.name, 'Header');
-
-      editor.undo();
-      await tester.pumpAndSettle();
-      expect(editor.document.groupById(group.id)!.name, isNull);
-      expect(find.text('Header'), findsNothing);
-    },
-  );
 
   testWidgets('the breadcrumb leads out of an entered group', (tester) async {
     final (editor, group) = _groupedEditor();
-    group.name = 'Card';
     editor.selection
       ..enterGroup(group.id)
       ..setSelection([editor.document.nodes.first.id]);
     await _pump(tester, editor);
 
     expect(find.byType(GroupBreadcrumb), findsOneWidget);
-    expect(find.text('Group name'), findsNothing);
+    expect(find.text('Ungroup'), findsNothing);
 
-    await tester.tap(find.text('Card'));
+    await tester.tap(find.text('Group'));
     await tester.pumpAndSettle();
     expect(editor.selection.enteredGroupId, isNull);
     expect(editor.selection.selectedNodeIds, [group.id]);

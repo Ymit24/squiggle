@@ -56,19 +56,20 @@ void main() {
   test('cancelling restores group records, membership and order', () {
     final a = rect(1), b = rect(2), c = rect(3);
     final doc = Document.fromFeatures([a, b, c]);
-    final outer = doc.addGroup(Group(name: 'Outer'));
+    final outer = doc.addGroup(Group());
+    final other = doc.addGroup(Group());
     a.groupId = outer.id;
     b.groupId = outer.id;
     final edit = DocumentTransaction(document: doc, label: 'Group');
     final inner = edit.addGroup(Group(groupId: outer.id));
     edit.update(b, (node) => node.groupId = inner.id);
-    outer.name = 'Renamed';
+    outer.groupId = other.id;
     edit.reorder([c.id, b.id, a.id]);
 
     edit.cancel();
 
     expect(doc.groupById(inner.id), isNull);
-    expect(outer.name, 'Outer');
+    expect(outer.groupId, isNull);
     expect(b.groupId, outer.id);
     expect(ids(doc), [a.id, b.id, c.id]);
   });

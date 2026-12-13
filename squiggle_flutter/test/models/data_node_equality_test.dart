@@ -13,12 +13,12 @@ void main() {
   });
 
   test('groups and group membership use value equality', () {
-    const first = data.Group(id: 1, groupId: 2, name: 'Legend');
-    const equal = data.Group(id: 1, groupId: 2, name: 'Legend');
+    const first = data.Group(id: 1, groupId: 2);
+    const equal = data.Group(id: 1, groupId: 2);
 
     expect(first, equal);
     expect(first.hashCode, equal.hashCode);
-    expect(first, isNot(const data.Group(id: 1, name: 'Legend')));
+    expect(first, isNot(const data.Group(id: 1)));
     expect(_feature(1), isNot(_feature(1, groupId: 4)));
   });
 }

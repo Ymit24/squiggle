@@ -100,21 +100,20 @@ void main() {
     });
 
     test('captures and restores group records and membership', () {
-      final group = Group(id: NodeId.newId(1), name: 'Before');
+      final group = Group(id: NodeId.newId(1));
       final member = _rectangle(2, Offset.zero)..groupId = group.id;
       final document = Document()
         ..addGroup(group)
         ..addNode(member);
       final edit = DocumentTransaction(document: document, label: 'Edit');
 
-      group.name = 'After';
       edit.update(member, (node) => node.groupId = null);
       final change = edit.commit()!;
       // The group lost its only member, so committing dropped it.
       expect(document.groupById(group.id), isNull);
       change.undo(document);
 
-      expect(document.groupById(group.id)!.name, 'Before');
+      expect(document.groupById(group.id), isNotNull);
       expect(member.groupId, group.id);
 
       change.redo(document);

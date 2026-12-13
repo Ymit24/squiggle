@@ -19,7 +19,7 @@ void main() {
   test('copies keep structure, and detaching forgets outside parents', () {
     final document = Document();
     final outside = document.addGroup(Group());
-    final group = document.addGroup(Group(groupId: outside.id, name: 'Kept'));
+    final group = document.addGroup(Group(groupId: outside.id));
     final inside = document.addNode(rectangle(group.id));
     document.addNode(rectangle(outside.id));
 
@@ -35,7 +35,7 @@ void main() {
 
   test('inserting gives fresh ids and puts top-level copies in the parent', () {
     final source = Document();
-    final group = source.addGroup(Group(name: 'Copied'));
+    final group = source.addGroup(Group());
     source.addNode(rectangle(group.id));
     source.addNode(rectangle());
     final fragment = NodeFragment.copy(source, [
@@ -56,7 +56,7 @@ void main() {
     edit.commit();
 
     expect(topLevel, hasLength(2));
-    final groupCopy = target.groups.firstWhere((g) => g.name == 'Copied');
+    final groupCopy = target.groups.firstWhere((g) => g.id != scope.id);
     expect(groupCopy.id, isNot(group.id));
     expect(groupCopy.groupId, scope.id);
     expect(target.nodes, hasLength(3));

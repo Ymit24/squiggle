@@ -7,12 +7,11 @@ import 'package:squiggle_flutter/models/node_id.dart';
 /// group through `groupId`, keep world-space positions, and give the group its
 /// bounds.
 class Group {
-  Group({this.id = noId, this.groupId, this.name});
+  Group({this.id = noId, this.groupId});
 
   factory Group.fromDataModel(data.Group raw) => Group(
     id: NodeId.newId(raw.id),
     groupId: raw.groupId == null ? null : NodeId.newId(raw.groupId!),
-    name: raw.name,
   );
 
   NodeId id;
@@ -20,19 +19,12 @@ class Group {
   /// The enclosing group, if any.
   NodeId? groupId;
 
-  String? name;
-
-  String get displayName => name ?? 'Group';
-
-  data.Group toDataModel() =>
-      data.Group(id: id.value, groupId: groupId?.value, name: name);
+  data.Group toDataModel() => data.Group(id: id.value, groupId: groupId?.value);
 
   void restoreFromDataModel(data.Group raw) {
     final restored = Group.fromDataModel(raw);
     groupId = restored.groupId;
-    name = restored.name;
   }
 
-  Group copyWith({NodeId? id}) =>
-      Group(id: id ?? this.id, groupId: groupId, name: name);
+  Group copyWith({NodeId? id}) => Group(id: id ?? this.id, groupId: groupId);
 }

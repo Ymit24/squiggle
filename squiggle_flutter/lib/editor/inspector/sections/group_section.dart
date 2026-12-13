@@ -1,10 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_section.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/group_inspector_fields.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
+import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 
-/// The selected group's own properties.
+/// Actions for the selected group.
 class GroupSection extends InspectorSection {
   const GroupSection();
 
@@ -17,10 +18,10 @@ class GroupSection extends InspectorSection {
     BuildContext context,
     EditorContext editor,
     ResolvedSelection selection,
-  ) => GroupInspectorFields(
-    // A new field per group, so its text never carries over to another.
-    key: ValueKey(selection.singleGroup!.id),
-    editorContext: editor,
-    group: selection.singleGroup!,
+  ) => SquiggleButton(
+    onPressed: () => ungroupSelectedNodes(editor),
+    icon: Icons.layers_clear_outlined,
+    label: 'Ungroup',
+    variant: SquiggleButtonVariant.secondary,
   );
 }

@@ -36,7 +36,7 @@ void main() {
   test('groups transfer a shared PNG once and keep their structure', () async {
     final png = await _testPng();
     final imported = (await source.importPngBytes(png))!;
-    final outer = Group(id: NodeId.newId(10), name: 'Outer');
+    final outer = Group(id: NodeId.newId(10));
     final nested = Group(id: NodeId.newId(11), groupId: outer.id);
     final image = Feature(
       id: NodeId.newId(12),
@@ -64,7 +64,6 @@ void main() {
       (outer.id, null),
       (nested.id, outer.id),
     ]);
-    expect(decoded.groups.first.name, 'Outer');
     expect([first.groupId, second.groupId], [nested.id, outer.id]);
     expect(first.origin, image.origin);
     expect(first.size, image.size);
