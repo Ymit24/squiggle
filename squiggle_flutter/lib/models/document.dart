@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/document_session.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -218,10 +219,13 @@ class Document {
     return last + 1;
   }
 
-  /// Drops groups with no nodes and makes every group's nodes contiguous in
-  /// paint order. Each member keeps its place among its siblings, ranked by
-  /// its top-most node, so a new group lands where its top-most member was.
-  void normalize() {
+  /// Dissolves groups with fewer than two members and makes every group's
+  /// nodes contiguous in paint order. Each member keeps its place among its
+  /// siblings, ranked by its top-most node, so a new group lands where its
+  /// top-most member was. [beforeRegroup] sees each node before it moves to
+  /// another group.
+  void normalize({void Function(Node node)? beforeRegroup}) {
+    _dissolveSmallGroups(beforeRegroup);
     final topmost = <NodeId, int>{};
     for (final (index, node) in _nodes.indexed) {
       topmost[node.id] = index;
@@ -229,7 +233,6 @@ class Document {
         topmost[group.id] = index;
       }
     }
-    _groups.removeWhere((id, _) => !topmost.containsKey(id));
 
     final children = <NodeId?, List<NodeId>>{};
     for (final id in topmost.keys) {
@@ -270,6 +273,31 @@ class Document {
     }
     if (id.value >= nextId) _nextId = NodeId.newId(id.value + 1);
     return id;
+  }
+
+  /// Moves the members of each group with fewer than two members into its
+  /// parent, one group at a time: dissolving an empty group can leave its
+  /// parent too small.
+  void _dissolveSmallGroups(void Function(Node node)? beforeRegroup) {
+    while (true) {
+      final counts = {for (final id in _groups.keys) id: 0};
+      for (final parent in [
+        for (final node in _nodes) node.groupId,
+        for (final group in groups) group.groupId,
+      ]) {
+        if (parent != null) counts.update(parent, (count) => count + 1);
+      }
+      final small = counts.keys.firstWhereOrNull((id) => counts[id]! < 2);
+      if (small == null) return;
+      final parent = _groups.remove(small)!.groupId;
+      for (final node in _nodes.where((node) => node.groupId == small)) {
+        beforeRegroup?.call(node);
+        node.groupId = parent;
+      }
+      for (final group in groups.where((group) => group.groupId == small)) {
+        group.groupId = parent;
+      }
+    }
   }
 
   /// Detaches members of missing groups and breaks membership cycles, which

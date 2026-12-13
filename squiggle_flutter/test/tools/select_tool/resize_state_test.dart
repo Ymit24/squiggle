@@ -117,21 +117,23 @@ void main() {
     test('crossing a corner keeps nested group geometry positive', () {
       final document = harness.context.document;
       document.removeAll(document.nodes.map((node) => node.id).toList());
+      // outer { nested { two squares }, square }, all stacked in one place.
       final outer = document.addGroup(Group());
       final nested = document.addGroup(Group(groupId: outer.id));
-      final feature = document.addNode(
-        Feature(
-          origin: const Offset(100, 200),
-          size: const Size(100, 100),
-          groupId: nested.id,
-          kind: FeatureKindRectangle(),
-        ),
-      );
+      final features = [
+        for (final groupId in [nested.id, nested.id, outer.id])
+          document.addNode(
+            Feature(
+              origin: const Offset(100, 200),
+              size: const Size(100, 100),
+              groupId: groupId,
+              kind: FeatureKindRectangle(),
+            ),
+          ),
+      ];
       harness.context.selection.selectNode(outer.id);
-      final handle =
-          ResizeHandleUtil.getResizeHandles([
-            feature,
-          ], harness.camera).firstWhere(
+      final handle = ResizeHandleUtil.getResizeHandles(features, harness.camera)
+          .firstWhere(
             (handle) => handle.handle == SelectionResizeHandle.bottomRight,
           );
       final down = handle.geometry.center;
@@ -144,8 +146,10 @@ void main() {
       const expected = Rect.fromLTWH(50, 150, 50, 50);
       expect(document.boundsOf(outer.id), expected);
       expect(document.boundsOf(nested.id), expected);
-      expect(feature.bounds(), expected);
-      expect(feature.size, const Size(50, 50));
+      for (final feature in features) {
+        expect(feature.bounds(), expected);
+        expect(feature.size, const Size(50, 50));
+      }
     });
 
     test('group drag scales children and restores them through undo/redo', () {

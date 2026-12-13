@@ -48,7 +48,8 @@ void main() {
     final fragment = NodeFragment(
       nodes: [
         image,
-        image.copyWith(id: NodeId.newId(13))..groupId = outer.id,
+        image.copyWith(id: NodeId.newId(13)),
+        image.copyWith(id: NodeId.newId(14))..groupId = outer.id,
       ],
       groups: [outer, nested],
     );
@@ -56,7 +57,7 @@ void main() {
     final payload = await encodeNodesForClipboard(fragment, source);
     expect((jsonDecode(payload) as Map)['images'], hasLength(1));
     final decoded = (await decodeNodesFromClipboard(payload, target))!;
-    final [first, second] = decoded.nodes.cast<Feature>();
+    final [first, _, second] = decoded.nodes.cast<Feature>();
     final firstKind = first.kind as FeatureKindImage;
     final secondKind = second.kind as FeatureKindImage;
 
@@ -64,7 +65,11 @@ void main() {
       (outer.id, null),
       (nested.id, outer.id),
     ]);
-    expect([first.groupId, second.groupId], [nested.id, outer.id]);
+    expect(decoded.nodes.map((node) => node.groupId), [
+      nested.id,
+      nested.id,
+      outer.id,
+    ]);
     expect(first.origin, image.origin);
     expect(first.size, image.size);
     expect(firstKind.strokeWidth, 3);
@@ -92,7 +97,10 @@ void main() {
           'id': 1,
           'originX': 100.0,
           'originY': 200.0,
-          'children': [child.toDataModel().toJson()],
+          'children': [
+            child.toDataModel().toJson(),
+            child.copyWith(id: NodeId.newId(3)).toDataModel().toJson(),
+          ],
         },
       ],
       'images': {},
@@ -105,8 +113,42 @@ void main() {
     ))!;
 
     expect(decoded.groups.single.id, NodeId.newId(1));
-    expect(decoded.nodes.single.origin, const Offset(105, 207));
-    expect(decoded.nodes.single.groupId, NodeId.newId(1));
+    for (final node in decoded.nodes) {
+      expect(node.origin, const Offset(105, 207));
+      expect(node.groupId, NodeId.newId(1));
+    }
+  });
+
+  test('payloads with damaged groups decode repaired', () async {
+    Map<String, dynamic> node(int id, int groupId) => {
+      ...Feature(
+        id: NodeId.newId(id),
+        origin: Offset.zero,
+        size: const Size(8, 6),
+        kind: FeatureKindRectangle(),
+      ).toDataModel().toJson(),
+      'groupId': groupId,
+    };
+    // Groups 1 and 2 contain each other, and node 5's group is missing.
+    final payload = jsonEncode({
+      'nodes': [node(3, 1), node(4, 1), node(5, 99)],
+      'groups': [
+        {'id': 1, 'groupId': 2},
+        {'id': 2, 'groupId': 1},
+      ],
+      'images': {},
+    });
+
+    final decoded = (await decodeNodesFromClipboard(payload, target))!;
+
+    expect(decoded.groups.map((group) => (group.id, group.groupId)), [
+      (NodeId.newId(1), null),
+    ]);
+    expect(decoded.nodes.map((node) => node.groupId), [
+      NodeId.newId(1),
+      NodeId.newId(1),
+      null,
+    ]);
   });
 
   test('text round-trips without image attachments', () async {

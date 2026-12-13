@@ -55,6 +55,9 @@ abstract class EditorInteraction {
     required bool isAltPressed,
   }) => false;
 
+  /// The pointer left the canvas.
+  void onPointerExit(EditorContext context) {}
+
   bool onDoubleClick(
     EditorContext context,
     Offset worldPosition,

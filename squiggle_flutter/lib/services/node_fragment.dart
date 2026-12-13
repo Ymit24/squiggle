@@ -30,20 +30,26 @@ class NodeFragment {
     );
   }
 
-  factory NodeFragment.fromJson(Map<String, dynamic> json) => NodeFragment(
-    nodes: [
-      for (final raw in json['nodes'] as List<dynamic>)
-        Node.fromDataModel(
-          data.Node.fromJson(Map<String, dynamic>.from(raw as Map)),
-        ),
-    ],
-    groups: [
-      for (final raw in json['groups'] as List<dynamic>? ?? const [])
-        Group.fromDataModel(
-          data.Group.fromJson(Map<String, dynamic>.from(raw as Map)),
-        ),
-    ],
-  );
+  /// Reads a payload as a document would load, so membership in groups
+  /// missing from the payload, and membership cycles, are repaired.
+  factory NodeFragment.fromJson(Map<String, dynamic> json) {
+    final document = Document.fromDataModel(
+      data.Document(
+        nodes: [
+          for (final raw in json['nodes'] as List<dynamic>)
+            data.Node.fromJson(Map<String, dynamic>.from(raw as Map)),
+        ],
+        groups: [
+          for (final raw in json['groups'] as List<dynamic>? ?? const [])
+            data.Group.fromJson(Map<String, dynamic>.from(raw as Map)),
+        ],
+      ),
+    );
+    return NodeFragment(
+      nodes: document.nodes.toList(),
+      groups: document.groups.toList(),
+    );
+  }
 
   /// Nodes in paint order.
   final List<Node> nodes;

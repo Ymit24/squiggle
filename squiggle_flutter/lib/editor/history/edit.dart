@@ -8,7 +8,7 @@ import 'package:squiggle_flutter/models/node_id.dart';
 /// One in-progress document edit.
 ///
 /// Nodes must be watched before they change. Group records and paint order
-/// are captured when the edit begins, so groups may be changed directly.
+/// are captured when the edit begins.
 abstract interface class Transaction {
   String get label;
   bool get isOpen;
@@ -24,6 +24,10 @@ abstract interface class Transaction {
 
   /// Adds a group record as part of this edit.
   Group addGroup(Group group);
+
+  /// Moves node or group [id] into group [groupId], or out of every group
+  /// when it is null.
+  void setGroup(NodeId id, NodeId? groupId);
 
   /// Removes nodes and groups; a group takes everything inside it.
   void removeAll(Iterable<NodeId> ids);
@@ -101,6 +105,16 @@ final class DocumentTransaction implements Transaction {
   }
 
   @override
+  void setGroup(NodeId id, NodeId? groupId) {
+    _ensureOpen();
+    if (document.nodeById(id) case final node?) {
+      update(node, (node) => node.groupId = groupId);
+    } else {
+      document.groupById(id)!.groupId = groupId;
+    }
+  }
+
+  @override
   void removeAll(Iterable<NodeId> ids) {
     _ensureOpen();
     final targets = ids.toList();
@@ -117,7 +131,7 @@ final class DocumentTransaction implements Transaction {
   @override
   Commit? commit() {
     _ensureOpen();
-    document.normalize();
+    document.normalize(beforeRegroup: (node) => watch([node]));
 
     final nodes = _changes(_nodesBefore, (id) {
       return document.nodeById(id)?.toDataModel();

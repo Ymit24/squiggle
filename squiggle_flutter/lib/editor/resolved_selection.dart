@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -40,7 +41,7 @@ class ResolvedSelection {
   /// order.
   late final List<Node> nodes = [
     for (final node in document.nodes)
-      if (_isSelected(node.id)) node,
+      if (_unitOf(node.id) != null) node,
   ];
 
   late final List<Feature> features = nodes.whereType<Feature>().toList();
@@ -60,19 +61,21 @@ class ResolvedSelection {
   Rect get bounds => Node.boundsOf(nodes);
 
   /// [nodes] split per unit, in [units] order.
-  List<List<Node>> get nodesPerUnit => units.map(document.nodesIn).toList();
+  List<List<Node>> get nodesPerUnit {
+    final perUnit = {for (final id in units) id: <Node>[]};
+    for (final node in nodes) {
+      perUnit[_unitOf(node.id)]!.add(node);
+    }
+    return perUnit.values.toList();
+  }
 
-  /// The entered group and the groups around it, outermost first.
-  List<Group> get enteredPath => [
-    ...?(enteredGroup == null
-        ? null
-        : document.ancestorsOf(enteredGroup!.id).toList().reversed),
-    ?enteredGroup,
-  ];
-
-  bool _isSelected(NodeId id) =>
-      _unitSet.contains(id) ||
-      document.ancestorsOf(id).any((group) => _unitSet.contains(group.id));
+  /// The selected unit that is or holds node or group [id], if any.
+  NodeId? _unitOf(NodeId id) => _unitSet.contains(id)
+      ? id
+      : document
+            .ancestorsOf(id)
+            .map((group) => group.id)
+            .firstWhereOrNull(_unitSet.contains);
 
   static List<NodeId> _outermost(Document document, Iterable<NodeId> ids) {
     final existing = ids.where(document.contains).toSet();

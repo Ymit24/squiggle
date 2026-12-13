@@ -1,9 +1,6 @@
 import 'package:squiggle_flutter/editor/editor_context.dart';
-import 'package:squiggle_flutter/editor/history/edit.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
-import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/group.dart';
-import 'package:squiggle_flutter/models/node_id.dart';
 
 /// Whether the selection holds at least two units to group.
 bool canGroupSelectedNodes(EditorContext context) =>
@@ -16,7 +13,8 @@ bool canUngroupSelectedNodes(EditorContext context) =>
     _selectedGroups(ResolvedSelection.of(context)).isNotEmpty;
 
 /// Groups the selected units inside the innermost group holding them all.
-/// The new group sits where its top-most member was.
+/// The new group sits where its top-most member was. Grouping every member
+/// of a group leaves that group one member, so the new group replaces it.
 void groupSelectedNodes(EditorContext context) {
   final units = ResolvedSelection.of(context).units;
   if (units.length < 2) return;
@@ -26,11 +24,11 @@ void groupSelectedNodes(EditorContext context) {
   context.history.run('Group Selected Nodes', (transaction) {
     group = transaction.addGroup(Group(groupId: parent));
     for (final id in units) {
-      setGroupOf(context.document, transaction, id, group.id);
+      transaction.setGroup(id, group.id);
     }
   });
   context.selection
-    ..enterGroup(parent)
+    ..enterGroup(group.groupId)
     ..setSelection([group.id]);
 }
 
@@ -52,24 +50,9 @@ void ungroupSelectedNodes(EditorContext context) {
   context.history.run('Ungroup Selected Nodes', (transaction) {
     for (final group in groups) {
       for (final member in document.membersOf(group.id)) {
-        setGroupOf(document, transaction, member, group.groupId);
+        transaction.setGroup(member, group.groupId);
       }
     }
   });
   context.selection.setSelection(newSelection);
-}
-
-/// Moves node or group [id] of [document] into [groupId] as part of
-/// [transaction].
-void setGroupOf(
-  Document document,
-  Transaction transaction,
-  NodeId id,
-  NodeId? groupId,
-) {
-  if (document.nodeById(id) case final node?) {
-    transaction.update(node, (node) => node.groupId = groupId);
-  } else {
-    document.groupById(id)!.groupId = groupId;
-  }
 }

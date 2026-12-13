@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_panel.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/group_breadcrumb.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_fields.dart';
 import 'package:squiggle_flutter/editor/toolbar/widgets/shortcuts/tool_shortcuts.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -68,28 +67,10 @@ void main() {
 
     // Styling a group styles every feature inside it.
     expect(find.byType(InspectorFields), findsOneWidget);
-    expect(find.byType(GroupBreadcrumb), findsNothing);
 
     await tester.tap(find.text('Ungroup'));
     await tester.pumpAndSettle();
     expect(editor.document.groups, isEmpty);
     expect(find.text('Ungroup'), findsNothing);
-  });
-
-  testWidgets('the breadcrumb leads out of an entered group', (tester) async {
-    final (editor, group) = _groupedEditor();
-    editor.selection
-      ..enterGroup(group.id)
-      ..setSelection([editor.document.nodes.first.id]);
-    await _pump(tester, editor);
-
-    expect(find.byType(GroupBreadcrumb), findsOneWidget);
-    expect(find.text('Ungroup'), findsNothing);
-
-    await tester.tap(find.text('Group'));
-    await tester.pumpAndSettle();
-    expect(editor.selection.enteredGroupId, isNull);
-    expect(editor.selection.selectedNodeIds, [group.id]);
-    expect(find.byType(GroupBreadcrumb), findsNothing);
   });
 }

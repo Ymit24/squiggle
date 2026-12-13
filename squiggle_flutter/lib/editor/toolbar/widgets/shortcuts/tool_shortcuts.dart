@@ -327,8 +327,8 @@ class OpenPreferencesIntent extends Intent {
   const OpenPreferencesIntent();
 }
 
-/// Whether a text field, such as an inspector name field, has focus: its keys
-/// must never switch tools or edit the selection.
+/// Whether a text field has focus: its keys must never switch tools or edit
+/// the selection.
 bool get _isTyping =>
     FocusManager.instance.primaryFocus?.context
         ?.findAncestorWidgetOfExactType<EditableText>() !=

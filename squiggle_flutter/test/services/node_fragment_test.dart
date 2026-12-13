@@ -36,8 +36,10 @@ void main() {
   test('inserting gives fresh ids and puts top-level copies in the parent', () {
     final source = Document();
     final group = source.addGroup(Group());
-    source.addNode(rectangle(group.id));
-    source.addNode(rectangle());
+    source
+      ..addNode(rectangle(group.id))
+      ..addNode(rectangle(group.id))
+      ..addNode(rectangle());
     final fragment = NodeFragment.copy(source, [
       group.id,
       source.nodes.last.id,
@@ -59,9 +61,12 @@ void main() {
     final groupCopy = target.groups.firstWhere((g) => g.id != scope.id);
     expect(groupCopy.id, isNot(group.id));
     expect(groupCopy.groupId, scope.id);
-    expect(target.nodes, hasLength(3));
-    expect(target.nodes[1].groupId, groupCopy.id);
-    expect(target.nodes[2].groupId, scope.id);
+    expect(target.nodes.map((node) => node.groupId), [
+      scope.id,
+      groupCopy.id,
+      groupCopy.id,
+      scope.id,
+    ]);
     expect(target.nodes[1].origin, const Offset(15, 25));
   });
 }

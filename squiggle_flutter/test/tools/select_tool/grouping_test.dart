@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
@@ -243,6 +244,24 @@ void main() {
     expect(selection.selectedNodeIds, [group.id, outside.id]);
   });
 
+  test('grouping every member of the entered group replaces it', () {
+    final harness = SelectToolTestHarness();
+    final document = harness.context.document;
+    final outer = _groupAll(harness);
+    harness.context.selection.enterGroup(outer.id);
+    harness.context.selectAll();
+
+    groupSelectedNodes(harness.context);
+
+    final group = document.groups.single;
+    expect(document.groupById(outer.id), isNull);
+    expect(group.groupId, isNull);
+    expect(harness.context.selection.enteredGroupId, isNull);
+    expect(harness.context.selection.selectedNodeIds, [group.id]);
+    harness.context.undo();
+    expect(document.groups.map((group) => group.id), [outer.id]);
+  });
+
   test('hovering outlines the unit a click would select', () {
     final harness = SelectToolTestHarness();
     final tool = harness.context.tool.activeTool as SelectTool;
@@ -258,6 +277,11 @@ void main() {
     hover(const Offset(50, 50));
     expect(tool.hoveredId, group.id);
     hover(const Offset(150, 300));
+    expect(tool.hoveredId, isNull);
+
+    // Leaving the canvas clears the outline.
+    hover(const Offset(50, 50));
+    harness.context.tool.onPointerExit(harness.context);
     expect(tool.hoveredId, isNull);
   });
 }

@@ -19,11 +19,12 @@ Feature rectangle(Offset origin, [NodeId? groupId]) => Feature(
 
 void main() {
   test('duplicates each unit just above it, in its group, as one edit', () {
-    // parent { nested { first }, second }, other
+    // parent { nested { first, beside }, second }, other
     final document = Document();
     final parent = document.addGroup(Group());
     final nested = document.addGroup(Group(groupId: parent.id));
     final first = document.addNode(rectangle(const Offset(10, 20), nested.id));
+    final beside = document.addNode(rectangle(const Offset(60, 20), nested.id));
     final second = document.addNode(
       rectangle(const Offset(100, 200), parent.id),
     );
@@ -42,12 +43,20 @@ void main() {
     final secondCopy = document.nodeById(
       copies.firstWhere((id) => document.nodeById(id) != null),
     )!;
-    final firstCopy = document.nodesIn(nestedCopy.id).single as Feature;
+    final [firstCopy as Feature, besideCopy] = document.nodesIn(nestedCopy.id);
     expect(nestedCopy.groupId, parent.id);
     expect(secondCopy.groupId, parent.id);
     expect(firstCopy.origin, first.origin + const Offset(64, 64));
     expect(firstCopy.kind.toDataModel(), first.kind.toDataModel());
-    expect(document.nodes, [first, firstCopy, second, secondCopy, other]);
+    expect(document.nodes, [
+      first,
+      beside,
+      firstCopy,
+      besideCopy,
+      second,
+      secondCopy,
+      other,
+    ]);
     final after = document.toDataModel().toJson();
 
     context.undo();

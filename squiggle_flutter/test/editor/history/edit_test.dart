@@ -126,7 +126,9 @@ void main() {
       final edit = DocumentTransaction(document: document, label: 'Add group');
 
       final group = edit.addGroup(Group());
-      edit.add(_rectangle(2, Offset.zero)..groupId = group.id);
+      for (final id in [2, 3]) {
+        edit.add(_rectangle(id, Offset.zero)..groupId = group.id);
+      }
       final change = edit.commit()!;
       change.undo(document);
       expect(document.nodes, isEmpty);
@@ -134,7 +136,33 @@ void main() {
 
       change.redo(document);
       expect(document.groupById(group.id), isNotNull);
-      expect(document.nodes.single.groupId, group.id);
+      expect(document.nodes.map((node) => node.groupId), [group.id, group.id]);
+    });
+
+    test('committing dissolves a group left with one member, undoably', () {
+      final document = Document.fromFeatures([
+        _rectangle(1, Offset.zero),
+        _rectangle(2, Offset.zero),
+      ]);
+      final group = document.addGroup(Group());
+      final [kept, removed] = document.nodes;
+      for (final node in document.nodes) {
+        node.groupId = group.id;
+      }
+      final edit = DocumentTransaction(document: document, label: 'Delete');
+
+      edit.removeAll([removed.id]);
+      final change = edit.commit()!;
+      expect(document.groups, isEmpty);
+      expect(kept.groupId, isNull);
+
+      change.undo(document);
+      expect(document.groupById(group.id), isNotNull);
+      expect(document.nodes.map((node) => node.groupId), [group.id, group.id]);
+
+      change.redo(document);
+      expect(document.groups, isEmpty);
+      expect(kept.groupId, isNull);
     });
 
     test('closed edits reject further use', () {

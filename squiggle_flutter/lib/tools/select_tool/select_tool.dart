@@ -72,6 +72,9 @@ class SelectTool extends Tool {
   }
 
   @override
+  void onPointerExit(EditorContext context) => setHovered(context, null);
+
+  @override
   bool onPointerHover(
     EditorContext context,
     Offset worldPosition,

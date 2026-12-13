@@ -67,6 +67,27 @@ void main() {
     expect(doc.nodes, [d, a, b, c]);
   });
 
+  test('normalize dissolves groups left with one member', () {
+    final regrouped = <Object>[];
+    c.groupId = null;
+
+    doc.normalize(beforeRegroup: regrouped.add);
+
+    // inner's last member joins outer.
+    expect(doc.groupById(inner.id), isNull);
+    expect(b.groupId, outer.id);
+    expect(regrouped, [b]);
+
+    // Dissolving an empty group leaves outer with one member, so it follows.
+    doc
+      ..addGroup(Group(groupId: outer.id))
+      ..removeAll([a.id])
+      ..normalize(beforeRegroup: regrouped.add);
+    expect(doc.groups, isEmpty);
+    expect(b.groupId, isNull);
+    expect(regrouped, [b, b]);
+  });
+
   test('removeAll takes a group and everything inside it', () {
     doc.removeAll([outer.id]);
 
@@ -96,13 +117,9 @@ void main() {
       ),
     );
 
-    expect(loaded.nodes.first.groupId, isNull);
-    final cycle = [
-      loaded.groupById(NodeId.newId(2))!,
-      loaded.groupById(NodeId.newId(3))!,
-    ];
-    expect(cycle.where((group) => group.groupId == null), isNotEmpty);
-    expect(loaded.ancestorsOf(loaded.nodes.last.id).length, lessThan(3));
+    // Breaking the cycle leaves each group one member, so both dissolve.
+    expect(loaded.groups, isEmpty);
+    expect(loaded.nodes.map((node) => node.groupId), [null, null]);
   });
 
   test('version 2 nested groups load flat in world space', () {
