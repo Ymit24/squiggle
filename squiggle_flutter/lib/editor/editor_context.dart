@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:squiggle_flutter/editor/auto_layout_commands.dart';
 import 'package:squiggle_flutter/editor/brush_controller.dart';
 import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/history/history.dart';
@@ -32,7 +33,9 @@ class EditorContext extends ChangeNotifier {
     TextEditModel? textEdit,
   }) : _selection = selection ?? SelectionModel(),
        _tool = tool ?? ToolModel(),
-       _history = history ?? History(document: document),
+       _history =
+           history ??
+           History(document: document, reactions: const [applyStackLayouts]),
        _textEdit = textEdit ?? TextEditModel(),
        brushes = BrushController(document.session) {
     brushes.addListener(_onBrushChanged);

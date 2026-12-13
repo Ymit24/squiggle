@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/document.dart';
@@ -31,6 +33,9 @@ abstract interface class Transaction {
   /// Sets the paint order of every node.
   void reorder(Iterable<NodeId> ids);
 
+  /// Where [node] was when this edit began; null if this edit added it.
+  Offset? startOriginOf(Node node);
+
   /// Closes the edit and returns its change, or null when nothing changed.
   Commit? commit();
 
@@ -48,18 +53,30 @@ abstract interface class Commit {
   void redo(Document document);
 }
 
+/// Runs as an edit commits, after the document is normalized, and may make
+/// further changes through the transaction: for example, re-solving layouts.
+typedef CommitReaction = void Function(
+  Document document,
+  Transaction transaction,
+);
+
 typedef _NodeStates = Map<NodeId, data.Node?>;
 typedef _GroupStates = Map<NodeId, data.Group?>;
 
 final class DocumentTransaction implements Transaction {
-  DocumentTransaction({required this.document, required this.label})
-    : _groupsBefore = _groupStates(document),
-      _orderBefore = _order(document);
+  DocumentTransaction({
+    required this.document,
+    required this.label,
+    this.reactions = const [],
+  }) : _groupsBefore = _groupStates(document),
+       _orderBefore = _order(document);
 
   final Document document;
 
   @override
   final String label;
+
+  final List<CommitReaction> reactions;
 
   final _NodeStates _nodesBefore = {};
   final _GroupStates _groupsBefore;
@@ -115,9 +132,19 @@ final class DocumentTransaction implements Transaction {
   }
 
   @override
+  Offset? startOriginOf(Node node) {
+    if (!_nodesBefore.containsKey(node.id)) return node.origin;
+    final state = _nodesBefore[node.id];
+    return state == null ? null : Offset(state.originX, state.originY);
+  }
+
+  @override
   Commit? commit() {
     _ensureOpen();
     document.normalize();
+    for (final react in reactions) {
+      react(document, this);
+    }
 
     final nodes = _changes(_nodesBefore, (id) {
       return document.nodeById(id)?.toDataModel();

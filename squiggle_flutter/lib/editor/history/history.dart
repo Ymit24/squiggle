@@ -5,7 +5,11 @@ import 'package:squiggle_flutter/models/document.dart';
 export 'package:squiggle_flutter/editor/history/edit.dart';
 
 class History extends ChangeNotifier {
-  History({required this._document});
+  History({required this._document, this.reactions = const []});
+
+  /// Run as each edit commits; see [CommitReaction].
+  final List<CommitReaction> reactions;
+
   Transaction? _active;
   final Document _document;
 
@@ -23,7 +27,11 @@ class History extends ChangeNotifier {
       throw StateError('A transaction is already active');
     }
 
-    _active = DocumentTransaction(document: _document, label: label);
+    _active = DocumentTransaction(
+      document: _document,
+      label: label,
+      reactions: reactions,
+    );
   }
 
   void clear() {
