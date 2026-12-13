@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:squiggle_flutter/editor/auto_layout_commands.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
@@ -132,6 +133,17 @@ class ContextMenu extends StatelessWidget {
       onPressed: canUngroupSelectedNodes(editorContext)
           ? () {
               ungroupSelectedNodes(editorContext);
+              Navigator.of(context).pop();
+            }
+          : null,
+    ),
+    SquiggleMenuItem(
+      label: 'Add Auto Layout',
+      icon: LucideIcons.layoutList,
+      shortcut: '⇧A',
+      onPressed: canAddAutoLayout(editorContext)
+          ? () {
+              addAutoLayout(editorContext);
               Navigator.of(context).pop();
             }
           : null,

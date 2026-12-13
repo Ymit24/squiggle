@@ -79,7 +79,8 @@ class NodeFragment {
     Offset offset = Offset.zero,
   }) {
     final fresh = {
-      for (final group in groups) group.id: transaction.addGroup(Group()),
+      for (final group in groups)
+        group.id: transaction.addGroup(Group(layout: group.layout)),
     };
     final topLevel = <NodeId>[];
     NodeId? rehome(NodeId copyId, NodeId? groupId) {

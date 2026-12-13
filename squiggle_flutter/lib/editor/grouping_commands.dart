@@ -4,6 +4,7 @@ import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/models/stack_layout.dart';
 
 /// Whether the selection holds at least two units to group.
 bool canGroupSelectedNodes(EditorContext context) =>
@@ -15,16 +16,18 @@ List<Group> _selectedGroups(ResolvedSelection selection) =>
 bool canUngroupSelectedNodes(EditorContext context) =>
     _selectedGroups(ResolvedSelection.of(context)).isNotEmpty;
 
-/// Groups the selected units inside the innermost group holding them all.
-/// The new group sits where its top-most member was.
-void groupSelectedNodes(EditorContext context) {
+/// Groups the selected units inside the innermost group holding them all,
+/// optionally with an auto [layout]. The new group sits where its top-most
+/// member was.
+void groupSelectedNodes(EditorContext context, {StackLayout? layout}) {
   final units = ResolvedSelection.of(context).units;
   if (units.length < 2) return;
   final parent = context.document.commonGroupOf(units);
+  final label = layout == null ? 'Group Selected Nodes' : 'Add auto layout';
 
   late final Group group;
-  context.history.run('Group Selected Nodes', (transaction) {
-    group = transaction.addGroup(Group(groupId: parent));
+  context.history.run(label, (transaction) {
+    group = transaction.addGroup(Group(groupId: parent, layout: layout));
     for (final id in units) {
       setGroupOf(context.document, transaction, id, group.id);
     }

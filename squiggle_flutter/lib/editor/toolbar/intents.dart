@@ -73,6 +73,10 @@ class RedoDocumentIntent extends Intent {
   const RedoDocumentIntent();
 }
 
+class AddAutoLayoutIntent extends Intent {
+  const AddAutoLayoutIntent();
+}
+
 class DuplicateSelectedFeaturesIntent extends Intent {
   const DuplicateSelectedFeaturesIntent();
 }

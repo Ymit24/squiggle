@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:squiggle_flutter/editor/auto_layout_commands.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
 import 'package:squiggle_flutter/editor/toolbar/intents.dart';
@@ -67,6 +68,7 @@ final _toolShortcuts = <ShortcutActivator, Intent>{
   SingleActivator(LogicalKeyboardKey.backspace): DeleteSelectedFeaturesIntent(),
   SingleActivator(LogicalKeyboardKey.delete): DeleteSelectedFeaturesIntent(),
   SingleActivator(LogicalKeyboardKey.escape): ClearSelectionIntent(),
+  SingleActivator(LogicalKeyboardKey.keyA, shift: true): AddAutoLayoutIntent(),
   SingleActivator(LogicalKeyboardKey.keyA, meta: true): SelectAllIntent(),
   SingleActivator(LogicalKeyboardKey.keyA, control: true): SelectAllIntent(),
   SingleActivator(LogicalKeyboardKey.keyC, meta: true):
@@ -148,6 +150,12 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
                 if (!textEditOpen) {
                   context.read<EditorContext>().escapeSelection();
                 }
+                return null;
+              },
+            ),
+            AddAutoLayoutIntent: CallbackAction<AddAutoLayoutIntent>(
+              onInvoke: (_) {
+                if (!textEditOpen) addAutoLayout(context.read<EditorContext>());
                 return null;
               },
             ),
