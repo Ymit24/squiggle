@@ -264,7 +264,8 @@ final class FeatureKindText extends FeatureKind
   }
 
   void _refit(Feature? feature) {
-    if (feature != null) feature.setBounds(fittedBounds(feature));
+    if (feature == null) return;
+    feature.editFrame(() => feature.setBounds(fittedBounds(feature)));
   }
 
   LabelLayout _layoutIn(Rect bounds) => LabelLayout(

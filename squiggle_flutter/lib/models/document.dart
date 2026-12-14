@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 
 /// Editable document: a flat, paint-ordered list of world-space nodes plus
 /// the group records they belong to.
@@ -202,6 +203,9 @@ class Document {
 
   /// Bounds of node [id] or of everything in group [id].
   Rect boundsOf(NodeId id) => Node.boundsOf(nodesIn(id));
+
+  /// The frame selection chrome draws around node [id] or group [id].
+  RotatedRect frameOf(NodeId id) => Node.frameOf(nodesIn(id));
 
   /// The innermost group holding every one of [ids], if any.
   NodeId? commonGroupOf(Iterable<NodeId> ids) {

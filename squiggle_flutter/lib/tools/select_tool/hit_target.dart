@@ -22,6 +22,13 @@ class ResizeHandleTarget extends HitTarget {
   final ResizeHandle handle;
 }
 
+/// The handle that turns the selection [nodes].
+class RotationHandleTarget extends HitTarget {
+  RotationHandleTarget({required List<Node> nodes})
+    : nodes = List.unmodifiable(nodes);
+  final List<Node> nodes;
+}
+
 class PolylineHandleTarget extends HitTarget {
   PolylineHandleTarget({required this.handle});
   final PolylineHandle handle;

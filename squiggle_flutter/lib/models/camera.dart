@@ -91,6 +91,6 @@ class Camera {
       return [];
     }
     final visible = location & (viewportSize * zoom);
-    return document.nodes.where((node) => node.bounds().overlaps(visible));
+    return document.nodes.where((node) => node.worldBounds().overlaps(visible));
   }
 }
