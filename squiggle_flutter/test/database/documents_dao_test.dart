@@ -35,6 +35,26 @@ void main() {
     });
     tearDown(() => database.close());
 
+    test('loads a large document body', () async {
+      final info = await dao().create(name: 'Large');
+      final nodes = [
+        for (var i = 1; i <= 3000; i++)
+          data.Feature(
+            id: i,
+            originX: i * 100,
+            originY: 0,
+            width: 50,
+            height: 50,
+            content: {'type': 'rectangle'},
+          ),
+      ];
+      await dao().save(info.id, data.Document(name: 'Large', nodes: nodes));
+
+      final loaded = await dao().load(info.id);
+
+      expect(loaded!.nodes, hasLength(3000));
+    });
+
     test('creates an empty document that can be loaded', () async {
       final info = await dao().create(name: 'First');
 

@@ -1,5 +1,6 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/database/image_references.dart';
 import 'package:squiggle_flutter/database/tables/documents.dart';
@@ -16,6 +17,8 @@ part 'documents_dao.g.dart';
 class DocumentsDao extends DatabaseAccessor<AppDatabase>
     with _$DocumentsDaoMixin {
   DocumentsDao(super.attachedDatabase);
+
+  static const _isolateDecodeLength = 256 * 1024;
 
   /// Document metadata, most recently updated first. Never reads bodies.
   Future<List<DocumentInfo>> list() async {
@@ -59,7 +62,7 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
       return null;
     }
 
-    final stored = data.Document.decode(row.read(documentBodies.body)!);
+    final stored = await _decodeBody(row.read(documentBodies.body)!);
     return data.Document(
       name: row.read(documentMetadatas.name)!,
       nodes: stored.nodes,
@@ -120,4 +123,10 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
 
   DocumentInfo _toInfo(DocumentMetadata row) =>
       DocumentInfo(id: row.id, name: row.name, updatedAt: row.updatedAt);
+
+  /// Large bodies are decoded off the UI isolate so they don't drop frames.
+  Future<data.Document> _decodeBody(String body) async =>
+      body.length < _isolateDecodeLength
+      ? data.Document.decode(body)
+      : compute(data.Document.decode, body);
 }
