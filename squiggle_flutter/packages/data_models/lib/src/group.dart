@@ -1,47 +1,23 @@
-import 'package:collection/collection.dart';
+/// A group record. Groups share the node id space and own no geometry: their
+/// members point at them through `groupId` and keep world-space positions.
+final class Group {
+  const Group({required this.id, this.groupId});
 
-import 'package:data_models/src/node.dart';
+  factory Group.fromJson(Map<String, dynamic> json) =>
+      Group(id: json['id'] as int, groupId: json['groupId'] as int?);
 
-final class Group extends Node {
-  const Group({
-    required super.id,
-    required super.originX,
-    required super.originY,
-    required this.children,
-  });
+  final int id;
 
-  factory Group.fromJson(Map<String, dynamic> json) => Group(
-    id: json['id'] as int,
-    originX: (json['originX'] as num).toDouble(),
-    originY: (json['originY'] as num).toDouble(),
-    children: [
-      for (final child in json['children'] as List<dynamic>)
-        Node.fromJson(child as Map<String, dynamic>),
-    ],
-  );
-
-  final List<Node> children;
+  /// The enclosing group, if any.
+  final int? groupId;
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    originX,
-    originY,
-    const ListEquality<Node>().hash(children),
-  );
+  int get hashCode => Object.hash(id, groupId);
 
-  @override
-  Map<String, dynamic> toJson() => {
-    ...baseJson('group'),
-    'children': children.map((child) => child.toJson()).toList(),
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'groupId': ?groupId};
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Group &&
-          id == other.id &&
-          originX == other.originX &&
-          originY == other.originY &&
-          const ListEquality<Node>().equals(children, other.children);
+      other is Group && id == other.id && groupId == other.groupId;
 }

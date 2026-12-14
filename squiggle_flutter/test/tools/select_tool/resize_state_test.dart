@@ -68,7 +68,7 @@ void main() {
         current.pointerMove(up);
         current.pointerUp(up);
 
-        expect(feature.localBounds(), entry.value.$2, reason: '${entry.key}');
+        expect(feature.bounds(), entry.value.$2, reason: '${entry.key}');
         expect(feature.size.width, greaterThanOrEqualTo(0));
         expect(feature.size.height, greaterThanOrEqualTo(0));
       }
@@ -110,23 +110,29 @@ void main() {
         current.pointerMove(up, shift: true);
         current.pointerUp(up, shift: true);
 
-        expect(feature.localBounds(), expected, reason: '$handleType');
+        expect(feature.bounds(), expected, reason: '$handleType');
       }
     });
 
     test('crossing a corner keeps nested group geometry positive', () {
       final document = harness.context.document;
       document.removeAll(document.nodes.map((node) => node.id).toList());
-      final feature = Feature(
-        origin: Offset.zero,
-        size: const Size(100, 100),
-        kind: FeatureKindRectangle(),
-      );
-      final nested = Group(origin: Offset.zero, children: [feature]);
-      final outer = Group(origin: const Offset(100, 200), children: [nested]);
-      document.addNode(outer);
+      // outer { nested { two squares }, square }, all stacked in one place.
+      final outer = document.addGroup(Group());
+      final nested = document.addGroup(Group(groupId: outer.id));
+      final features = [
+        for (final groupId in [nested.id, nested.id, outer.id])
+          document.addNode(
+            Feature(
+              origin: const Offset(100, 200),
+              size: const Size(100, 100),
+              groupId: groupId,
+              kind: FeatureKindRectangle(),
+            ),
+          ),
+      ];
       harness.context.selection.selectNode(outer.id);
-      final handle = ResizeHandleUtil.getResizeHandles([outer], harness.camera)
+      final handle = ResizeHandleUtil.getResizeHandles(features, harness.camera)
           .firstWhere(
             (handle) => handle.handle == SelectionResizeHandle.bottomRight,
           );
@@ -138,25 +144,26 @@ void main() {
       harness.pointerUp(up);
 
       const expected = Rect.fromLTWH(50, 150, 50, 50);
-      // Every move restores the group from a snapshot, so its children are
-      // rebuilt; look them up again rather than holding the originals.
-      final resizedNested = document.requireNodeById(nested.id);
-      final resizedFeature = document.requireNodeById(feature.id) as Feature;
-      expect(outer.localBounds(), expected);
-      expect(resizedNested.globalBounds(), expected);
-      expect(resizedFeature.globalBounds(), expected);
-      expect(resizedFeature.size, const Size(50, 50));
+      expect(document.boundsOf(outer.id), expected);
+      expect(document.boundsOf(nested.id), expected);
+      for (final feature in features) {
+        expect(feature.bounds(), expected);
+        expect(feature.size, const Size(50, 50));
+      }
     });
 
     test('group drag scales children and restores them through undo/redo', () {
       final document = harness.context.document;
       final children = document.nodes.toList();
-      document.removeAll(children.map((node) => node.id));
-      final group = Group(origin: const Offset(100, 200), children: children);
-      document.addNode(group);
+      final group = document.addGroup(Group());
+      for (final child in children) {
+        child
+          ..groupId = group.id
+          ..origin += const Offset(100, 200);
+      }
       harness.context.selection.selectNode(group.id);
       final before = document.toDataModel().nodes;
-      final down = harness.cornerHitWorldPoint(group.localBounds());
+      final down = harness.cornerHitWorldPoint(document.boundsOf(group.id));
       final up = down + const Offset(300, 100);
 
       harness.pointerDown(down);
@@ -165,15 +172,12 @@ void main() {
       harness.pointerMove(up);
       harness.pointerUp(up);
 
-      expect(group.localBounds(), const Rect.fromLTWH(100, 200, 600, 200));
       expect(
-        group.children.first.globalBounds(),
-        const Rect.fromLTWH(100, 200, 200, 200),
+        document.boundsOf(group.id),
+        const Rect.fromLTWH(100, 200, 600, 200),
       );
-      expect(
-        group.children.last.globalBounds(),
-        const Rect.fromLTWH(500, 200, 200, 200),
-      );
+      expect(children.first.bounds(), const Rect.fromLTWH(100, 200, 200, 200));
+      expect(children.last.bounds(), const Rect.fromLTWH(500, 200, 200, 200));
       final after = document.toDataModel().nodes;
       harness.context.history.undo();
       expect(document.toDataModel().nodes, before);
@@ -189,7 +193,7 @@ void main() {
       for (final zoom in [1.0, 2.0]) {
         harness.camera.zoom = zoom;
         final screenBounds = harness.camera.worldToScreenBounds(
-          feature.localBounds(),
+          feature.bounds(),
         );
         final hitPoint = harness.camera.screenToWorld(
           Offset(screenBounds.right + 16, screenBounds.center.dy),
@@ -206,19 +210,19 @@ void main() {
     test('does not snap on first move when corner grab is off-center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
 
       harness.pointerDown(down);
       harness.pointerMove(down);
 
-      expect(feature.localBounds(), bounds);
+      expect(feature.bounds(), bounds);
     });
 
     test('resizes a single selection from the bottom-right corner', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -226,13 +230,13 @@ void main() {
       harness.pointerMove(const Offset(150, 150) + grabOffset);
       harness.pointerUp(const Offset(150, 150) + grabOffset);
 
-      expect(feature.localBounds(), const Rect.fromLTWH(0, 0, 150, 150));
+      expect(feature.bounds(), const Rect.fromLTWH(0, 0, 150, 150));
     });
 
     test('commits one undo entry for a resize drag', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -245,13 +249,13 @@ void main() {
 
       harness.pointerUp(const Offset(160, 160) + grabOffset);
       harness.context.history.undo();
-      expect(feature.localBounds(), bounds);
+      expect(feature.bounds(), bounds);
     });
 
     test('alt-resize from a corner is symmetric around the center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -259,14 +263,14 @@ void main() {
       harness.pointerMove(const Offset(150, 150) + grabOffset, alt: true);
       harness.pointerUp(const Offset(150, 150) + grabOffset, alt: true);
 
-      expect(feature.localBounds().center, bounds.center);
+      expect(feature.bounds().center, bounds.center);
       expect(feature.size, const Size(200, 200));
     });
 
     test('shift-resize from a corner locks the aspect ratio', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -281,7 +285,7 @@ void main() {
     test('alt-resize from an edge expands around the center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.top);
       final grabOffset = down - bounds.topLeft;
 
@@ -289,7 +293,7 @@ void main() {
       harness.pointerMove(const Offset(50, -50) + grabOffset, alt: true);
       harness.pointerUp(const Offset(50, -50) + grabOffset, alt: true);
 
-      expect(feature.localBounds().center, bounds.center);
+      expect(feature.bounds().center, bounds.center);
       expect(feature.size, const Size(100, 200));
     });
 
@@ -298,7 +302,7 @@ void main() {
       harness.context.selection.setSelection(
         features.map((feature) => feature.id).toList(),
       );
-      final union = Node.localBoundsOfNodes(features);
+      final union = Node.boundsOf(features);
       final down = harness.cornerHitWorldPoint(union);
       final grabOffset = down - union.bottomRight;
 
@@ -312,14 +316,11 @@ void main() {
 
       // Union grew from 300x100 to 450x200, so each node scales 1.5x wide
       // and 2x tall while keeping its place in the selection.
-      expect(features.first.localBounds(), const Rect.fromLTWH(0, 0, 150, 200));
-      expect(
-        features.last.localBounds(),
-        const Rect.fromLTWH(300, 0, 150, 200),
-      );
+      expect(features.first.bounds(), const Rect.fromLTWH(0, 0, 150, 200));
+      expect(features.last.bounds(), const Rect.fromLTWH(300, 0, 150, 200));
       expect(harness.context.document.nodes.length, 2);
       for (final feature in features) {
-        expect(feature.parent, harness.context.document);
+        expect(feature.groupId, isNull);
       }
     });
 
@@ -328,7 +329,7 @@ void main() {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
       final initialFontSize = (feature.kind as FeatureKindText).fontSize;
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
       final target =
@@ -349,7 +350,7 @@ void main() {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
       final initialFontSize = (feature.kind as FeatureKindText).fontSize;
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.right);
       final grabOffset = down - bounds.centerRight;
       final target = Offset(bounds.left + 150, bounds.center.dy);
@@ -368,11 +369,13 @@ void main() {
     test('resizing a group with text does not depend on the drag path', () {
       final document = harness.context.document;
       document.removeAll(document.nodes.map((node) => node.id).toList());
-      final text = newTextFeatureAt(const Offset(10, 10), 'Group me');
-      final group = Group(origin: const Offset(100, 100), children: [text]);
-      document.addNode(group);
+      final group = document.addGroup(Group());
+      final text = document.addNode(
+        newTextFeatureAt(const Offset(110, 110), 'Group me')
+          ..groupId = group.id,
+      );
       harness.context.selection.selectNode(group.id);
-      final start = group.localBounds();
+      final start = document.boundsOf(group.id);
       final down = harness.cornerHitWorldPoint(start);
       final end = down + const Offset(60, 30);
 
@@ -382,7 +385,7 @@ void main() {
       }
       harness.pointerMove(end);
       harness.pointerUp(end);
-      final direct = group.localBounds();
+      final direct = document.boundsOf(group.id);
       final fontAfterDetour =
           ((document.requireNodeById(text.id) as Feature).kind
                   as FeatureKindText)
@@ -393,7 +396,7 @@ void main() {
       harness.pointerMove(end);
       harness.pointerUp(end);
 
-      expect(group.localBounds(), direct);
+      expect(document.boundsOf(group.id), direct);
       expect(
         ((document.requireNodeById(text.id) as Feature).kind as FeatureKindText)
             .fontSize,

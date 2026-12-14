@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/node.dart';
@@ -54,7 +55,7 @@ class TranslateState extends SelectInteractionState {
       final state = DuplicateState(
         parent: parent,
         start: _start,
-        selectedNodes: selectedNodes,
+        units: ResolvedSelection.of(context).units,
         originsAtDragStart: _initialOrigins,
         selectionAlreadyMoved: true,
       );

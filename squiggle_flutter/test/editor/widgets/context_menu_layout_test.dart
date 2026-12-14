@@ -5,6 +5,7 @@ import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
+import 'package:squiggle_flutter/models/node_id.dart';
 
 import 'context_menu_grouping_test.dart' show openMenu, menuItem;
 
@@ -70,54 +71,72 @@ void main() {
     expect(find.byType(ContextMenu), findsNothing);
   });
 
-  testWidgets('layout controls are disabled across different parents', (
+  testWidgets('missing nodes do not count toward layout', (tester) async {
+    final context = layoutContext();
+    addTearDown(context.dispose);
+    context.selection.setSelection([
+      context.document.nodes.first.id,
+      NodeId.newId(999),
+    ]);
+    await openMenu(tester, context);
+    for (final label in ['Left', 'Horizontally']) {
+      expect(menuItem(tester, label).onPressed, isNull);
+    }
+  });
+
+  testWidgets('a group aligns as one box with nodes outside it', (
     tester,
   ) async {
     final context = layoutContext();
     addTearDown(context.dispose);
     final nodes = context.document.nodes.toList();
-    context.document.removeAll([nodes.first.id]);
-    context.document.addNode(
-      Group(origin: Offset.zero, children: [nodes.first]),
-    );
-    context.selection.setSelection(nodes.map((node) => node.id));
+    final group = context.document.addGroup(Group());
+    nodes[1].groupId = group.id;
+    nodes[2].groupId = group.id;
+    context.selection.setSelection([group.id, nodes[0].id]);
     await openMenu(tester, context);
-    for (final label in [
-      'Left',
-      'Center',
-      'Right',
-      'Top',
-      'Middle',
-      'Bottom',
-      'Horizontally',
-      'Vertically',
-    ]) {
-      expect(menuItem(tester, label).onPressed, isNull);
-    }
+    expect(menuItem(tester, 'Horizontally').onPressed, isNull);
+    await tester.tap(find.text('Right'));
+    await tester.pumpAndSettle();
+    // The group's right edge is already the union's; node 0 moves to it.
+    expect(nodes.map((node) => node.origin), [
+      const Offset(100, 0),
+      const Offset(30, 20),
+      const Offset(100, 100),
+    ]);
   });
 
-  testWidgets(
-    'Align Left on nested siblings closes menu and supports undo/redo',
-    (tester) async {
+  for (final (_, action, expected) in [
+    ('Align', 'Left', [Offset.zero, const Offset(0, 20), const Offset(0, 100)]),
+    (
+      'Distribute',
+      'Horizontally',
+      [Offset.zero, const Offset(50, 20), const Offset(100, 100)],
+    ),
+    (
+      'Distribute',
+      'Vertically',
+      [Offset.zero, const Offset(30, 50), const Offset(100, 100)],
+    ),
+  ]) {
+    testWidgets('$action on group members closes menu and supports undo/redo', (
+      tester,
+    ) async {
       final context = layoutContext();
       addTearDown(context.dispose);
       final nodes = context.document.nodes.toList();
-      context.document.removeAll(nodes.map((node) => node.id));
-      context.document.addNode(
-        Group(origin: const Offset(300, 400), children: nodes),
-      );
+      final group = context.document.addGroup(Group());
+      for (final node in nodes) {
+        node.groupId = group.id;
+      }
       context.selection.setSelection(nodes.reversed.map((node) => node.id));
       final selectedIds = context.selection.selectedNodeIds;
       final before = context.document.toDataModel().nodes;
       await openMenu(tester, context);
-      await tester.tap(find.text('Left'));
+      await tester.tap(find.text(action));
       await tester.pumpAndSettle();
       expect(find.byType(ContextMenu), findsNothing);
-      expect(nodes.map((node) => node.origin), [
-        Offset.zero,
-        const Offset(0, 20),
-        const Offset(0, 100),
-      ]);
+      expect(nodes.map((node) => node.origin), expected);
       expect(context.selection.selectedNodeIds, selectedIds);
       final after = context.document.toDataModel().nodes;
       context.undo();
@@ -125,6 +144,6 @@ void main() {
       expect(context.history.canUndo, isFalse);
       context.redo();
       expect(context.document.toDataModel().nodes, after);
-    },
-  );
+    });
+  }
 }

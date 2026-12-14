@@ -44,7 +44,9 @@ class ClickCanvasState extends SelectInteractionState {
     required bool isAltPressed,
   }) {
     if (!isShiftPressed) {
-      context.selection.setSelection([]);
+      context.selection
+        ..setSelection([])
+        ..enterGroup(null);
     }
     parent.transition(IdleInteractionState(parent: parent), context);
   }

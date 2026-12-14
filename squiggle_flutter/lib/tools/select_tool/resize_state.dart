@@ -20,16 +20,13 @@ class ResizeState extends SelectInteractionState {
     required Offset pointerDownWorld,
   }) : _resizeOffset =
            pointerDownWorld -
-           _referenceFor(
-             _handle.handle,
-             Node.localBoundsOfNodes(_handle.nodes),
-           );
+           _referenceFor(_handle.handle, Node.boundsOf(_handle.nodes));
 
   final ResizeHandle _handle;
   final Offset _resizeOffset;
-  late final Rect _initialBounds = Node.localBoundsOfNodes(_handle.nodes);
+  late final Rect _initialBounds = Node.boundsOf(_handle.nodes);
   late final List<Rect> _initialNodeBounds = [
-    for (final node in _handle.nodes) node.localBounds(),
+    for (final node in _handle.nodes) node.bounds(),
   ];
   late final ResizePolicy _policy = switch (_handle.nodes) {
     [final node] => ResizePolicy.of(node),

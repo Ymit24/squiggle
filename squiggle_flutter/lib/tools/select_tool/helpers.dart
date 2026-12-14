@@ -1,20 +1,26 @@
 import 'dart:ui';
 
+import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/hit_target.dart';
 import 'package:squiggle_flutter/tools/select_tool/polyline_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
-HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
-  final selectedNodes = [
-    for (final id in context.selection.selectedNodeIds)
-      context.document.requireNodeById(id),
-  ];
-  if (selectedNodes.length == 1) {
+/// What the pointer is over. With [deep] (Ctrl/Cmd held), nodes inside
+/// groups are targeted directly.
+HitTarget getTargetUnderCursor(
+  EditorContext context,
+  Offset worldPosition, {
+  bool deep = false,
+}) {
+  final selection = ResolvedSelection.of(context);
+  final selectedNodes = selection.nodes;
+  if (selection.singleNode case final node?) {
     final polyHandle = PolylineHandleUtil.hitTest(
-      selectedNodes.single,
+      node,
       worldPosition,
       context.camera,
     );
@@ -35,7 +41,8 @@ HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
 
   final nodeUnderCursor = context.document.nodeAtPoint(worldPosition);
   if (nodeUnderCursor != null) {
-    return NodeTarget(node: nodeUnderCursor);
+    final (:target, :scope) = clickTarget(context, nodeUnderCursor, deep: deep);
+    return NodeTarget(node: nodeUnderCursor, target: target, scope: scope);
   }
 
   return CanvasTarget();

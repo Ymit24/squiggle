@@ -9,6 +9,7 @@ import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/services/clipboard.dart';
+import 'package:squiggle_flutter/services/node_fragment.dart';
 
 import '../support/test_database.dart';
 
@@ -32,49 +33,45 @@ void main() {
     await targetDatabase.close();
   });
 
-  test('nested groups transfer a shared PNG once with fresh node IDs and the same hash id', () async {
+  test('groups transfer a shared PNG once and keep their structure', () async {
     final png = await _testPng();
     final imported = (await source.importPngBytes(png))!;
+    final outer = Group(id: NodeId.newId(10));
+    final nested = Group(id: NodeId.newId(11), groupId: outer.id);
     final image = Feature(
       id: NodeId.newId(12),
       origin: const Offset(5, 7),
       size: const Size(8, 6),
+      groupId: nested.id,
       kind: FeatureKindImage(imported.imageId, strokeWidth: 3),
     );
-    final nested = Group(
-      id: NodeId.newId(11),
-      origin: const Offset(20, 30),
-      children: [image],
-    );
-    final group = Group(
-      id: NodeId.newId(10),
-      origin: const Offset(100, 200),
-      children: [
-        nested,
+    final fragment = NodeFragment(
+      nodes: [
+        image,
         image.copyWith(id: NodeId.newId(13)),
+        image.copyWith(id: NodeId.newId(14))..groupId = outer.id,
       ],
+      groups: [outer, nested],
     );
-    final before = group.toDataModel().toJson();
-    final payload = await encodeNodesForClipboard([group], source);
+    final before = fragment.toJson();
+    final payload = await encodeNodesForClipboard(fragment, source);
     expect((jsonDecode(payload) as Map)['images'], hasLength(1));
     final decoded = (await decodeNodesFromClipboard(payload, target))!;
-    final decodedGroup = decoded.single as Group;
-    final decodedNested = decodedGroup.children.first as Group;
-    final firstImage = decodedNested.children.single as Feature;
-    final secondImage = decodedGroup.children.last as Feature;
-    final firstKind = firstImage.kind as FeatureKindImage;
-    final secondKind = secondImage.kind as FeatureKindImage;
+    final [first, _, second] = decoded.nodes.cast<Feature>();
+    final firstKind = first.kind as FeatureKindImage;
+    final secondKind = second.kind as FeatureKindImage;
 
-    expect([
-      decodedGroup.id,
-      decodedNested.id,
-      firstImage.id,
-      secondImage.id,
-    ], everyElement(noId));
-    expect(decodedGroup.origin, group.origin);
-    expect(decodedNested.origin, nested.origin);
-    expect(firstImage.origin, image.origin);
-    expect(firstImage.size, image.size);
+    expect(decoded.groups.map((group) => (group.id, group.groupId)), [
+      (outer.id, null),
+      (nested.id, outer.id),
+    ]);
+    expect(decoded.nodes.map((node) => node.groupId), [
+      nested.id,
+      nested.id,
+      outer.id,
+    ]);
+    expect(first.origin, image.origin);
+    expect(first.size, image.size);
     expect(firstKind.strokeWidth, 3);
     expect(firstKind.imageId, imported.imageId);
     expect(secondKind.imageId, firstKind.imageId);
@@ -83,7 +80,75 @@ void main() {
       await targetDatabase.select(targetDatabase.images).get(),
       hasLength(1),
     );
-    expect(group.toDataModel().toJson(), before);
+    expect(fragment.toJson(), before);
+  });
+
+  test('version 3 payloads with nested groups decode flat', () async {
+    final child = Feature(
+      id: NodeId.newId(2),
+      origin: const Offset(5, 7),
+      size: const Size(8, 6),
+      kind: FeatureKindRectangle(),
+    );
+    final payload = jsonEncode({
+      'nodes': [
+        {
+          'type': 'group',
+          'id': 1,
+          'originX': 100.0,
+          'originY': 200.0,
+          'children': [
+            child.toDataModel().toJson(),
+            child.copyWith(id: NodeId.newId(3)).toDataModel().toJson(),
+          ],
+        },
+      ],
+      'images': {},
+    });
+
+    final decoded = (await decodeNodesFromClipboard(
+      payload,
+      target,
+      nested: true,
+    ))!;
+
+    expect(decoded.groups.single.id, NodeId.newId(1));
+    for (final node in decoded.nodes) {
+      expect(node.origin, const Offset(105, 207));
+      expect(node.groupId, NodeId.newId(1));
+    }
+  });
+
+  test('payloads with damaged groups decode repaired', () async {
+    Map<String, dynamic> node(int id, int groupId) => {
+      ...Feature(
+        id: NodeId.newId(id),
+        origin: Offset.zero,
+        size: const Size(8, 6),
+        kind: FeatureKindRectangle(),
+      ).toDataModel().toJson(),
+      'groupId': groupId,
+    };
+    // Groups 1 and 2 contain each other, and node 5's group is missing.
+    final payload = jsonEncode({
+      'nodes': [node(3, 1), node(4, 1), node(5, 99)],
+      'groups': [
+        {'id': 1, 'groupId': 2},
+        {'id': 2, 'groupId': 1},
+      ],
+      'images': {},
+    });
+
+    final decoded = (await decodeNodesFromClipboard(payload, target))!;
+
+    expect(decoded.groups.map((group) => (group.id, group.groupId)), [
+      (NodeId.newId(1), null),
+    ]);
+    expect(decoded.nodes.map((node) => node.groupId), [
+      NodeId.newId(1),
+      NodeId.newId(1),
+      null,
+    ]);
   });
 
   test('text round-trips without image attachments', () async {
@@ -93,11 +158,14 @@ void main() {
       size: const Size(120, 80),
       kind: FeatureKindText('Hello\nworld'),
     );
-    final payload = await encodeNodesForClipboard([feature], source);
+    final payload = await encodeNodesForClipboard(
+      NodeFragment(nodes: [feature], groups: []),
+      source,
+    );
     final decoded = (await decodeNodesFromClipboard(payload, target))!;
     expect(
-      decoded.single.toDataModel().toJson(),
-      feature.copyWith(id: noId).toDataModel().toJson(),
+      decoded.nodes.single.toDataModel().toJson(),
+      feature.toDataModel().toJson(),
     );
     expect(await targetDatabase.select(targetDatabase.images).get(), isEmpty);
   });
@@ -134,7 +202,7 @@ void main() {
     }
     expect(await targetDatabase.select(targetDatabase.images).get(), isEmpty);
     await expectLater(
-      encodeNodesForClipboard([image], source),
+      encodeNodesForClipboard(NodeFragment(nodes: [image], groups: []), source),
       throwsStateError,
     );
   });

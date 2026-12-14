@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/brush_controller.dart';
+import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/history/history.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/editor/selection_model.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/editor/tool_model.dart';
@@ -87,8 +89,11 @@ class EditorContext extends ChangeNotifier {
     required ImageRepository imageRepository,
   }) {
     final node = document.nodeAtPoint(worldPosition);
-    if (node != null && !selection.isNodeSelected(node.id)) {
-      selection.setSelection([node.id]);
+    if (node != null && !ResolvedSelection.of(this).nodes.contains(node)) {
+      final (:target, :scope) = clickTarget(this, node);
+      selection
+        ..enterGroup(scope)
+        ..setSelection([target]);
     }
 
     showSquiggleContextMenu(
@@ -114,6 +119,52 @@ class EditorContext extends ChangeNotifier {
   /// Notifies observers that the camera or viewport changed.
   void notifyViewportChanged() => notifyListeners();
 
+  /// Notifies observers that tool overlays such as hover outlines changed.
+  void notifyOverlayChanged() => notifyListeners();
+
+  /// Selects everything in the entered group, or on the canvas.
+  void selectAll() => selection.setSelection(
+    document.membersOf(ResolvedSelection.of(this).enteredGroup?.id),
+  );
+
+  /// Steps out one level: selects the entered group and leaves it, or clears
+  /// the selection at the root.
+  void escapeSelection() {
+    final entered = ResolvedSelection.of(this).enteredGroup;
+    if (entered == null) {
+      selection.clearSelection();
+      return;
+    }
+    selection
+      ..enterGroup(entered.groupId)
+      ..setSelection([entered.id]);
+  }
+
+  /// Deletes the selected units as one undo entry.
+  void deleteSelection() {
+    final selected = selection.selectedNodeIds;
+    final units = ResolvedSelection.of(this).units;
+    // Clear first so listeners never see ids that are already gone.
+    selection.clearSelection();
+    try {
+      history.run('Delete Selected Nodes', (t) => t.removeAll(units));
+    } catch (_) {
+      selection.setSelection(selected);
+      rethrow;
+    } finally {
+      refreshSelection();
+    }
+  }
+
+  /// Forgets selected ids and the entered group once they leave the document.
+  void refreshSelection() {
+    selection.setSelection(selection.selectedNodeIds.where(document.contains));
+    final entered = selection.enteredGroupId;
+    if (entered != null && !document.contains(entered)) {
+      selection.enterGroup(null);
+    }
+  }
+
   void panByScreenDelta(Offset delta) {
     camera.panByScreenDelta(delta);
     notifyViewportChanged();
@@ -133,14 +184,14 @@ class EditorContext extends ChangeNotifier {
     cancelInteraction();
     if (!history.canUndo) return;
     history.undo();
-    _refreshSelectionAfterHistoryChange();
+    refreshSelection();
   }
 
   void redo() {
     cancelInteraction();
     if (!history.canRedo) return;
     history.redo();
-    _refreshSelectionAfterHistoryChange();
+    refreshSelection();
   }
 
   void setTool(Tool tool) => _tool.setTool(tool, this);
@@ -178,7 +229,9 @@ class EditorContext extends ChangeNotifier {
     document.replaceFrom(newDocument);
     history.clear();
 
-    selection.clearSelection();
+    selection
+      ..clearSelection()
+      ..enterGroup(null);
     endTextEdit();
     brushes.bindSession(document.session);
   }
@@ -201,11 +254,5 @@ class EditorContext extends ChangeNotifier {
       previewTool.refreshBrushPreview(this);
     }
     notifyListeners();
-  }
-
-  void _refreshSelectionAfterHistoryChange() {
-    selection.setSelection(
-      selection.selectedNodeIds.where((id) => document.nodeById(id) != null),
-    );
   }
 }

@@ -5,29 +5,33 @@ import 'dart:typed_data';
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
 import 'package:squiggle_flutter/models/text_feature_placement.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
+import 'package:squiggle_flutter/services/node_fragment.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
 const _clipboardFormatPrefix = 'squiggle-nodes:';
-const _clipboardPrefix = '${_clipboardFormatPrefix}3:';
+const _clipboardPrefix = '${_clipboardFormatPrefix}4:';
+
+/// Version 3 payloads nested group children in parent coordinates.
+const _nestedClipboardPrefix = '${_clipboardFormatPrefix}3:';
 
 Future<bool> copySelectedNodesToClipboard({
   required EditorContext context,
   required ImageRepository imageRepository,
 }) async {
-  final selectedIds = context.selection.selectedNodeIds.toSet();
-  final nodes = context.document.nodes
-      .where((node) => selectedIds.contains(node.id))
-      .toList();
-  if (nodes.isEmpty) return false;
+  final units = ResolvedSelection.of(context).units;
+  if (units.isEmpty) return false;
 
-  final payload = await encodeNodesForClipboard(nodes, imageRepository);
+  final payload = await encodeNodesForClipboard(
+    NodeFragment.copy(context.document, units),
+    imageRepository,
+  );
   return _writeClipboardPlainText('$_clipboardPrefix$payload');
 }
 
@@ -46,9 +50,7 @@ Future<void> cutSelectedNodesToClipboard({
   context.history.run('Cut', (transaction) {
     transaction.removeAll(selectedIds);
   });
-  context.selection.setSelection(
-    context.selection.selectedNodeIds.where((id) => !selectedIds.contains(id)),
-  );
+  context.refreshSelection();
 }
 
 Future<void> pasteFromClipboard({
@@ -58,29 +60,36 @@ Future<void> pasteFromClipboard({
   final center = context.worldCenterAtViewportCenter();
   if (center == null) return;
 
-  final nodes = await _readNodesForPaste(
+  final fragment = await _readFragmentForPaste(
     context: context,
     imageRepository: imageRepository,
   );
-  if (nodes.isEmpty) return;
+  if (fragment == null) return;
 
-  centerNodesAt(nodes, center);
+  centerNodesAt(fragment.nodes, center);
   context.cancelInteraction();
+  // Pasted nodes join the entered group, on top of its members.
+  final scope = ResolvedSelection.of(context).enteredGroup?.id;
+  late final List<NodeId> pasted;
   context.history.run('Paste', (transaction) {
-    for (final node in nodes) {
-      transaction.add(node);
-    }
+    pasted = fragment.insertInto(
+      transaction,
+      index: context.document.insertionIndexIn(scope),
+      parent: scope,
+    );
   });
-  context.selection.setSelection(nodes.map((node) => node.id));
+  context.selection.setSelection(pasted);
 }
 
 /// The payload includes each referenced PNG once, independent of local storage.
 Future<String> encodeNodesForClipboard(
-  List<Node> nodes,
+  NodeFragment fragment,
   ImageRepository imageRepository,
 ) async {
   final images = <String, String>{};
-  final imageIds = _imagesIn(nodes).map((image) => image.imageId).toSet();
+  final imageIds = _imagesIn(fragment.nodes)
+      .map((image) => image.imageId)
+      .toSet();
 
   for (final imageId in imageIds) {
     final bytes = await imageRepository.readPngBytes(imageId);
@@ -90,64 +99,68 @@ Future<String> encodeNodesForClipboard(
     images[imageId] = base64Encode(bytes);
   }
 
-  return jsonEncode({
-    'nodes': [for (final node in nodes) node.toDataModel().toJson()],
-    'images': images,
-  });
+  return jsonEncode({...fragment.detached().toJson(), 'images': images});
 }
 
-/// Returns detached nodes with fresh identities, or null for an invalid payload.
-Future<List<Node>?> decodeNodesFromClipboard(
+/// Returns the payload's nodes and groups, or null for an invalid payload.
+/// [nested] payloads use clipboard format 3, whose groups held their children.
+Future<NodeFragment?> decodeNodesFromClipboard(
   String payload,
-  ImageRepository imageRepository,
-) async {
+  ImageRepository imageRepository, {
+  bool nested = false,
+}) async {
   try {
     final json = jsonDecode(payload) as Map<String, dynamic>;
-    final nodes = [
-      for (final raw in json['nodes'] as List<dynamic>)
-        Node.fromDataModel(
-          data.Node.fromJson(Map<String, dynamic>.from(raw as Map)),
-        ),
-    ];
+    final fragment = NodeFragment.fromJson(
+      nested ? data.flattenNestedGroups(json['nodes'] as List<dynamic>) : json,
+    );
     final images = Map<String, dynamic>.from(json['images'] as Map);
-    await _importImageAttachments(nodes, images, imageRepository);
-
-    // Group.copyWith also resets the IDs of its descendants.
-    return [for (final node in nodes) node.copyWith(id: noId)];
+    await _importImageAttachments(fragment.nodes, images, imageRepository);
+    return fragment.nodes.isEmpty ? null : fragment;
   } on Object {
     return null;
   }
 }
 
-Future<List<Node>> _readNodesForPaste({
+Future<NodeFragment?> _readFragmentForPaste({
   required EditorContext context,
   required ImageRepository imageRepository,
 }) async {
-  final nodes = await _nodesFromClipboardText(
+  final fragment = await _fragmentFromClipboardText(
     await _readClipboardPlainText(),
     context: context,
     imageRepository: imageRepository,
   );
-  if (nodes != null && nodes.isNotEmpty) return nodes;
+  if (fragment != null) return fragment;
 
-  return _readImageForPaste(context: context, imageRepository: imageRepository);
+  final image = await _readImageForPaste(
+    context: context,
+    imageRepository: imageRepository,
+  );
+  return image == null ? null : NodeFragment(nodes: [image], groups: []);
 }
 
 /// Widest a pasted plain-text label gets before it wraps, in world units.
 const _maxPastedTextWidth = 600.0;
 
-Future<List<Node>?> _nodesFromClipboardText(
+Future<NodeFragment?> _fragmentFromClipboardText(
   String? text, {
   required EditorContext context,
   required ImageRepository imageRepository,
 }) async {
   if (text == null) return null;
 
-  if (text.startsWith(_clipboardPrefix)) {
-    return decodeNodesFromClipboard(
-      text.substring(_clipboardPrefix.length),
-      imageRepository,
-    );
+  for (final (prefix, nested) in [
+    (_clipboardPrefix, false),
+    (_nestedClipboardPrefix, true),
+  ]) {
+    if (text.startsWith(prefix)) {
+      return decodeNodesFromClipboard(
+        text.substring(prefix.length),
+        imageRepository,
+        nested: nested,
+      );
+    }
   }
 
   // Unsupported Squiggle payloads must not become canvas text.
@@ -161,27 +174,26 @@ Future<List<Node>?> _nodesFromClipboardText(
     configureKind: context.brushes.active.applyTo,
   );
   // A pasted paragraph wraps instead of becoming one enormous line.
-  return [
-    pasted.width <= _maxPastedTextWidth
-        ? pasted
-        : newTextFeatureAt(
-            Offset.zero,
-            text,
-            fixedWidth: _maxPastedTextWidth,
-            configureKind: context.brushes.active.applyTo,
-          ),
-  ];
+  final wrapped = pasted.width <= _maxPastedTextWidth
+      ? pasted
+      : newTextFeatureAt(
+          Offset.zero,
+          text,
+          fixedWidth: _maxPastedTextWidth,
+          configureKind: context.brushes.active.applyTo,
+        );
+  return NodeFragment(nodes: [wrapped], groups: []);
 }
 
-Future<List<Node>> _readImageForPaste({
+Future<Feature?> _readImageForPaste({
   required EditorContext context,
   required ImageRepository imageRepository,
 }) async {
   final bytes = await _readClipboardPngBytes();
-  if (bytes == null) return [];
+  if (bytes == null) return null;
 
   final imported = await imageRepository.importPngBytes(bytes);
-  if (imported == null) return [];
+  if (imported == null) return null;
 
   final feature = Feature(
     origin: Offset.zero,
@@ -189,7 +201,7 @@ Future<List<Node>> _readImageForPaste({
     kind: FeatureKindImage(imported.imageId),
   );
   context.brushes.active.applyTo(feature.kind);
-  return [feature];
+  return feature;
 }
 
 /// Only mutates image references on newly decoded nodes.
@@ -225,15 +237,10 @@ Future<void> _importImageAttachments(
   }
 }
 
-Iterable<FeatureKindImage> _imagesIn(Iterable<Node> nodes) sync* {
-  for (final node in nodes) {
-    if (node is Group) {
-      yield* _imagesIn(node.children);
-    } else if (node case Feature(kind: FeatureKindImage image)) {
-      yield image;
-    }
-  }
-}
+Iterable<FeatureKindImage> _imagesIn(Iterable<Node> nodes) => nodes
+    .whereType<Feature>()
+    .map((feature) => feature.kind)
+    .whereType<FeatureKindImage>();
 
 Future<bool> _writeClipboardPlainText(String text) async {
   final clipboard = SystemClipboard.instance;

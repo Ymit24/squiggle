@@ -41,14 +41,13 @@ Future<void> pressDuplicate(
 
 void expectDuplicationAndReplay(EditorContext context) {
   final nodes = context.document.nodes;
+  final copies = context.selection.selectedNodeIds;
   expect(nodes, hasLength(4));
-  expect(
-    context.selection.selectedNodeIds,
-    nodes.skip(2).map((node) => node.id),
-  );
-  for (var i = 0; i < 2; i++) {
-    expect(nodes[i + 2].id, isNot(nodes[i].id));
-    expect(nodes[i + 2].origin, nodes[i].origin + const Offset(64, 64));
+  expect(copies, hasLength(2));
+  // Each copy sits just above its original.
+  for (final id in copies) {
+    final index = nodes.indexWhere((node) => node.id == id);
+    expect(nodes[index].origin, nodes[index - 1].origin + const Offset(64, 64));
   }
   final after = context.document.toDataModel().toJson();
   context.undo();

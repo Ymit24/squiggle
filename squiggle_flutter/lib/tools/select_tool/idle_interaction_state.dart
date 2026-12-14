@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
@@ -35,6 +36,22 @@ class IdleInteractionState extends SelectInteractionState {
   }
 
   @override
+  void onPointerHover(
+    EditorContext context,
+    Offset worldPosition,
+    Camera camera, {
+    required bool isShiftPressed,
+    required bool isAltPressed,
+  }) {
+    final target = getTargetUnderCursor(
+      context,
+      worldPosition,
+      deep: isDeepSelectPressed,
+    );
+    parent.setHovered(context, target is NodeTarget ? target.target : null);
+  }
+
+  @override
   void onPointerDown(
     EditorContext context,
     Offset worldPosition,
@@ -42,7 +59,12 @@ class IdleInteractionState extends SelectInteractionState {
     required bool isShiftPressed,
     required bool isAltPressed,
   }) {
-    final target = getTargetUnderCursor(context, worldPosition);
+    parent.setHovered(context, null);
+    final target = getTargetUnderCursor(
+      context,
+      worldPosition,
+      deep: isDeepSelectPressed,
+    );
     switch (target) {
       case ResizeHandleTarget(handle: var handle):
         parent.transition(
@@ -53,37 +75,32 @@ class IdleInteractionState extends SelectInteractionState {
           ),
           context,
         );
-        break;
       case PolylineHandleTarget(handle: var handle):
         parent.transition(
           DragPolylineHandleState(parent: parent, handle: handle),
           context,
         );
-        break;
-      case NodeTarget(node: var chaseNode):
-        final selectedNodes = context.selection.selectedNodeIds.map(
-          context.document.requireNodeById,
-        );
+      case NodeTarget(:final target, :final scope):
         parent.transition(
           ClickNodeState(
             parent: parent,
             start: worldPosition,
-            chase: chaseNode,
-            selectedNodes: selectedNodes.toList(),
+            target: target,
+            scope: scope,
             isShiftPressed: isShiftPressed,
           ),
           context,
         );
-        break;
       case CanvasTarget():
         parent.transition(
           ClickCanvasState(parent: parent, start: worldPosition),
           context,
         );
-        break;
     }
   }
 
+  /// Double-clicking a group enters it and selects the member under the
+  /// pointer; double-clicking a label edits it.
   @override
   void onDoubleClick(
     EditorContext context,
@@ -91,13 +108,17 @@ class IdleInteractionState extends SelectInteractionState {
     Camera camera,
   ) {
     final target = getTargetUnderCursor(context, worldPosition);
-    if (target case NodeTarget(node: final Feature feature)
-        when feature.kind is LabelCapable) {
-      context.selection.setSelection([feature.id]);
-      context.startTextEdit(EditTextEditSession.forFeature(feature));
-      return;
-    } else if (target is CanvasTarget) {
-      context.startCreateText(worldPosition);
+    switch (target) {
+      case NodeTarget(:final node, :final target)
+          when context.document.groupById(target) != null:
+        context.selection.enterGroup(target);
+        context.selection.setSelection([clickTarget(context, node).target]);
+      case NodeTarget(node: final Feature feature, :final target)
+          when target == feature.id && feature.kind is LabelCapable:
+        context.selection.setSelection([feature.id]);
+        context.startTextEdit(EditTextEditSession.forFeature(feature));
+      case CanvasTarget():
+        context.startCreateText(worldPosition);
     }
   }
 
@@ -110,14 +131,11 @@ class IdleInteractionState extends SelectInteractionState {
     switch (event.logicalKey) {
       case LogicalKeyboardKey.delete:
       case LogicalKeyboardKey.backspace:
-        _onDeletePress(context);
+        context.deleteSelection();
         return true;
       case LogicalKeyboardKey.keyG:
-        final keyboard = HardwareKeyboard.instance;
-        if (!(keyboard.isControlPressed || keyboard.isMetaPressed)) {
-          return false;
-        }
-        if (keyboard.isShiftPressed) {
+        if (!isDeepSelectPressed) return false;
+        if (HardwareKeyboard.instance.isShiftPressed) {
           ungroupSelectedNodes(context);
         } else {
           groupSelectedNodes(context);
@@ -125,25 +143,6 @@ class IdleInteractionState extends SelectInteractionState {
         return true;
       default:
         return false;
-    }
-  }
-
-  void _onDeletePress(EditorContext context) {
-    final selectedIds = context.selection.selectedNodeIds.toList();
-    final container = context.document
-        .requireNodeById(selectedIds.first)
-        .parent;
-
-    context.selection.clearSelection();
-    try {
-      context.history.run('Delete Selected Nodes', (transaction) {
-        transaction.removeAll(selectedIds);
-      }, container: container);
-    } catch (_) {
-      context.selection.setSelection(
-        selectedIds.where((id) => context.document.nodeById(id) != null),
-      );
-      rethrow;
     }
   }
 }

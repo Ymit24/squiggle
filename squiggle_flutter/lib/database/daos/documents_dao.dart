@@ -63,6 +63,7 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
     return data.Document(
       name: row.read(documentMetadatas.name)!,
       nodes: stored.nodes,
+      groups: stored.groups,
       session: stored.session,
     );
   }

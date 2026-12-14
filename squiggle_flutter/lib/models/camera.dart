@@ -80,6 +80,7 @@ class Camera {
     if (viewportSize == Size.zero) {
       return [];
     }
-    return document.nodesInBounds(location & (viewportSize * zoom));
+    final visible = location & (viewportSize * zoom);
+    return document.nodes.where((node) => node.bounds().overlaps(visible));
   }
 }

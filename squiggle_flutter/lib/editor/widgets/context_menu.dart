@@ -4,8 +4,8 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
 import 'package:squiggle_flutter/editor/layout_commands.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/services/clipboard.dart';
@@ -83,12 +83,8 @@ class ContextMenu extends StatelessWidget {
 
   /// Kind-specific commands shared by the whole selection.
   List<Widget> _buildFeatureActionItems(BuildContext context) {
-    final selectedIds = editorContext.selection.selectedNodeIds;
-    final features = selectedIds
-        .map(editorContext.document.nodeById)
-        .whereType<Feature>()
-        .toList();
-    if (features.length != selectedIds.length) return const [];
+    final features = ResolvedSelection.of(editorContext).features;
+    if (features.isEmpty) return const [];
     final groups = FeatureAction.sharedBy(features);
     if (groups.isEmpty) return const [];
 
@@ -140,21 +136,24 @@ class ContextMenu extends StatelessWidget {
             }
           : null,
     ),
+    SquiggleMenuItem(
+      label: 'Select Parent Group',
+      icon: LucideIcons.squareDashed,
+      shortcut: 'Esc',
+      onPressed: ResolvedSelection.of(editorContext).enteredGroup != null
+          ? () {
+              editorContext.escapeSelection();
+              Navigator.of(context).pop();
+            }
+          : null,
+    ),
   ];
 
   List<Widget> _buildLayoutItems(BuildContext context) {
-    final nodes = editorContext.selection.selectedNodeIds
-        .map(editorContext.document.nodeById)
-        .whereType<Node>()
-        .toList();
-    final canAlign =
-        nodes.length >= 2 &&
-        nodes.length == editorContext.selection.selectedNodeIds.length &&
-        nodes.first.parent != null &&
-        nodes.every((node) => identical(node.parent, nodes.first.parent));
+    final canAlign = canAlignSelection(editorContext);
 
     void apply(VoidCallback layout) {
-      applyNodeLayout(editorContext, nodes, layout);
+      layout();
       Navigator.of(context).pop();
     }
 
@@ -176,7 +175,7 @@ class ContextMenu extends StatelessWidget {
           label: label,
           icon: icon,
           onPressed: canAlign
-              ? () => apply(() => alignNodes(nodes, alignment))
+              ? () => apply(() => alignSelection(editorContext, alignment))
               : null,
         ),
       const SquiggleMenuDivider(),
@@ -192,8 +191,10 @@ class ContextMenu extends StatelessWidget {
         SquiggleMenuItem(
           label: label,
           icon: icon,
-          onPressed: canAlign && nodes.length >= 3
-              ? () => apply(() => distributeNodes(nodes, distribution))
+          onPressed: canDistributeSelection(editorContext)
+              ? () => apply(
+                  () => distributeSelection(editorContext, distribution),
+                )
               : null,
         ),
     ];
@@ -210,9 +211,7 @@ class ContextMenu extends StatelessWidget {
           icon: LucideIcons.mousePointer,
           shortcut: '⌘A',
           onPressed: () {
-            editorContext.selection.setSelection(
-              editorContext.document.nodes.map((node) => node.id),
-            );
+            editorContext.selectAll();
             // dismiss the context menu
             Navigator.of(context).pop();
           },
@@ -316,10 +315,7 @@ class ContextMenu extends StatelessWidget {
         danger: true,
         shortcut: '⌫',
         onPressed: () {
-          editorContext.history.run("Delete", (transaction) {
-            transaction.removeAll(editorContext.selection.selectedNodeIds);
-          });
-          editorContext.selection.clearSelection();
+          editorContext.deleteSelection();
           Navigator.of(context).pop();
         },
       ),

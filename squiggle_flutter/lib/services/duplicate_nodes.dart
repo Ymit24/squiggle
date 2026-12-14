@@ -2,58 +2,52 @@ import 'dart:ui';
 
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/history/edit.dart';
-import 'package:squiggle_flutter/editor/selection_model.dart';
-import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
+import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/services/node_fragment.dart';
 
-/// Copies nodes into the supplied edit, applying [offset] in parent coordinates.
-List<Node> duplicateNodes({
-  required List<Node> nodes,
+/// Copies nodes and groups [ids] into the supplied edit, moved by [offset].
+/// Each copy joins its original's group, just above the original, and the
+/// copies become the selection. Returns the copies' ids.
+List<NodeId> duplicateUnits({
+  required Document document,
+  required List<NodeId> ids,
   required Transaction transaction,
-  required SelectionModel selection,
   Offset offset = Offset.zero,
 }) {
-  final clones = nodes
-      .map((node) => node.copyWith(id: noId, origin: node.origin + offset))
-      .toList();
-  for (final clone in clones) {
-    transaction.add(clone);
-  }
-  selection.setSelection(clones.map((node) => node.id));
-  return clones;
-}
-
-List<Node> _duplicableSelection(EditorContext context) {
-  final ids = context.selection.selectedNodeIds.toSet();
-  if (ids.isEmpty) return [];
-  final nodes = ids.map(context.document.nodeById).toList();
-  if (nodes.any((node) => node == null)) return [];
-  final parent = nodes.first!.parent;
-  if (parent == null || nodes.any((node) => !identical(node!.parent, parent))) {
-    return [];
-  }
-  // Use paint order rather than the order in which nodes were selected.
-  return parent.children.where((node) => ids.contains(node.id)).toList();
+  int topIndex(NodeId id) => document.nodes.indexOf(document.nodesIn(id).last);
+  // Insert from the top down so earlier insertions do not shift later ones.
+  final sources = ids.toList()
+    ..sort((a, b) => topIndex(b).compareTo(topIndex(a)));
+  return [
+    for (final id in sources)
+      ...NodeFragment.copy(document, [
+        id,
+      ]).insertInto(transaction, index: topIndex(id) + 1, offset: offset),
+  ];
 }
 
 bool canDuplicateSelectedNodes(EditorContext context) =>
-    _duplicableSelection(context).isNotEmpty;
+    !ResolvedSelection.of(context).isEmpty;
 
-/// Cancels the current interaction and duplicates sibling nodes in one edit.
+/// Cancels the current interaction and duplicates the selection in one edit.
 /// Copies are offset 64 canvas units right and down.
 bool duplicateSelectedNodes(EditorContext context) {
   if (!canDuplicateSelectedNodes(context)) return false;
   context.cancelInteraction();
-  // Cancellation can restore group children or remove transient drag copies.
-  final nodes = _duplicableSelection(context);
-  if (nodes.isEmpty) return false;
+  // Cancellation can remove transient drag copies from the selection.
+  final units = ResolvedSelection.of(context).units;
+  if (units.isEmpty) return false;
+  late final List<NodeId> copies;
   context.history.run('Duplicate selection', (transaction) {
-    duplicateNodes(
-      nodes: nodes,
+    copies = duplicateUnits(
+      document: context.document,
+      ids: units,
       transaction: transaction,
-      selection: context.selection,
       offset: const Offset(64, 64),
     );
-  }, container: nodes.first.parent);
+  });
+  context.selection.setSelection(copies);
   return true;
 }

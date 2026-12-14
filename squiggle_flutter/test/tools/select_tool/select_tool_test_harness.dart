@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -11,7 +12,10 @@ enum SelectionEdge { top, right, bottom, left }
 class SelectToolTestHarness {
   SelectToolTestHarness({EditorContext? context})
     : context = context ?? defaultContext(),
-      camera = Camera();
+      camera = Camera() {
+    // The select tool reads held modifier keys from the hardware keyboard.
+    TestWidgetsFlutterBinding.ensureInitialized();
+  }
 
   EditorContext context;
   final Camera camera;

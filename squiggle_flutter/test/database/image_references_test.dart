@@ -5,36 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/database/image_references.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
-data.Feature _feature(int id, Map<String, dynamic> content) => data.Feature(
-  id: id,
-  originX: 0,
-  originY: 0,
-  width: 10,
-  height: 10,
-  content: content,
-);
+data.Feature _feature(int id, Map<String, dynamic> content, {int? groupId}) =>
+    data.Feature(
+      id: id,
+      groupId: groupId,
+      originX: 0,
+      originY: 0,
+      width: 10,
+      height: 10,
+      content: content,
+    );
 
 void main() {
   group('imageHashesIn', () {
-    test('finds images at the root and inside nested groups', () {
+    test('finds each image once, including inside groups', () {
       final nodes = [
         _feature(1, {'type': 'image', 'imageId': 'a'}),
-        data.Group(
-          id: 2,
-          originX: 0,
-          originY: 0,
-          children: [
-            _feature(3, {'type': 'image', 'imageId': 'b'}),
-            data.Group(
-              id: 4,
-              originX: 0,
-              originY: 0,
-              children: [
-                _feature(5, {'type': 'image', 'imageId': 'a'}),
-              ],
-            ),
-          ],
-        ),
+        _feature(3, {'type': 'image', 'imageId': 'b'}, groupId: 2),
+        _feature(5, {'type': 'image', 'imageId': 'a'}, groupId: 2),
       ];
 
       expect(imageHashesIn(nodes), {'a', 'b'});

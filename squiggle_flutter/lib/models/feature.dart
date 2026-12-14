@@ -25,6 +25,7 @@ class Feature extends Node {
   Feature({
     super.id,
     required super.origin,
+    super.groupId,
     required this.size,
     required this.kind,
   });
@@ -43,6 +44,7 @@ class Feature extends Node {
     return Feature(
       id: NodeId.newId(raw.id),
       origin: Offset(raw.originX, raw.originY),
+      groupId: raw.groupId == null ? null : NodeId.newId(raw.groupId!),
       size: Size(raw.width, raw.height),
       kind: kind,
     );
@@ -65,6 +67,7 @@ class Feature extends Node {
       id: id.value,
       originX: origin.dx,
       originY: origin.dy,
+      groupId: groupId?.value,
       width: size.width,
       height: size.height,
       content: kind.toDataModel(),
@@ -78,12 +81,13 @@ class Feature extends Node {
     }
     final restored = Feature.fromDataModel(raw);
     origin = restored.origin;
+    groupId = restored.groupId;
     size = restored.size;
     kind = restored.kind;
   }
 
   @override
-  Rect localBounds() => kind.boundsFor(this);
+  Rect bounds() => kind.boundsFor(this);
 
   @override
   void resize(Rect bounds) => kind.applyBounds(this, bounds);
@@ -108,6 +112,7 @@ class Feature extends Node {
   }) => Feature(
     id: id ?? this.id,
     origin: origin ?? this.origin,
+    groupId: groupId,
     size: size ?? this.size,
     kind: (kind ?? this.kind).clone(),
   );
@@ -116,8 +121,6 @@ class Feature extends Node {
   void paint(
     Canvas canvas,
     ImageRepository imageRepository, {
-    Rect? visibleWorld,
     Brightness brightness = Brightness.dark,
-  }) =>
-      kind.paint(this, canvas, imageRepository, brightness: brightness);
+  }) => kind.paint(this, canvas, imageRepository, brightness: brightness);
 }

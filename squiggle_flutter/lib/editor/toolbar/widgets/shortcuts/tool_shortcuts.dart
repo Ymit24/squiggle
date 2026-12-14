@@ -113,6 +113,7 @@ class ToolShortcuts extends StatefulWidget {
 
 class _ToolShortcutsState extends State<ToolShortcuts> {
   final FocusNode _focusNode = FocusNode();
+  final _shortcuts = _CanvasShortcutManager();
 
   @override
   void didUpdateWidget(ToolShortcuts oldWidget) {
@@ -128,6 +129,7 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _shortcuts.dispose();
     super.dispose();
   }
 
@@ -136,14 +138,15 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
     final textEditOpen = widget.textEditOpen;
     return ShortcutsScope(
       focusNode: _focusNode,
-      child: Shortcuts(
-        shortcuts: textEditOpen ? const {} : _toolShortcuts,
+      child: Shortcuts.manager(
+        manager: _shortcuts
+          ..shortcuts = textEditOpen ? const {} : _toolShortcuts,
         child: Actions(
           actions: {
             ClearSelectionIntent: CallbackAction<ClearSelectionIntent>(
               onInvoke: (_) {
                 if (!textEditOpen) {
-                  context.read<EditorContext>().selection.clearSelection();
+                  context.read<EditorContext>().escapeSelection();
                 }
                 return null;
               },
@@ -151,10 +154,7 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
             SelectAllIntent: CallbackAction<SelectAllIntent>(
               onInvoke: (_) {
                 if (!textEditOpen) {
-                  final editor = context.read<EditorContext>();
-                  editor.selection.setSelection(
-                    editor.document.nodes.map((node) => node.id),
-                  );
+                  context.read<EditorContext>().selectAll();
                 }
                 return null;
               },
@@ -306,7 +306,9 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
             focusNode: _focusNode,
             autofocus: !textEditOpen,
             onKeyEvent: (node, event) {
-              if (widget.textEditOpen) return KeyEventResult.ignored;
+              if (widget.textEditOpen || _isTyping) {
+                return KeyEventResult.ignored;
+              }
               if (event is! KeyDownEvent) return KeyEventResult.ignored;
               final editor = context.read<EditorContext>();
               return editor.tool.onKeyEvent(editor, event)
@@ -323,4 +325,17 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
 
 class OpenPreferencesIntent extends Intent {
   const OpenPreferencesIntent();
+}
+
+/// Whether a text field has focus: its keys must never switch tools or edit
+/// the selection.
+bool get _isTyping =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<EditableText>() !=
+    null;
+
+class _CanvasShortcutManager extends ShortcutManager {
+  @override
+  KeyEventResult handleKeypress(BuildContext context, KeyEvent event) =>
+      _isTyping ? KeyEventResult.ignored : super.handleKeypress(context, event);
 }

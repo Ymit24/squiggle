@@ -127,9 +127,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     };
     final kind = feature.kind;
     if (kind is FeatureKindText) {
-      return kind
-          .labelLayoutFor(feature, _controller.text)
-          .shifted(feature.parent?.globalOrigin ?? Offset.zero);
+      return kind.labelLayoutFor(feature, _controller.text);
     }
     return kind is LabelCapable
         ? EditTextEditSession.forFeature(feature).layout

@@ -261,7 +261,7 @@ void main() {
           size: const Size(180, 120),
           kind: FeatureKindRectangle(),
         ),
-      ) as Feature;
+      );
       editor.selection.setSelection([feature.id]);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('brush-picker-trigger')), findsNothing);

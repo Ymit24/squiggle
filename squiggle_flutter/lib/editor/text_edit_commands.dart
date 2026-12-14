@@ -43,14 +43,14 @@ void _commitEdit(EditorContext context, Feature feature, String text) {
     );
     context.history.run('Delete empty text', (transaction) {
       transaction.removeAll([feature.id]);
-    }, container: feature.parent);
+    });
     return;
   }
   if (kind is! LabelCapable) return;
   context.history.run('Edit text', (transaction) {
     transaction.watch([feature]);
     (kind as LabelCapable).setLabel(feature, text);
-  }, container: feature.parent);
+  });
 }
 
 bool _isBlank(String text) => text.trim().isEmpty;

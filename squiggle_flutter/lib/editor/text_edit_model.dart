@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
@@ -10,7 +8,7 @@ sealed class TextEditSession {
 
   final String initialContents;
 
-  /// Where the edited text is typeset, in document (root) world coordinates.
+  /// Where the edited text is typeset, in world coordinates.
   final LabelLayout layout;
 }
 
@@ -26,9 +24,7 @@ final class EditTextEditSession extends TextEditSession {
     return EditTextEditSession(
       feature: feature,
       initialContents: kind.label,
-      layout: kind
-          .labelLayout(feature)
-          .shifted(feature.parent?.globalOrigin ?? Offset.zero),
+      layout: kind.labelLayout(feature),
     );
   }
 
