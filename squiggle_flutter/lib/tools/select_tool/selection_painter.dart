@@ -42,7 +42,15 @@ abstract final class SelectionPainter {
     if (hoveredId != null &&
         context.document.contains(hoveredId) &&
         !selection.units.contains(hoveredId)) {
-      paintUnitOutline(canvas, camera, context.document.boundsOf(hoveredId));
+      // Padded like the selection box: a node's bounds are its stroke-free
+      // envelope, so an unpadded outline lets the stroke escape.
+      paintUnitOutline(
+        canvas,
+        camera,
+        context.document
+            .boundsOf(hoveredId)
+            .inflate(camera.screenLengthToWorldLength(boxPadding)),
+      );
     }
     paintSelectedFeatureBoxes(canvas, camera, context, selection);
     paintSelectedPolylineHandles(canvas, camera, selection);

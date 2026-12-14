@@ -50,10 +50,6 @@ class ResolvedSelection {
 
   bool get isEmpty => units.isEmpty;
 
-  /// The selected group, when the selection is exactly one group.
-  Group? get singleGroup =>
-      units.length == 1 ? document.groupById(units.single) : null;
-
   /// The selected node, when the selection is exactly one node.
   Node? get singleNode =>
       units.length == 1 ? document.nodeById(units.single) : null;

@@ -59,7 +59,7 @@ Future<void> _pump(WidgetTester tester, EditorContext editor) async {
 void main() {
   setUpAll(() => Provider.debugCheckInvalidValueType = null);
 
-  testWidgets('a selected group shows ungroup, style and arrange sections', (
+  testWidgets('a selected group shows style and arrange sections only', (
     tester,
   ) async {
     final (editor, _) = _groupedEditor();
@@ -67,10 +67,6 @@ void main() {
 
     // Styling a group styles every feature inside it.
     expect(find.byType(InspectorFields), findsOneWidget);
-
-    await tester.tap(find.text('Ungroup'));
-    await tester.pumpAndSettle();
-    expect(editor.document.groups, isEmpty);
     expect(find.text('Ungroup'), findsNothing);
   });
 }

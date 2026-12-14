@@ -69,6 +69,9 @@ class BoxSelectionState extends SelectInteractionState {
     required bool isShiftPressed,
     required bool isAltPressed,
   }) {
+    // A marquee that caught nothing is a click-out: leave the entered group
+    // rather than stranding the user inside it with nothing selected.
+    if (context.selection.isEmpty) context.selection.enterGroup(null);
     parent.transition(IdleInteractionState(parent: parent), context);
   }
 
