@@ -32,7 +32,7 @@ void main() {
   testWidgets('greets an empty canvas', (tester) async {
     await _pump(tester, Document());
 
-    expect(find.text('Welcome to Squiggle'), findsOneWidget);
+    expect(find.text('pick a tool'), findsOneWidget);
     expect(_opacity(tester), 1);
   });
 
@@ -41,7 +41,7 @@ void main() {
   ) async {
     await _pump(tester, Document.fromFeatures([_rect()]));
 
-    expect(find.text('Welcome to Squiggle'), findsNothing);
+    expect(find.text('pick a tool'), findsNothing);
   });
 
   testWidgets('fades while a creation tool is active', (tester) async {
@@ -61,11 +61,11 @@ void main() {
     final node = editor.document.addNode(_rect());
     editor.notifyViewportChanged();
     await tester.pump();
-    expect(find.text('Welcome to Squiggle'), findsNothing);
+    expect(find.text('pick a tool'), findsNothing);
 
     editor.document.removeNode(node.id);
     editor.notifyViewportChanged();
     await tester.pump();
-    expect(find.text('Welcome to Squiggle'), findsNothing);
+    expect(find.text('pick a tool'), findsNothing);
   });
 }

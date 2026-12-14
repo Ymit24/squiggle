@@ -1,18 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
-const _shortcuts = [
-  ('R', 'Rectangle'),
-  ('C', 'Ellipse'),
-  ('L', 'Line'),
-  ('T', 'Text'),
-  ('H', 'Pan'),
-];
-
-/// Greets the user on a canvas that has never held content.
+/// Points a fresh, empty canvas at the toolbar with a first thing to try.
 ///
 /// Fades away while a creation tool is active and stays hidden once the
 /// document gains its first node, even if that content is later removed.
@@ -41,7 +34,7 @@ class _EmptyCanvasWelcomeState extends State<EmptyCanvasWelcome> {
           child: AnimatedOpacity(
             opacity: editor.tool.activeTool is SelectTool ? 1 : 0,
             duration: const Duration(milliseconds: 200),
-            child: Center(child: _content(context)),
+            child: _content(context),
           ),
         );
       },
@@ -50,56 +43,50 @@ class _EmptyCanvasWelcomeState extends State<EmptyCanvasWelcome> {
 
   Widget _content(BuildContext context) {
     final theme = context.squiggleTheme;
-    final colors = theme.colors;
+    final spacing = theme.spacing;
+    final toolbarBottom =
+        spacing.overlayTop +
+        spacing.toolbarButtonSize +
+        spacing.toolbarPadding * 2;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(LucideIcons.lineSquiggle, size: 56, color: colors.accent),
-        const SizedBox(height: 16),
-        Text(
-          'Welcome to Squiggle',
-          style: TextStyle(
-            color: colors.text,
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Your canvas is empty. Pick a tool from the toolbar to start drawing.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: colors.subtext0, fontSize: 14),
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: EdgeInsets.only(top: toolbarBottom + 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (key, label) in _shortcuts)
-              _shortcut(context, key, label),
+            CustomPaint(
+              size: const Size(56, 64),
+              painter: _ArrowPainter(theme.colors.accent),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'pick a tool',
+              style: TextStyle(color: theme.colors.accent, fontSize: 17),
+            ),
+            const SizedBox(height: 20),
+            _pressHint(context),
           ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _shortcut(BuildContext context, String key, String label) {
+  Widget _pressHint(BuildContext context) {
     final theme = context.squiggleTheme;
+    final style = TextStyle(color: theme.colors.subtext0, fontSize: 14);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 6,
       children: [
+        Text('or press', style: style),
         Container(
-          constraints: const BoxConstraints(minWidth: 22),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: theme.decorations.tooltip(),
           child: Text(
-            key,
-            textAlign: TextAlign.center,
+            'R',
             style: theme.typography.hotkey.copyWith(
               color: theme.colors.text,
               fontSize: 11,
@@ -107,14 +94,62 @@ class _EmptyCanvasWelcomeState extends State<EmptyCanvasWelcome> {
             ),
           ),
         ),
-        Text(
-          label,
-          style: theme.typography.menuItemLabel.copyWith(
-            color: theme.colors.subtext0,
-            fontSize: 13,
-          ),
-        ),
+        Text('and drag', style: style),
       ],
     );
   }
+}
+
+/// A loose curved arrow sweeping up and to the right.
+class _ArrowPainter extends CustomPainter {
+  _ArrowPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final tail = Offset(size.width * 0.3, size.height);
+    final control1 = Offset(0, size.height * 0.6);
+    final control2 = Offset(size.width * 0.1, size.height * 0.15);
+    final tip = Offset(size.width * 0.8, 2);
+    canvas.drawPath(
+      Path()
+        ..moveTo(tail.dx, tail.dy)
+        ..cubicTo(
+          control1.dx,
+          control1.dy,
+          control2.dx,
+          control2.dy,
+          tip.dx,
+          tip.dy,
+        ),
+      paint,
+    );
+
+    final angle = (tip - control2).direction;
+    const headLength = 10.0;
+    canvas.drawPath(
+      Path()
+        ..moveTo(
+          tip.dx - headLength * math.cos(angle - 0.5),
+          tip.dy - headLength * math.sin(angle - 0.5),
+        )
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(
+          tip.dx - headLength * math.cos(angle + 0.5),
+          tip.dy - headLength * math.sin(angle + 0.5),
+        ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter oldDelegate) => oldDelegate.color != color;
 }
