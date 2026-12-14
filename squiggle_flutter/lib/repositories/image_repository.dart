@@ -22,8 +22,11 @@ class ImportedImage {
 /// database ([ImagesDao]); without one the repository can still decode and
 /// cache, but cannot store or load images.
 class ImageRepository {
-  ImageRepository({ImagesDao? images})
+  ImageRepository({ImagesDao? images, this.maxDecodeDimension})
     : _images = images; // ignore: prefer_initializing_formals
+
+  /// Longest side images are decoded at, or null to keep their full size.
+  final int? maxDecodeDimension;
 
   final ImagesDao? _images;
   final Map<String, ui.Image> _cache = {};
@@ -31,7 +34,17 @@ class ImageRepository {
   final StreamController<void> _repaintController =
       StreamController<void>.broadcast();
 
+  final ValueNotifier<int> _decodedImages = ValueNotifier(0);
+
   Stream<void> get repaintStream => _repaintController.stream;
+
+  /// Notifies whenever a requested image becomes available.
+  Listenable get decodedImages => _decodedImages;
+
+  /// A separate cache of small copies of the same stored images, for
+  /// thumbnails. The caller disposes it.
+  ImageRepository thumbnails() =>
+      ImageRepository(images: _images, maxDecodeDimension: 256);
 
   ui.Image? getCached(String imageId) => _cache[imageId];
 
@@ -42,9 +55,14 @@ class ImageRepository {
 
     _loading[imageId] = _loadImage(imageId).then((image) {
       _loading.remove(imageId);
+      if (_repaintController.isClosed) {
+        image?.dispose();
+        return null;
+      }
       if (image != null) {
         _cache[imageId] = image;
         _repaintController.add(null);
+        _decodedImages.value++;
       }
       return image;
     });
@@ -88,6 +106,7 @@ class ImageRepository {
     }
     _cache.clear();
     _repaintController.close();
+    _decodedImages.dispose();
   }
 
   Future<ui.Image?> _loadImage(String imageId) async {
@@ -101,13 +120,26 @@ class ImageRepository {
   }
 
   Future<({ui.Image image, Size size})?> _decodeImage(Uint8List bytes) async {
-    final codec = await ui.instantiateImageCodec(bytes);
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: _decodeSize,
+    );
     final frame = await codec.getNextFrame();
     final image = frame.image;
     return (
       image: image,
       size: Size(image.width.toDouble(), image.height.toDouble()),
     );
+  }
+
+  ui.TargetImageSize _decodeSize(int width, int height) {
+    final limit = maxDecodeDimension;
+    if (limit == null || math.max(width, height) <= limit) {
+      return const ui.TargetImageSize();
+    }
+    return width >= height
+        ? ui.TargetImageSize(width: limit)
+        : ui.TargetImageSize(height: limit);
   }
 }
 

@@ -14,11 +14,21 @@ import 'package:squiggle_flutter/document_library/widgets/new_document_card.dart
 import 'package:squiggle_flutter/models/document_info.dart';
 import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
 import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
+import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 @RoutePage()
-class DocumentLibraryPage extends StatefulWidget {
+class DocumentLibraryPage extends StatefulWidget implements AutoRouteWrapper {
   const DocumentLibraryPage({super.key});
+
+  /// Previews get their own small-image cache, released with this page.
+  @override
+  Widget wrappedRoute(BuildContext context) =>
+      RepositoryProvider<ImageRepository>(
+        create: (context) => context.read<ImageRepository>().thumbnails(),
+        dispose: (repository) => repository.dispose(),
+        child: this,
+      );
 
   @override
   State<DocumentLibraryPage> createState() => _DocumentLibraryPageState();

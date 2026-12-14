@@ -75,7 +75,7 @@ Future<List<Node>> _loadPreviewNodes(
   String documentId,
 ) async {
   try {
-    final stored = await documents.load(documentId);
+    final stored = await documents.loadPreview(documentId);
     return stored == null ? const [] : Document.fromDataModel(stored).nodes;
   } on Object {
     return const [];

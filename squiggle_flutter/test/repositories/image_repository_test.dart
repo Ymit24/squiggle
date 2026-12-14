@@ -96,6 +96,24 @@ void main() {
       freshRepository.dispose();
     });
 
+    test('thumbnails() decodes stored images at a small size', () async {
+      final bytes = await _createTestPngBytes(width: 1200, height: 600);
+      final imported = await repository.importPngBytes(bytes);
+      final thumbnails = repository.thumbnails();
+      addTearDown(thumbnails.dispose);
+      var notifications = 0;
+      thumbnails.decodedImages.addListener(() => notifications++);
+
+      final decoded = thumbnails.repaintStream.first;
+      thumbnails.requestImage(imported!.imageId);
+      await decoded;
+
+      final image = thumbnails.getCached(imported.imageId)!;
+      expect((image.width, image.height), (256, 128));
+      expect(repository.getCached(imported.imageId)!.width, 1200);
+      expect(notifications, 1);
+    });
+
     test('an image that is not stored is never cached', () async {
       repository.requestImage('missing');
       await Future<void>.delayed(const Duration(milliseconds: 50));

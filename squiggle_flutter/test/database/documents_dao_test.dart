@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/database/daos/documents_dao.dart';
+import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/preview_snapshot.dart';
 
 data.Feature _image(int id, String hash) => data.Feature(
   id: id,
@@ -14,6 +16,20 @@ data.Feature _image(int id, String hash) => data.Feature(
   width: 10,
   height: 10,
   content: {'type': 'image', 'imageId': hash},
+);
+
+data.Document _grid(int count) => data.Document(
+  nodes: [
+    for (var i = 1; i <= count; i++)
+      data.Feature(
+        id: i,
+        originX: i * 100,
+        originY: 0,
+        width: 50,
+        height: 50,
+        content: FeatureKindRectangle().toDataModel(),
+      ),
+  ],
 );
 
 void main() {
@@ -34,6 +50,38 @@ void main() {
       database = AppDatabase(NativeDatabase.memory(), clock: () => now);
     });
     tearDown(() => database.close());
+
+    test('keeps a bounded preview of a large document', () async {
+      final info = await dao().create(name: 'Large');
+      await dao().save(info.id, _grid(10000));
+
+      final preview = await dao().loadPreview(info.id);
+
+      expect(preview!.nodes, hasLength(maxPreviewNodes));
+    });
+
+    test('builds a missing preview from the body, once', () async {
+      final info = await dao().create(name: 'Old');
+      await dao().save(info.id, _grid(3000));
+      await database.delete(database.documentPreviews).go();
+
+      final preview = await dao().loadPreview(info.id);
+
+      expect(preview!.nodes, hasLength(maxPreviewNodes));
+      expect(
+        await database.select(database.documentPreviews).get(),
+        hasLength(1),
+      );
+    });
+
+    test('has no preview for a removed document', () async {
+      final info = await dao().create(name: 'Gone');
+
+      await dao().remove(info.id);
+
+      expect(await dao().loadPreview(info.id), isNull);
+      expect(await database.select(database.documentPreviews).get(), isEmpty);
+    });
 
     test('creates an empty document that can be loaded', () async {
       final info = await dao().create(name: 'First');

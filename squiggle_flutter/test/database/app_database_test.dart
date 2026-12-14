@@ -33,6 +33,22 @@ void main() {
       expect(await second.appStateDao.activeDocumentId(), 'doc-1');
     });
 
+    test('upgrading from version 3 adds document previews', () async {
+      final directory = await Directory.systemTemp.createTemp('squiggle_db_');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/squiggle.sqlite');
+
+      final old = openAppDatabaseFile(file);
+      final info = await old.documentsDao.create(name: 'Old');
+      await old.customStatement('DROP TABLE document_previews');
+      await old.customStatement('PRAGMA user_version = 3');
+      await old.close();
+
+      final upgraded = openAppDatabaseFile(file);
+      addTearDown(upgraded.close);
+      expect(await upgraded.documentsDao.loadPreview(info.id), isNotNull);
+    });
+
     test('seeds grid-lines-visible preference to lines on create', () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);

@@ -1,10 +1,13 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/database/image_references.dart';
+import 'package:squiggle_flutter/database/tables/document_previews.dart';
 import 'package:squiggle_flutter/database/tables/documents.dart';
 import 'package:squiggle_flutter/database/tables/images.dart';
 import 'package:squiggle_flutter/models/document_info.dart';
+import 'package:squiggle_flutter/models/preview_snapshot.dart';
 import 'package:uuid/uuid.dart';
 
 part 'documents_dao.g.dart';
@@ -12,10 +15,15 @@ part 'documents_dao.g.dart';
 /// Documents are identified by [DocumentMetadatas.id]. The
 /// [DocumentMetadatas.name] column is the source of truth for a document's
 /// name; the name inside the stored body is ignored on load.
-@DriftAccessor(tables: [DocumentMetadatas, DocumentBodies, ImageRefs])
+@DriftAccessor(
+  tables: [DocumentMetadatas, DocumentBodies, DocumentPreviews, ImageRefs],
+)
 class DocumentsDao extends DatabaseAccessor<AppDatabase>
     with _$DocumentsDaoMixin {
   DocumentsDao(super.attachedDatabase);
+
+  // Bodies at least this long are reduced to a preview off the UI isolate.
+  static const _isolatePreviewLength = 256 * 1024;
 
   /// Document metadata, most recently updated first. Never reads bodies.
   Future<List<DocumentInfo>> list() async {
@@ -68,6 +76,36 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// A size-bounded stand-in for the document, for drawing its thumbnail, or
+  /// null if [id] does not exist.
+  ///
+  /// [save] keeps it current. A document last saved before previews existed
+  /// gets one here, the only time this reads the full body.
+  Future<data.Document?> loadPreview(String id) async {
+    final stored = await (select(
+      documentPreviews,
+    )..where((t) => t.documentId.equals(id))).getSingleOrNull();
+    if (stored != null) {
+      return data.Document.decode(stored.body);
+    }
+    final row = await (select(
+      documentBodies,
+    )..where((t) => t.documentId.equals(id))).getSingleOrNull();
+    if (row == null) {
+      return null;
+    }
+
+    final preview = row.body.length < _isolatePreviewLength
+        ? previewFromBody(row.body)
+        : await compute(previewFromBody, row.body);
+    // Ignored if a save wrote a newer preview in the meantime.
+    await into(documentPreviews).insert(
+      DocumentPreviewsCompanion.insert(documentId: id, body: preview),
+      mode: InsertMode.insertOrIgnore,
+    );
+    return data.Document.decode(preview);
+  }
+
   /// Replaces the body and image references of [id] and bumps `updatedAt`.
   ///
   /// The name inside [document] is ignored; use [rename]. Does nothing if
@@ -109,14 +147,21 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
   Future<void> remove(String id) =>
       (delete(documentMetadatas)..where((t) => t.id.equals(id))).go();
 
-  Future<void> _writeBody(String id, data.Document document) =>
-      into(documentBodies).insertOnConflictUpdate(
-        DocumentBodiesCompanion.insert(
-          documentId: id,
-          formatVersion: data.dataModelFormatVersion,
-          body: document.encode(),
-        ),
-      );
+  Future<void> _writeBody(String id, data.Document document) async {
+    await into(documentBodies).insertOnConflictUpdate(
+      DocumentBodiesCompanion.insert(
+        documentId: id,
+        formatVersion: data.dataModelFormatVersion,
+        body: document.encode(),
+      ),
+    );
+    await into(documentPreviews).insertOnConflictUpdate(
+      DocumentPreviewsCompanion.insert(
+        documentId: id,
+        body: previewOf(document).encode(),
+      ),
+    );
+  }
 
   DocumentInfo _toInfo(DocumentMetadata row) =>
       DocumentInfo(id: row.id, name: row.name, updatedAt: row.updatedAt);

@@ -21,7 +21,7 @@ class DocumentLibraryRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const DocumentLibraryPage();
+      return WrappedRoute(child: const DocumentLibraryPage());
     },
   );
 }
