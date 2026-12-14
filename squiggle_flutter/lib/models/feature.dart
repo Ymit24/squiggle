@@ -26,6 +26,7 @@ class Feature extends Node {
     super.id,
     required super.origin,
     super.groupId,
+    super.rotation,
     required this.size,
     required this.kind,
   });
@@ -45,6 +46,7 @@ class Feature extends Node {
       id: NodeId.newId(raw.id),
       origin: Offset(raw.originX, raw.originY),
       groupId: raw.groupId == null ? null : NodeId.newId(raw.groupId!),
+      rotation: raw.rotation,
       size: Size(raw.width, raw.height),
       kind: kind,
     );
@@ -68,6 +70,7 @@ class Feature extends Node {
       originX: origin.dx,
       originY: origin.dy,
       groupId: groupId?.value,
+      rotation: rotation,
       width: size.width,
       height: size.height,
       content: kind.toDataModel(),
@@ -82,6 +85,7 @@ class Feature extends Node {
     final restored = Feature.fromDataModel(raw);
     origin = restored.origin;
     groupId = restored.groupId;
+    rotation = restored.rotation;
     size = restored.size;
     kind = restored.kind;
   }
@@ -98,7 +102,8 @@ class Feature extends Node {
   }
 
   @override
-  bool hitTest(Offset worldPoint) => kind.hitTest(this, worldPoint);
+  bool hitTest(Offset worldPoint) =>
+      kind.hitTest(this, frame().toLocal(worldPoint));
 
   @override
   bool intersectsRect(Rect rect) => kind.intersectsRect(this, rect);
@@ -113,6 +118,7 @@ class Feature extends Node {
     id: id ?? this.id,
     origin: origin ?? this.origin,
     groupId: groupId,
+    rotation: rotation,
     size: size ?? this.size,
     kind: (kind ?? this.kind).clone(),
   );
@@ -122,5 +128,17 @@ class Feature extends Node {
     Canvas canvas,
     ImageRepository imageRepository, {
     Brightness brightness = Brightness.dark,
-  }) => kind.paint(this, canvas, imageRepository, brightness: brightness);
+  }) {
+    if (rotation == 0) {
+      return kind.paint(this, canvas, imageRepository, brightness: brightness);
+    }
+    final center = this.center();
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(rotation)
+      ..translate(-center.dx, -center.dy);
+    kind.paint(this, canvas, imageRepository, brightness: brightness);
+    canvas.restore();
+  }
 }

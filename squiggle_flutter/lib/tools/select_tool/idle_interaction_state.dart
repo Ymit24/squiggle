@@ -5,6 +5,7 @@ import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 
 import 'package:squiggle_flutter/tools/select_tool/click_canvas_state.dart';
@@ -14,6 +15,7 @@ import 'package:squiggle_flutter/tools/select_tool/helpers.dart';
 import 'package:squiggle_flutter/tools/select_tool/hit_target.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_state.dart';
+import 'package:squiggle_flutter/tools/select_tool/rotate_state.dart';
 
 class IdleInteractionState extends SelectInteractionState {
   IdleInteractionState({required super.parent});
@@ -27,7 +29,9 @@ class IdleInteractionState extends SelectInteractionState {
     return switch (getTargetUnderCursor(context, worldPosition)) {
       ResizeHandleTarget(handle: final handle) => cursorForResizeHandle(
         handle.handle,
+        rotation: Node.frameOf(handle.nodes).rotation,
       ),
+      RotationHandleTarget() => EditorCursor.grab,
       PolylineHandleTarget() => EditorCursor.grab,
       NodeTarget() => EditorCursor.grab,
       CanvasTarget() => EditorCursor.basic,
@@ -71,6 +75,15 @@ class IdleInteractionState extends SelectInteractionState {
           ResizeState(
             parent: parent,
             handle: handle,
+            pointerDownWorld: worldPosition,
+          ),
+          context,
+        );
+      case RotationHandleTarget(:final nodes):
+        parent.transition(
+          RotateState(
+            parent: parent,
+            nodes: nodes,
             pointerDownWorld: worldPosition,
           ),
           context,

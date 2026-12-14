@@ -150,15 +150,27 @@ final class FeatureKindPolyline extends FeatureKind
       ),
   ];
 
+  /// Where each point appears in the world, rotation included.
+  List<Offset> vertices(Feature feature) {
+    final frame = feature.frame();
+    return [
+      for (final point in worldPoints(feature.origin, localPoints))
+        frame.toWorld(point),
+    ];
+  }
+
+  /// Moves point [pointIndex] to [worldPosition] as drawn; the others stay put.
   void setPoint(Feature feature, int pointIndex, Offset worldPosition) {
     final points = worldPoints(feature.origin, localPoints);
     if (pointIndex < 0 || pointIndex >= points.length) return;
 
-    points[pointIndex] = worldPosition;
-    setGeometry(
-      feature,
-      origin: points.first,
-      localPoints: localPointsFromWorld(points, points.first),
+    points[pointIndex] = feature.frame().toLocal(worldPosition);
+    feature.editFrame(
+      () => setGeometry(
+        feature,
+        origin: points.first,
+        localPoints: localPointsFromWorld(points, points.first),
+      ),
     );
   }
 
@@ -175,7 +187,7 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   @override
-  bool hitTest(Feature feature, Offset worldPoint) {
+  bool hitTest(Feature feature, Offset localPoint) {
     if (localPoints.length < 2) {
       return false;
     }
@@ -183,14 +195,14 @@ final class FeatureKindPolyline extends FeatureKind
     final points = worldPoints(feature.origin, localPoints);
     final onStroke = _segments(points).any(
       (segment) =>
-          distanceToSegment(worldPoint, segment.$1, segment.$2) <=
+          distanceToSegment(localPoint, segment.$1, segment.$2) <=
           _selectionTolerance,
     );
     if (onStroke) return true;
     if (isClosed && hasVisibleFill) {
-      return _pathFor(feature).contains(worldPoint);
+      return _pathFor(feature).contains(localPoint);
     }
-    return _arrowPaths(points).any((path) => path.contains(worldPoint));
+    return _arrowPaths(points).any((path) => path.contains(localPoint));
   }
 
   @override
@@ -200,12 +212,13 @@ final class FeatureKindPolyline extends FeatureKind
     }
 
     final padded = rect.inflate(_selectionTolerance);
-    final points = worldPoints(feature.origin, localPoints);
     final crossesEdge = _segments(
-      points,
+      vertices(feature),
     ).any((segment) => segmentIntersectsRect(segment.$1, segment.$2, padded));
     // A rect drawn entirely inside a closed shape crosses no edge.
-    return crossesEdge || isClosed && _pathFor(feature).contains(rect.center);
+    return crossesEdge ||
+        isClosed &&
+            _pathFor(feature).contains(feature.frame().toLocal(rect.center));
   }
 
   @override
