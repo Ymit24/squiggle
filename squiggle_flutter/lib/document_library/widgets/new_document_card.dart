@@ -49,15 +49,6 @@ class _NewDocumentCardState extends State<NewDocumentCard> {
                     : colors.surface1,
                 width: 1,
               ),
-              boxShadow: _active
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ]
-                  : null,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -71,14 +62,6 @@ class _NewDocumentCardState extends State<NewDocumentCard> {
                         ? colors.text
                         : colors.surface0.withValues(alpha: 0.7),
                     shape: BoxShape.circle,
-                    boxShadow: _active
-                        ? [
-                            BoxShadow(
-                              color: colors.text.withValues(alpha: 0.18),
-                              blurRadius: 18,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Icon(
                     Icons.add_rounded,
