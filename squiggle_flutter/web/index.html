@@ -34,24 +34,14 @@
 
   <!--
     Splash shown while Flutter downloads and starts. Colours match the canvas
-    (squiggleCanvasColor / squiggleLightCanvasColor) so the first frame does
-    not flash. The app mirrors its themeMode preference into localStorage so
-    an explicit light or dark choice wins over the system setting.
+    (squiggleCanvasColor / squiggleLightCanvasColor) and follow the system
+    theme, so the first frame does not flash.
   -->
-  <script>
-    (function () {
-      var mode = localStorage.getItem('squiggle.themeMode');
-      if (mode === 'light' || mode === 'dark') {
-        document.documentElement.dataset.theme = mode;
-      }
-    })();
-  </script>
   <style>
     :root { --splash-bg: #171717; --splash-fg: #A0A0A0; color-scheme: dark; }
     @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) { --splash-bg: #F8F8F8; --splash-fg: #4A4A4A; color-scheme: light; }
+      :root { --splash-bg: #F8F8F8; --splash-fg: #4A4A4A; color-scheme: light; }
     }
-    :root[data-theme="light"] { --splash-bg: #F8F8F8; --splash-fg: #4A4A4A; color-scheme: light; }
     html, body { margin: 0; height: 100%; background: var(--splash-bg); }
     #splash {
       position: fixed; inset: 0; display: grid; place-items: center;
