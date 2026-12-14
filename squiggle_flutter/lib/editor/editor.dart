@@ -9,6 +9,7 @@ import 'package:squiggle_flutter/editor/inspector/inspector_panel.dart';
 import 'package:squiggle_flutter/editor/toolbar/toolbar.dart';
 import 'package:squiggle_flutter/editor/widgets/back_to_content.dart';
 import 'package:squiggle_flutter/editor/widgets/document_viewport.dart';
+import 'package:squiggle_flutter/editor/widgets/empty_canvas_welcome.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/squiggle_button.dart';
@@ -50,6 +51,7 @@ class Editor extends StatelessWidget {
                     editorContext: editorContext,
                     imageRepository: imageRepository,
                   ),
+                  EmptyCanvasWelcome(editorContext: editorContext),
                   Positioned(
                     top: context.squiggleTheme.spacing.overlayTop,
                     bottom: context.squiggleTheme.spacing.overlayTop,
