@@ -61,26 +61,13 @@ class _DocumentCardState extends State<DocumentCard> {
             color: colors.base,
             borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
             border: Border.all(color: _borderColor(colors), width: 1),
-            boxShadow: _elevated
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 28,
-                      offset: const Offset(0, 14),
-                    ),
-                    BoxShadow(
-                      color: colors.accent.withValues(alpha: 0.06),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,32 +84,7 @@ class _DocumentCardState extends State<DocumentCard> {
                         onDoubleTap: widget.onRename,
                         onSecondaryTapDown: (details) =>
                             _showContextMenu(context, details.globalPosition),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            DocumentPreviewLoader(document: widget.document),
-                            AnimatedOpacity(
-                              duration: const Duration(milliseconds: 150),
-                              opacity: _elevated ? 1 : 0,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(
-                                    theme.radii.button,
-                                  ),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.42),
-                                    ],
-                                    stops: const [0.45, 1.0],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: DocumentPreviewLoader(document: widget.document),
                       ),
                       Positioned(
                         top: 8,
