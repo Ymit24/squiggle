@@ -84,32 +84,7 @@ class _DocumentCardState extends State<DocumentCard> {
                         onDoubleTap: widget.onRename,
                         onSecondaryTapDown: (details) =>
                             _showContextMenu(context, details.globalPosition),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            DocumentPreviewLoader(document: widget.document),
-                            AnimatedOpacity(
-                              duration: const Duration(milliseconds: 150),
-                              opacity: _elevated ? 1 : 0,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(
-                                    theme.radii.button,
-                                  ),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.42),
-                                    ],
-                                    stops: const [0.45, 1.0],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: DocumentPreviewLoader(document: widget.document),
                       ),
                       Positioned(
                         top: 8,
