@@ -6,10 +6,11 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
+import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 import 'package:squiggle_flutter/utils/painting.dart';
 
 /// Paints the visual affordances used by selection tools.
@@ -31,12 +32,15 @@ abstract final class SelectionPainter {
   }) {
     final selection = ResolvedSelection.of(context);
     if (selection.enteredGroup case final group?) {
-      paintDashedRect(
+      final frame = context.document.frameOf(group.id);
+      _paintTurned(
         canvas,
-        context.document
-            .boundsOf(group.id)
-            .inflate(camera.screenLengthToWorldLength(boxPadding)),
-        camera,
+        frame,
+        () => paintDashedRect(
+          canvas,
+          frame.rect.inflate(camera.screenLengthToWorldLength(boxPadding)),
+          camera,
+        ),
       );
     }
     if (hoveredId != null &&
@@ -44,12 +48,12 @@ abstract final class SelectionPainter {
         !selection.units.contains(hoveredId)) {
       // Padded like the selection box: a node's bounds are its stroke-free
       // envelope, so an unpadded outline lets the stroke escape.
+      final frame = context.document.frameOf(hoveredId);
       paintUnitOutline(
         canvas,
         camera,
-        context.document
-            .boundsOf(hoveredId)
-            .inflate(camera.screenLengthToWorldLength(boxPadding)),
+        frame.rect.inflate(camera.screenLengthToWorldLength(boxPadding)),
+        rotation: frame.rotation,
       );
     }
     paintSelectedFeatureBoxes(canvas, camera, context, selection);
@@ -67,14 +71,16 @@ abstract final class SelectionPainter {
       // Each unit is outlined, and one box around the whole selection lets it
       // be resized as one without grouping it.
       for (final nodes in selection.nodesPerUnit) {
-        paintUnitOutline(canvas, camera, Node.boundsOf(nodes));
+        final frame = Node.frameOf(nodes);
+        paintUnitOutline(canvas, camera, frame.rect, rotation: frame.rotation);
       }
       paintSelectionBox(canvas, camera, selection.bounds);
       return;
     }
     // The inline text editor is the frame while a feature's text is edited.
     if (units.isEmpty || context.textEdit.isEditing(units.single)) return;
-    paintSelectionBox(canvas, camera, selection.bounds);
+    final frame = selection.frame;
+    paintSelectionBox(canvas, camera, frame.rect, rotation: frame.rotation);
   }
 
   static void paintSelectedPolylineHandles(
@@ -86,48 +92,79 @@ abstract final class SelectionPainter {
     if (node is! Feature || node.kind is! FeatureKindPolyline) return;
 
     final kind = node.kind as FeatureKindPolyline;
-    for (final point in worldPoints(node.origin, kind.localPoints)) {
+    for (final point in kind.vertices(node)) {
       paintVertexHandle(canvas, camera, point);
     }
   }
 
   /// A thin outline around a unit that is hovered or part of a selection.
-  static void paintUnitOutline(Canvas canvas, Camera camera, Rect worldBounds) {
-    canvas.drawRect(
-      worldBounds,
-      Paint()
-        ..color = SquiggleColors.accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = camera.screenLengthToWorldLength(1.5),
+  static void paintUnitOutline(
+    Canvas canvas,
+    Camera camera,
+    Rect worldBounds, {
+    double rotation = 0,
+  }) {
+    _paintTurned(
+      canvas,
+      RotatedRect(worldBounds, rotation),
+      () => canvas.drawRect(
+        worldBounds,
+        Paint()
+          ..color = SquiggleColors.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = camera.screenLengthToWorldLength(1.5),
+      ),
     );
   }
 
+  /// Boxes [worldBounds] turned by [rotation] about its center, with resize
+  /// handles on its corners and a rotation handle above its top edge.
   static void paintSelectionBox(
     Canvas canvas,
     Camera camera,
-    Rect worldBounds,
-  ) {
+    Rect worldBounds, {
+    double rotation = 0,
+  }) {
+    final frame = RotatedRect(worldBounds, rotation);
     final inflatedBounds = worldBounds.inflate(
       camera.screenLengthToWorldLength(boxPadding),
     );
     final worldHandleSize = camera.screenLengthToWorldLength(handleSize);
-
-    canvas.drawRect(
-      inflatedBounds,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = camera.screenLengthToWorldLength(2),
+    final rotationHandle = RotationHandleUtil.position(
+      RotatedRect(worldBounds, 0),
+      camera,
     );
 
-    for (final center in [
-      inflatedBounds.topLeft,
-      inflatedBounds.topRight,
-      inflatedBounds.bottomLeft,
-      inflatedBounds.bottomRight,
-    ]) {
-      _paintSquareHandleAtWorldCenter(canvas, camera, center, worldHandleSize);
-    }
+    _paintTurned(canvas, frame, () {
+      canvas.drawRect(
+        inflatedBounds,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = camera.screenLengthToWorldLength(2),
+      );
+      canvas.drawLine(
+        inflatedBounds.topCenter,
+        rotationHandle,
+        Paint()
+          ..color = Colors.white
+          ..strokeWidth = camera.screenLengthToWorldLength(2),
+      );
+      for (final center in [
+        inflatedBounds.topLeft,
+        inflatedBounds.topRight,
+        inflatedBounds.bottomLeft,
+        inflatedBounds.bottomRight,
+      ]) {
+        _paintSquareHandleAtWorldCenter(
+          canvas,
+          camera,
+          center,
+          worldHandleSize,
+        );
+      }
+      _paintCircleHandleAtWorldCenter(canvas, camera, rotationHandle);
+    });
   }
 
   static void paintVertexHandle(
@@ -146,6 +183,24 @@ abstract final class SelectionPainter {
         ..style = PaintingStyle.fill,
     );
     paintDashedRect(canvas, worldBounds, camera);
+  }
+
+  /// Runs [paint] with the canvas turned to [frame], so geometry given in the
+  /// unrotated frame lands where the frame is drawn.
+  static void _paintTurned(
+    Canvas canvas,
+    RotatedRect frame,
+    VoidCallback paint,
+  ) {
+    if (frame.rotation == 0) return paint();
+    final center = frame.center;
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(frame.rotation)
+      ..translate(-center.dx, -center.dy);
+    paint();
+    canvas.restore();
   }
 
   static void _paintSquareHandleAtWorldCenter(
