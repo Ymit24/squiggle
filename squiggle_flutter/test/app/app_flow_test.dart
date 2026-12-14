@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/app/app_router.dart';
 import 'package:squiggle_flutter/app/squiggle_app.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
+import 'package:squiggle_flutter/document_library/widgets/document_preview_loader.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/editor_page.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -153,6 +155,9 @@ void main() {
       expect(find.text("Couldn't save this canvas"), findsNothing);
       expect(find.text('Sketch'), findsOneWidget);
       expect(active.activeId, isNull);
+      // Thumbnails decode into the library's own small-image cache.
+      final previews = tester.element(find.byType(DocumentPreviewLoader));
+      expect(previews.read<ImageRepository>().maxDecodeDimension, isNotNull);
     } finally {
       FlutterError.onError = originalOnError;
     }

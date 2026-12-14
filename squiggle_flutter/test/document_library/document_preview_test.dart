@@ -43,27 +43,14 @@ void main() {
       expect(content.center.dy, closeTo(_thumbnail.height / 2, 0.01));
     });
 
-    test('bounds the work and keeps tiny nodes visible as markers', () {
+    test('keeps tiny nodes visible as markers', () {
       final frame = DocumentPreviewFrame.fit(_largeDocument(), _thumbnail);
 
       expect(frame.nodes, isEmpty);
-      expect(frame.markers, hasLength(DocumentPreviewFrame.maxMarkers));
       expect(
         _onThumbnail(frame, frame.markers.first).shortestSide,
         greaterThanOrEqualTo(1.99),
       );
-    });
-
-    test('caps fully painted nodes, keeping paint order', () {
-      final nodes = <Node>[
-        for (var i = 0; i < 4000; i++) _rectangle(i % 10 * 50.0, 0, 40),
-      ];
-
-      final frame = DocumentPreviewFrame.fit(nodes, _thumbnail);
-      final indexes = frame.nodes.map(nodes.indexOf).toList();
-
-      expect(frame.nodes, hasLength(DocumentPreviewFrame.maxPaintedNodes));
-      expect(indexes, [...indexes]..sort());
     });
 
     test('paints every node of a small document in full', () {

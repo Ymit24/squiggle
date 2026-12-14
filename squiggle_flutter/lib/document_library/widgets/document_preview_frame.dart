@@ -5,8 +5,8 @@ import 'package:squiggle_flutter/models/node.dart';
 
 /// How a document's nodes are fitted into, and drawn within, a thumbnail.
 ///
-/// Framing uses every node's bounds (cheap), while the amount drawn is bounded
-/// so huge documents cannot make a thumbnail expensive to rasterize.
+/// Cost grows with the number of nodes given, so pass a preview snapshot (see
+/// `previewOf`) rather than a whole document.
 class DocumentPreviewFrame {
   DocumentPreviewFrame._({
     required this.scale,
@@ -33,13 +33,10 @@ class DocumentPreviewFrame {
     return DocumentPreviewFrame._(
       scale: scale,
       offset: size.center(Offset.zero) - content.center * scale,
-      nodes: _sample(detailed, maxPaintedNodes),
-      markers: _sample(markers, maxMarkers),
+      nodes: detailed,
+      markers: markers,
     );
   }
-
-  static const maxPaintedNodes = 1500;
-  static const maxMarkers = 5000;
 
   static const _minViewport = Size(560, 420);
   static const _maxScale = 1.25;
@@ -86,12 +83,5 @@ class DocumentPreviewFrame {
       width: math.max(bounds.width, minExtent),
       height: math.max(bounds.height, minExtent),
     );
-  }
-
-  /// At most [limit] of [items], spread evenly and keeping their order.
-  static List<T> _sample<T>(List<T> items, int limit) {
-    if (items.length <= limit) return items;
-    final stride = items.length / limit;
-    return [for (var i = 0; i < limit; i++) items[(i * stride).floor()]];
   }
 }

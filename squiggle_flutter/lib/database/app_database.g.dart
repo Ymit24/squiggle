@@ -656,6 +656,230 @@ class DocumentBodiesCompanion extends UpdateCompanion<DocumentBody> {
   }
 }
 
+class $DocumentPreviewsTable extends DocumentPreviews
+    with TableInfo<$DocumentPreviewsTable, DocumentPreviewRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentPreviewsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _documentIdMeta = const VerificationMeta(
+    'documentId',
+  );
+  @override
+  late final GeneratedColumn<String> documentId = GeneratedColumn<String>(
+    'document_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES document_metadata (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [documentId, body];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_previews';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentPreviewRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('document_id')) {
+      context.handle(
+        _documentIdMeta,
+        documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {documentId};
+  @override
+  DocumentPreviewRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentPreviewRow(
+      documentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_id'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+    );
+  }
+
+  @override
+  $DocumentPreviewsTable createAlias(String alias) {
+    return $DocumentPreviewsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentPreviewRow extends DataClass
+    implements Insertable<DocumentPreviewRow> {
+  final String documentId;
+
+  /// `previewOf` the document, as `data.Document.encode()`.
+  final String body;
+  const DocumentPreviewRow({required this.documentId, required this.body});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['document_id'] = Variable<String>(documentId);
+    map['body'] = Variable<String>(body);
+    return map;
+  }
+
+  DocumentPreviewsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentPreviewsCompanion(
+      documentId: Value(documentId),
+      body: Value(body),
+    );
+  }
+
+  factory DocumentPreviewRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentPreviewRow(
+      documentId: serializer.fromJson<String>(json['documentId']),
+      body: serializer.fromJson<String>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'documentId': serializer.toJson<String>(documentId),
+      'body': serializer.toJson<String>(body),
+    };
+  }
+
+  DocumentPreviewRow copyWith({String? documentId, String? body}) =>
+      DocumentPreviewRow(
+        documentId: documentId ?? this.documentId,
+        body: body ?? this.body,
+      );
+  DocumentPreviewRow copyWithCompanion(DocumentPreviewsCompanion data) {
+    return DocumentPreviewRow(
+      documentId: data.documentId.present
+          ? data.documentId.value
+          : this.documentId,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentPreviewRow(')
+          ..write('documentId: $documentId, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(documentId, body);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentPreviewRow &&
+          other.documentId == this.documentId &&
+          other.body == this.body);
+}
+
+class DocumentPreviewsCompanion extends UpdateCompanion<DocumentPreviewRow> {
+  final Value<String> documentId;
+  final Value<String> body;
+  final Value<int> rowid;
+  const DocumentPreviewsCompanion({
+    this.documentId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentPreviewsCompanion.insert({
+    required String documentId,
+    required String body,
+    this.rowid = const Value.absent(),
+  }) : documentId = Value(documentId),
+       body = Value(body);
+  static Insertable<DocumentPreviewRow> custom({
+    Expression<String>? documentId,
+    Expression<String>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (documentId != null) 'document_id': documentId,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentPreviewsCompanion copyWith({
+    Value<String>? documentId,
+    Value<String>? body,
+    Value<int>? rowid,
+  }) {
+    return DocumentPreviewsCompanion(
+      documentId: documentId ?? this.documentId,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (documentId.present) {
+      map['document_id'] = Variable<String>(documentId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentPreviewsCompanion(')
+          ..write('documentId: $documentId, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ImagesTable extends Images with TableInfo<$ImagesTable, ImageRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1565,6 +1789,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DocumentMetadatasTable documentMetadatas =
       $DocumentMetadatasTable(this);
   late final $DocumentBodiesTable documentBodies = $DocumentBodiesTable(this);
+  late final $DocumentPreviewsTable documentPreviews = $DocumentPreviewsTable(
+    this,
+  );
   late final $ImagesTable images = $ImagesTable(this);
   late final $ImageRefsTable imageRefs = $ImageRefsTable(this);
   late final $AppStateTable appState = $AppStateTable(this);
@@ -1582,6 +1809,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     documentMetadatas,
     documentBodies,
+    documentPreviews,
     images,
     imageRefs,
     appState,
@@ -1595,6 +1823,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('document_bodies', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_metadata',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('document_previews', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -1651,6 +1886,26 @@ final class $$DocumentMetadatasTableReferences
     ).filter((f) => f.documentId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_documentBodiesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DocumentPreviewsTable, List<DocumentPreviewRow>>
+  _documentPreviewsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.documentPreviews,
+    aliasName: 'document_metadata__id__document_previews__document_id',
+  );
+
+  $$DocumentPreviewsTableProcessedTableManager get documentPreviewsRefs {
+    final manager = $$DocumentPreviewsTableTableManager(
+      $_db,
+      $_db.documentPreviews,
+    ).filter((f) => f.documentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _documentPreviewsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1725,6 +1980,31 @@ class $$DocumentMetadatasTableFilterComposer
           }) => $$DocumentBodiesTableFilterComposer(
             $db: $db,
             $table: $db.documentBodies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> documentPreviewsRefs(
+    Expression<bool> Function($$DocumentPreviewsTableFilterComposer f) f,
+  ) {
+    final $$DocumentPreviewsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentPreviews,
+      getReferencedColumn: (t) => t.documentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentPreviewsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentPreviews,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1846,6 +2126,31 @@ class $$DocumentMetadatasTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> documentPreviewsRefs<T extends Object>(
+    Expression<T> Function($$DocumentPreviewsTableAnnotationComposer a) f,
+  ) {
+    final $$DocumentPreviewsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentPreviews,
+      getReferencedColumn: (t) => t.documentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentPreviewsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentPreviews,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> imageRefsRefs<T extends Object>(
     Expression<T> Function($$ImageRefsTableAnnotationComposer a) f,
   ) {
@@ -1885,7 +2190,11 @@ class $$DocumentMetadatasTableTableManager
           $$DocumentMetadatasTableUpdateCompanionBuilder,
           (DocumentMetadata, $$DocumentMetadatasTableReferences),
           DocumentMetadata,
-          PrefetchHooks Function({bool documentBodiesRefs, bool imageRefsRefs})
+          PrefetchHooks Function({
+            bool documentBodiesRefs,
+            bool documentPreviewsRefs,
+            bool imageRefsRefs,
+          })
         > {
   $$DocumentMetadatasTableTableManager(
     _$AppDatabase db,
@@ -1944,11 +2253,16 @@ class $$DocumentMetadatasTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({documentBodiesRefs = false, imageRefsRefs = false}) {
+              ({
+                documentBodiesRefs = false,
+                documentPreviewsRefs = false,
+                imageRefsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (documentBodiesRefs) db.documentBodies,
+                    if (documentPreviewsRefs) db.documentPreviews,
                     if (imageRefsRefs) db.imageRefs,
                   ],
                   addJoins: null,
@@ -1969,6 +2283,27 @@ class $$DocumentMetadatasTableTableManager
                                 table,
                                 p0,
                               ).documentBodiesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.documentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (documentPreviewsRefs)
+                        await $_getPrefetchedData<
+                          DocumentMetadata,
+                          $DocumentMetadatasTable,
+                          DocumentPreviewRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentMetadatasTableReferences
+                              ._documentPreviewsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentMetadatasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).documentPreviewsRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.documentId == item.id,
@@ -2016,7 +2351,11 @@ typedef $$DocumentMetadatasTableProcessedTableManager =
       $$DocumentMetadatasTableUpdateCompanionBuilder,
       (DocumentMetadata, $$DocumentMetadatasTableReferences),
       DocumentMetadata,
-      PrefetchHooks Function({bool documentBodiesRefs, bool imageRefsRefs})
+      PrefetchHooks Function({
+        bool documentBodiesRefs,
+        bool documentPreviewsRefs,
+        bool imageRefsRefs,
+      })
     >;
 typedef $$DocumentBodiesTableCreateCompanionBuilder =
     DocumentBodiesCompanion Function({
@@ -2303,6 +2642,279 @@ typedef $$DocumentBodiesTableProcessedTableManager =
       $$DocumentBodiesTableUpdateCompanionBuilder,
       (DocumentBody, $$DocumentBodiesTableReferences),
       DocumentBody,
+      PrefetchHooks Function({bool documentId})
+    >;
+typedef $$DocumentPreviewsTableCreateCompanionBuilder =
+    DocumentPreviewsCompanion Function({
+      required String documentId,
+      required String body,
+      Value<int> rowid,
+    });
+typedef $$DocumentPreviewsTableUpdateCompanionBuilder =
+    DocumentPreviewsCompanion Function({
+      Value<String> documentId,
+      Value<String> body,
+      Value<int> rowid,
+    });
+
+final class $$DocumentPreviewsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $DocumentPreviewsTable,
+          DocumentPreviewRow
+        > {
+  $$DocumentPreviewsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DocumentMetadatasTable _documentIdTable(_$AppDatabase db) => db
+      .documentMetadatas
+      .createAlias('document_previews__document_id__document_metadata__id');
+
+  $$DocumentMetadatasTableProcessedTableManager get documentId {
+    final $_column = $_itemColumn<String>('document_id')!;
+
+    final manager = $$DocumentMetadatasTableTableManager(
+      $_db,
+      $_db.documentMetadatas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DocumentPreviewsTableFilterComposer
+    extends Composer<_$AppDatabase, $DocumentPreviewsTable> {
+  $$DocumentPreviewsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentMetadatasTableFilterComposer get documentId {
+    final $$DocumentMetadatasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentId,
+      referencedTable: $db.documentMetadatas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentMetadatasTableFilterComposer(
+            $db: $db,
+            $table: $db.documentMetadatas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentPreviewsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DocumentPreviewsTable> {
+  $$DocumentPreviewsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentMetadatasTableOrderingComposer get documentId {
+    final $$DocumentMetadatasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentId,
+      referencedTable: $db.documentMetadatas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentMetadatasTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentMetadatas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentPreviewsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DocumentPreviewsTable> {
+  $$DocumentPreviewsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  $$DocumentMetadatasTableAnnotationComposer get documentId {
+    final $$DocumentMetadatasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.documentId,
+          referencedTable: $db.documentMetadatas,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$DocumentMetadatasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.documentMetadatas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$DocumentPreviewsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DocumentPreviewsTable,
+          DocumentPreviewRow,
+          $$DocumentPreviewsTableFilterComposer,
+          $$DocumentPreviewsTableOrderingComposer,
+          $$DocumentPreviewsTableAnnotationComposer,
+          $$DocumentPreviewsTableCreateCompanionBuilder,
+          $$DocumentPreviewsTableUpdateCompanionBuilder,
+          (DocumentPreviewRow, $$DocumentPreviewsTableReferences),
+          DocumentPreviewRow,
+          PrefetchHooks Function({bool documentId})
+        > {
+  $$DocumentPreviewsTableTableManager(
+    _$AppDatabase db,
+    $DocumentPreviewsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentPreviewsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DocumentPreviewsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DocumentPreviewsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> documentId = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentPreviewsCompanion(
+                documentId: documentId,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String documentId,
+                required String body,
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentPreviewsCompanion.insert(
+                documentId: documentId,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DocumentPreviewsTable, DocumentPreviewRow>(
+                    table,
+                  ),
+                  $$DocumentPreviewsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentId,
+                        referencedTable: $$DocumentPreviewsTableReferences
+                            ._documentIdTable(db),
+                        referencedColumn: $$DocumentPreviewsTableReferences
+                            ._documentIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DocumentPreviewsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DocumentPreviewsTable,
+      DocumentPreviewRow,
+      $$DocumentPreviewsTableFilterComposer,
+      $$DocumentPreviewsTableOrderingComposer,
+      $$DocumentPreviewsTableAnnotationComposer,
+      $$DocumentPreviewsTableCreateCompanionBuilder,
+      $$DocumentPreviewsTableUpdateCompanionBuilder,
+      (DocumentPreviewRow, $$DocumentPreviewsTableReferences),
+      DocumentPreviewRow,
       PrefetchHooks Function({bool documentId})
     >;
 typedef $$ImagesTableCreateCompanionBuilder = ImagesCompanion Function({
@@ -3198,6 +3810,8 @@ class $AppDatabaseManager {
       $$DocumentMetadatasTableTableManager(_db, _db.documentMetadatas);
   $$DocumentBodiesTableTableManager get documentBodies =>
       $$DocumentBodiesTableTableManager(_db, _db.documentBodies);
+  $$DocumentPreviewsTableTableManager get documentPreviews =>
+      $$DocumentPreviewsTableTableManager(_db, _db.documentPreviews);
   $$ImagesTableTableManager get images =>
       $$ImagesTableTableManager(_db, _db.images);
   $$ImageRefsTableTableManager get imageRefs =>
