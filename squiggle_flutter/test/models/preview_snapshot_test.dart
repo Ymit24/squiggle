@@ -1,5 +1,6 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/preview_snapshot.dart';
 
@@ -17,8 +18,16 @@ data.Feature _feature(
   content: content ?? FeatureKindRectangle().toDataModel(),
 );
 
-Iterable<data.Feature> _previewed(List<data.Feature> nodes) =>
-    previewOf(data.Document(nodes: nodes)).nodes.cast<data.Feature>();
+/// The camera the editor saves on first showing a document, in a 1280x800
+/// window.
+const _shown = data.CameraView(width: 1280, height: 800);
+
+Iterable<data.Feature> _previewed(List<data.Feature> nodes) => previewOf(
+  data.Document(
+    nodes: nodes,
+    session: const data.DocumentSession(camera: _shown),
+  ),
+).nodes.cast<data.Feature>();
 
 void main() {
   test('a small document is kept whole', () {
@@ -113,5 +122,25 @@ void main() {
     final images = preview.where((n) => n.content['type'] == 'image');
 
     expect(images.map((n) => n.id), [for (var i = 37; i <= 100; i++) i]);
+  });
+
+  // TEMPORARY: remove with `_savedOrFitted` in preview_snapshot.dart.
+  group('documents saved before cameras recorded their viewport', () {
+    test('are framed to show all of their content', () {
+      final nodes = [_feature(1, x: 50000), _feature(2, x: 60000)];
+
+      final preview = previewOf(data.Document(nodes: nodes));
+      final view = Camera.fromDataModel(preview.session.camera).visibleWorld;
+
+      expect(preview.nodes.map((n) => n.id), [1, 2]);
+      expect(view.contains(const Offset(50000, 0)), isTrue);
+      expect(view.contains(const Offset(60010, 10)), isTrue);
+    });
+
+    test('keep the default view when empty', () {
+      final preview = previewOf(const data.Document());
+
+      expect(preview.session.camera.toJson(), const data.CameraView().toJson());
+    });
   });
 }

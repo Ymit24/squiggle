@@ -25,7 +25,7 @@ const _maxTextLength = 200;
 /// subset of the nodes that camera shows, with oversized contents trimmed.
 /// Groups and the rest of the session are dropped.
 data.Document previewOf(data.Document document) {
-  final camera = document.session.camera;
+  final camera = _savedOrFitted(document);
   final view = Camera.fromDataModel(camera).visibleWorld;
   final nodes = _representative([
     for (final node in document.nodes.cast<data.Feature>())
@@ -41,6 +41,35 @@ data.Document previewOf(data.Document document) {
     name: document.name,
     nodes: [for (final node in nodes) _trimmed(node, images, points)],
     session: data.DocumentSession(camera: camera),
+  );
+}
+
+/// TEMPORARY: a document last saved before cameras recorded their viewport
+/// (#232) gets a view framing all of its content rather than the default
+/// view, which may show none of it. Delete this function and its call in
+/// [previewOf] once such documents are no longer around.
+data.CameraView _savedOrFitted(data.Document document) {
+  final saved = document.session.camera;
+  if (saved.width > 0 || document.nodes.isEmpty) return saved;
+
+  final content = document.nodes
+      .cast<data.Feature>()
+      .map(_extentOf)
+      .reduce((a, b) => a.expandToInclude(b));
+  final framed = content.inflate(content.longestSide * 0.1);
+  const viewport = Camera.defaultViewport;
+  // Never closer than half size, so a few small shapes are not blown up.
+  final zoom = math.max(
+    0.5,
+    math.max(framed.width / viewport.width, framed.height / viewport.height),
+  );
+  final topLeft = framed.center - viewport.center(Offset.zero) * zoom;
+  return data.CameraView(
+    x: topLeft.dx,
+    y: topLeft.dy,
+    zoom: zoom,
+    width: viewport.width,
+    height: viewport.height,
   );
 }
 
