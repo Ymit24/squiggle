@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:data_models/data_models.dart' as data;
+
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/node.dart';
 
@@ -11,11 +13,19 @@ import 'package:squiggle_flutter/models/node.dart';
 class Camera {
   Camera({this.location = Offset.zero, this.zoom = 1.0});
 
+  factory Camera.fromDataModel(data.CameraView raw) =>
+      Camera(location: Offset(raw.x, raw.y), zoom: raw.zoom);
+
   Offset location;
   double zoom;
 
   @override
   int get hashCode => Object.hash(location, zoom);
+
+  Camera copy() => Camera(location: location, zoom: zoom);
+
+  data.CameraView toDataModel() =>
+      data.CameraView(x: location.dx, y: location.dy, zoom: zoom);
 
   Offset worldToScreen(Offset world) {
     return (world - location) / zoom;
