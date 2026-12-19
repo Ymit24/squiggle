@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/database/daos/app_state_dao.dart';
 import 'package:squiggle_flutter/database/daos/documents_dao.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/document_info.dart';
 import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
@@ -40,6 +41,10 @@ class DocumentSaveException implements Exception {
 /// A document whose stored body cannot be read is never written back: the
 /// stored row is left as it was and [loadError] is set until another document
 /// is opened or the same one loads successfully.
+///
+/// Camera moves are saved too, but they are not edits: they wait for the
+/// camera to settle for [cameraSaveDelay], are written by [flush] if still
+/// pending, and never bump `updatedAt`.
 class ActiveDocumentCoordinator extends ChangeNotifier {
   ActiveDocumentCoordinator({
     required this.documentsDao,
@@ -47,6 +52,9 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
     required this.documentList,
     required this.context,
   });
+
+  /// How long the camera must rest before its position is written.
+  static const cameraSaveDelay = Duration(milliseconds: 500);
 
   final DocumentsDao documentsDao;
   final AppStateDao appStateDao;
@@ -69,10 +77,23 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
   bool _saveRequested = false;
   Future<void>? _saving;
 
+  /// Bumped on every edit; a write bumps `updatedAt` only while the stored
+  /// body is behind it, so camera-only writes leave recency alone.
+  int _editVersion = 0;
+  int _savedEditVersion = 0;
+
+  /// The camera as last stored for the active document.
+  Camera _savedCamera = Camera();
+  Timer? _cameraSaveTimer;
+
   String? get activeId => _activeId;
 
   /// Why the active document could not be read, or null if it loaded.
   Object? get loadError => _loadError;
+
+  bool get _tracking => !_swapping && _activeId != null && _loadError == null;
+
+  bool get _cameraMoved => context.camera != _savedCamera;
 
   Future<void> initialize() async {
     await documentList.refresh();
@@ -95,6 +116,7 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
 
     context.history.addListener(_autosave);
     context.brushes.addListener(_autosave);
+    context.addListener(_onContextChanged);
     _autosaveSubscribed = true;
   }
 
@@ -116,13 +138,15 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
   }
 
   /// Waits for every pending write of the active document, retrying the last
-  /// one if it failed. A document without unsaved edits is not rewritten.
+  /// one if it failed, and writes a camera move still waiting to settle. A
+  /// document with neither unsaved edits nor a moved camera is not rewritten.
   ///
   /// Throws [DocumentSaveException] if the write failed, so callers do not
   /// replace or leave a document whose edits are only in memory.
   Future<void> flush() async {
     if (_activeId == null || _loadError != null) return;
-    if (_saveError != null) unawaited(_requestSave());
+    _cameraSaveTimer?.cancel();
+    if (_saveError != null || _cameraMoved) unawaited(_requestSave());
     await _settleSaves();
     final error = _saveError;
     if (error != null) throw error;
@@ -136,6 +160,7 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
     _loadError = null;
     _saveError = null;
     _saveRequested = false;
+    _cameraSaveTimer?.cancel();
   }
 
   Future<void> renameDocument(String id, String newName) async {
@@ -165,9 +190,11 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _saveRequested = false;
+    _cameraSaveTimer?.cancel();
     if (_autosaveSubscribed) {
       context.history.removeListener(_autosave);
       context.brushes.removeListener(_autosave);
+      context.removeListener(_onContextChanged);
       _autosaveSubscribed = false;
     }
     super.dispose();
@@ -201,6 +228,9 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
     } finally {
       _swapping = false;
     }
+    _cameraSaveTimer?.cancel();
+    _savedCamera = context.camera.copy();
+    _savedEditVersion = _editVersion;
     notifyListeners();
     await appStateDao.setActiveDocumentId(id);
   }
@@ -212,8 +242,17 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
   }
 
   void _autosave() {
-    if (_swapping || _activeId == null || _loadError != null) return;
+    if (!_tracking) return;
+    _editVersion++;
     unawaited(_requestSave());
+  }
+
+  /// Restarts the settle timer on every camera move, so a pan or zoom costs
+  /// one write after it stops instead of one per frame.
+  void _onContextChanged() {
+    if (!_tracking || !_cameraMoved) return;
+    _cameraSaveTimer?.cancel();
+    _cameraSaveTimer = Timer(cameraSaveDelay, () => _requestSave());
   }
 
   Future<void> _requestSave() {
@@ -236,17 +275,33 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
         _saveRequested = false;
         final id = _activeId;
         if (id == null || _loadError != null) return;
-        final body = context.document.toDataModel();
-        try {
-          await documentsDao.save(id, body);
-          if (_activeId == id) _saveError = null;
-        } on Object catch (error, stackTrace) {
-          if (_activeId == id) _saveError = DocumentSaveException(id, error);
-          _report(error, stackTrace, 'while saving document $id');
-        }
+        await _write(id);
       }
     } finally {
       _saving = null;
+    }
+  }
+
+  /// Writes the active document if it has unsaved edits or a moved camera;
+  /// only edits bump `updatedAt`.
+  Future<void> _write(String id) async {
+    final editVersion = _editVersion;
+    final touch = editVersion != _savedEditVersion;
+    if (!touch && !_cameraMoved) {
+      // Nothing is unsaved, so an earlier failure no longer loses anything.
+      _saveError = null;
+      return;
+    }
+    final camera = context.camera.copy();
+    try {
+      await documentsDao.save(id, context.document.toDataModel(), touch: touch);
+      if (_activeId != id) return;
+      _saveError = null;
+      _savedEditVersion = editVersion;
+      _savedCamera = camera;
+    } on Object catch (error, stackTrace) {
+      if (_activeId == id) _saveError = DocumentSaveException(id, error);
+      _report(error, stackTrace, 'while saving document $id');
     }
   }
 
