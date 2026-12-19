@@ -106,21 +106,16 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
     return data.Document.decode(preview);
   }
 
-  /// Replaces the body and image references of [id] and bumps `updatedAt`.
+  /// Replaces the body and image references of [id] and, unless [touch] is
+  /// false, bumps `updatedAt`. Pass false for changes that are not edits,
+  /// such as where the document was viewed, so recency order stays put.
   ///
   /// The name inside [document] is ignored; use [rename]. Does nothing if
   /// [id] no longer exists, e.g. an autosave racing a delete.
-  Future<void> save(String id, data.Document document) {
+  Future<void> save(String id, data.Document document, {bool touch = true}) {
     return transaction(() async {
-      final updated =
-          await (update(
-            documentMetadatas,
-          )..where((t) => t.id.equals(id))).write(
-            DocumentMetadatasCompanion(
-              updatedAt: Value(attachedDatabase.clock()),
-            ),
-          );
-      if (updated == 0) {
+      final exists = touch ? await _touch(id) : await _exists(id);
+      if (!exists) {
         return;
       }
 
@@ -146,6 +141,23 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
   /// Deletes the document and, by cascade, its body and image references.
   Future<void> remove(String id) =>
       (delete(documentMetadatas)..where((t) => t.id.equals(id))).go();
+
+  Future<bool> _touch(String id) async {
+    final updated =
+        await (update(documentMetadatas)..where((t) => t.id.equals(id))).write(
+          DocumentMetadatasCompanion(
+            updatedAt: Value(attachedDatabase.clock()),
+          ),
+        );
+    return updated > 0;
+  }
+
+  Future<bool> _exists(String id) async {
+    final row = await (select(
+      documentMetadatas,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row != null;
+  }
 
   Future<void> _writeBody(String id, data.Document document) async {
     await into(documentBodies).insertOnConflictUpdate(

@@ -148,6 +148,27 @@ void main() {
       expect((await dao().list()).single.updatedAt.isAtSameMomentAs(now), true);
     });
 
+    test('an untouched save writes the body but keeps updatedAt', () async {
+      final info = await dao().create(name: 'Doc');
+
+      now = now.add(const Duration(hours: 1));
+      await dao().save(
+        info.id,
+        data.Document(
+          session: const data.DocumentSession(
+            camera: data.CameraView(x: 4, y: 5, zoom: 2),
+          ),
+        ),
+        touch: false,
+      );
+
+      expect(
+        (await dao().list()).single.updatedAt.isAtSameMomentAs(info.updatedAt),
+        true,
+      );
+      expect((await dao().load(info.id))!.session.camera.zoom, 2);
+    });
+
     test('save rebuilds image references', () async {
       final info = await dao().create(name: 'Doc');
       await storeImages(['a', 'b']);
