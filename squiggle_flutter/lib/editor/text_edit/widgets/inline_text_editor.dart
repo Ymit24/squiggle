@@ -67,6 +67,9 @@ class InlineTextEditor extends StatelessWidget {
           top: origin.dy,
           child: Transform.rotate(
             angle: frame?.rotation ?? 0,
+            // Measure the pivot from the field's top-left, which is where
+            // [origin] is, rather than from its center.
+            alignment: Alignment.topLeft,
             origin: frame == null
                 ? Offset.zero
                 : camera.worldToScreen(frame.center) - origin,
