@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -321,6 +322,34 @@ void main() {
       expect(harness.context.document.nodes.length, 2);
       for (final feature in features) {
         expect(feature.groupId, isNull);
+      }
+    });
+
+    test('a rotated member locks the selection aspect ratio', () {
+      final features = harness.context.document.nodes.cast<Feature>().toList();
+      features.first.rotation = math.pi / 4;
+      harness.context.selection.setSelection(
+        features.map((feature) => feature.id).toList(),
+      );
+      final union = Node.boundsOf(features);
+      final down = harness.cornerHitWorldPoint(union);
+      final grabOffset = down - union.bottomRight;
+
+      // An uneven drag: wider by 150, taller by only 10.
+      final up = union.bottomRight + const Offset(150, 10) + grabOffset;
+      harness.pointerDown(down);
+      harness.pointerMove(up);
+      harness.pointerUp(up);
+
+      final resized = Node.boundsOf(features);
+      expect(
+        resized.width / resized.height,
+        closeTo(union.width / union.height, 1e-6),
+      );
+      expect(resized.width, greaterThan(union.width));
+      expect(features.first.rotation, closeTo(math.pi / 4, 1e-9));
+      for (final feature in features) {
+        expect(feature.size.width, closeTo(feature.size.height, 1e-6));
       }
     });
 

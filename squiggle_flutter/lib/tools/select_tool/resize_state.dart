@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:data_models/data_models.dart' as data;
@@ -40,6 +39,12 @@ class ResizeState extends SelectInteractionState {
   late final List<Rect> _initialLocalBounds = [
     for (final node in _handle.nodes) node.bounds(),
   ];
+
+  /// A rotated node cannot take the shear of an uneven scale, so a
+  /// selection holding one always scales evenly, as Excalidraw does.
+  late final bool _hasRotatedMember =
+      _handle.nodes.length > 1 && _handle.nodes.any((n) => n.rotation != 0);
+
   late final ResizePolicy _policy = switch (_handle.nodes) {
     [final node] => ResizePolicy.of(node),
     final nodes => ResizePolicy(
@@ -87,6 +92,7 @@ class ResizeState extends SelectInteractionState {
         _frame.toLocal(worldPosition) - _resizeOffset,
         lockAspectRatio:
             isShiftPressed ||
+            _hasRotatedMember ||
             (_policy.lockCornerAspect && _handle.handle.isCorner),
         symmetric: isAltPressed,
       ),
@@ -135,40 +141,27 @@ class ResizeState extends SelectInteractionState {
           _scaledBounds(_initialWorldBounds[index], newBounds, scaleX, scaleY),
         );
       } else {
-        _resizeRotated(node, index, newBounds, scaleX, scaleY);
+        _resizeRotated(node, index, newBounds, scaleX);
       }
     }
   }
 
-  /// A rotated node cannot take the shear of an uneven scale, so it scales
-  /// along its own axes by the stretch the selection applies in those
-  /// directions, and its center follows the scaled selection.
-  void _resizeRotated(
-    Node node,
-    int index,
-    Rect newBounds,
-    double scaleX,
-    double scaleY,
-  ) {
-    final cos = math.cos(node.rotation);
-    final sin = math.sin(node.rotation);
+  /// Scales a rotated node evenly about its own center, which follows the
+  /// scaled selection. [_hasRotatedMember] makes the scale even.
+  void _resizeRotated(Node node, int index, Rect newBounds, double scale) {
     final local = _initialLocalBounds[index];
     node.resize(
       Rect.fromCenter(
         center: local.center,
-        width:
-            local.width *
-            math.sqrt(math.pow(scaleX * cos, 2) + math.pow(scaleY * sin, 2)),
-        height:
-            local.height *
-            math.sqrt(math.pow(scaleX * sin, 2) + math.pow(scaleY * cos, 2)),
+        width: local.width * scale,
+        height: local.height * scale,
       ),
     );
     final scaled = _scaledBounds(
       _initialWorldBounds[index],
       newBounds,
-      scaleX,
-      scaleY,
+      scale,
+      scale,
     );
     node.origin += scaled.center - node.center();
   }
