@@ -46,11 +46,13 @@ sealed class FeatureKind {
     feature.size.height,
   );
 
-  bool hitTest(Feature feature, Offset worldPoint) =>
-      boundsFor(feature).contains(worldPoint);
+  /// Whether [localPoint], given in the feature's unrotated frame, hits it.
+  bool hitTest(Feature feature, Offset localPoint) =>
+      boundsFor(feature).contains(localPoint);
 
+  /// Whether the feature as drawn, rotation included, touches world [rect].
   bool intersectsRect(Feature feature, Rect rect) =>
-      boundsFor(feature).overlaps(rect);
+      feature.frame().overlaps(rect);
 
   void applyBounds(Feature feature, Rect bounds) => feature.setBounds(bounds);
 
@@ -122,7 +124,7 @@ void _growHeightToFitLabel(
       (_measuredLabelHeight(label, labelBounds.width) + 2 * _labelPadding) *
       outerHeightScale;
   if (requiredHeight > feature.height) {
-    feature.size = Size(feature.width, requiredHeight);
+    feature.editFrame(() => feature.size = Size(feature.width, requiredHeight));
   }
 }
 

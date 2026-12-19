@@ -201,7 +201,7 @@ class RenderDocumentCanvas extends RenderBox {
         ? Brightness.dark
         : Brightness.light;
     for (final node in document.nodes) {
-      if (!node.bounds().overlaps(visibleWorld)) continue;
+      if (!node.worldBounds().overlaps(visibleWorld)) continue;
 
       node.paint(canvas, _imageRepository, brightness: brightness);
     }

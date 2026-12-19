@@ -63,7 +63,7 @@ class DragPolylineHandleState extends SelectInteractionState {
   }) {
     if (!isShiftPressed) return worldPosition;
 
-    final points = worldPoints(_handle.feature.origin, kind.localPoints);
+    final points = kind.vertices(_handle.feature);
     final origin = _snapOrigin(points, worldPosition);
     return snapPointTo45DegreeAngle(origin, worldPosition);
   }

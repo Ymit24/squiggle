@@ -7,6 +7,7 @@ import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 
 /// What the current selection means: the selected units (nodes or groups)
 /// and every node they stand for.
@@ -55,6 +56,10 @@ class ResolvedSelection {
       units.length == 1 ? document.nodeById(units.single) : null;
 
   Rect get bounds => Node.boundsOf(nodes);
+
+  /// The frame to draw selection chrome in: a lone node's own rotated frame,
+  /// otherwise the unrotated union of [nodes].
+  RotatedRect get frame => Node.frameOf(nodes);
 
   /// [nodes] split per unit, in [units] order.
   List<List<Node>> get nodesPerUnit {

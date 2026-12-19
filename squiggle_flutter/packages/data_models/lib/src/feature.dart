@@ -8,6 +8,7 @@ final class Feature extends Node {
     required super.originX,
     required super.originY,
     super.groupId,
+    super.rotation,
     required this.width,
     required this.height,
     required this.content,
@@ -18,6 +19,7 @@ final class Feature extends Node {
     originX: (json['originX'] as num).toDouble(),
     originY: (json['originY'] as num).toDouble(),
     groupId: json['groupId'] as int?,
+    rotation: (json['rotation'] as num?)?.toDouble() ?? 0,
     width: (json['width'] as num).toDouble(),
     height: (json['height'] as num).toDouble(),
     content: Map<String, dynamic>.from(json['content'] as Map),
@@ -33,6 +35,7 @@ final class Feature extends Node {
     originX,
     originY,
     groupId,
+    rotation,
     width,
     height,
     const DeepCollectionEquality().hash(content),
@@ -54,6 +57,7 @@ final class Feature extends Node {
           originX == other.originX &&
           originY == other.originY &&
           groupId == other.groupId &&
+          rotation == other.rotation &&
           width == other.width &&
           height == other.height &&
           const DeepCollectionEquality().equals(content, other.content);

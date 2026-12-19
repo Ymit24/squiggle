@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:squiggle_flutter/editor/click_target.dart';
@@ -7,6 +8,7 @@ import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/hit_target.dart';
 import 'package:squiggle_flutter/tools/select_tool/polyline_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
+import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
 /// What the pointer is over. With [deep] (Ctrl/Cmd held), nodes inside
@@ -28,6 +30,13 @@ HitTarget getTargetUnderCursor(
       return PolylineHandleTarget(handle: polyHandle);
     }
   }
+  if (RotationHandleUtil.hitTest(
+    selectedNodes,
+    worldPosition,
+    context.camera,
+  )) {
+    return RotationHandleTarget(nodes: selectedNodes);
+  }
   if (selectedNodes.isNotEmpty) {
     final handle = ResizeHandleUtil.hitTest(
       selectedNodes,
@@ -48,8 +57,15 @@ HitTarget getTargetUnderCursor(
   return CanvasTarget();
 }
 
-EditorCursor cursorForResizeHandle(SelectionResizeHandle handle) {
-  return switch (handle) {
+/// The cursor pointing the way [handle] faces once turned by [rotation].
+EditorCursor cursorForResizeHandle(
+  SelectionResizeHandle handle, {
+  double rotation = 0,
+}) {
+  // The handles are declared clockwise, an eighth of a turn apart.
+  const handles = SelectionResizeHandle.values;
+  final steps = (rotation / (math.pi / 4)).round();
+  return switch (handles[(handle.index + steps) % handles.length]) {
     SelectionResizeHandle.topLeft => EditorCursor.resizeUpLeft,
     SelectionResizeHandle.top => EditorCursor.resizeUp,
     SelectionResizeHandle.topRight => EditorCursor.resizeUpRight,

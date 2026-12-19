@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
@@ -6,6 +8,7 @@ import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/painting/text_painter.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
@@ -69,6 +72,64 @@ void main() {
       expect(field.topLeft.dy, closeTo(expectedTopLeft.dy, 0.01));
     });
   }
+
+  testWidgets('a rotated frame turns the field about the frame center', (
+    tester,
+  ) async {
+    const bounds = Rect.fromLTWH(100, 80, 240, 90);
+    const layout = LabelLayout(
+      bounds: bounds,
+      fontSize: 20,
+      color: Colors.white,
+      horizontalAlignment: TextHorizontalAlignment.center,
+      verticalAlignment: TextVerticalAlignment.center,
+    );
+    const rotation = math.pi / 6;
+    final editorContext = EditorContext(document: Document());
+    addTearDown(editorContext.dispose);
+    final controller = TextEditingController(text: 'hello');
+    addTearDown(controller.dispose);
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    Future<Offset> fieldCenter(RotatedRect? frame) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SquiggleThemeData.dark(),
+          home: Stack(
+            children: [
+              InlineTextEditor(
+                controller: controller,
+                focusNode: focusNode,
+                layout: () => layout,
+                frame: () => frame,
+                editorContext: editorContext,
+                onTapOutside: () {},
+                pointerClaims: PointerClaims(),
+              ),
+            ],
+          ),
+        ),
+      );
+      return tester.getCenter(find.byType(TextField));
+    }
+
+    final upright = await fieldCenter(null);
+    final turned = await fieldCenter(const RotatedRect(bounds, rotation));
+
+    // The text sits mid-frame, so turning the frame must turn the field's
+    // center about the frame center and nowhere else.
+    final pivot = editorContext.camera.worldToScreen(bounds.center);
+    final offset = upright - pivot;
+    final expected =
+        pivot +
+        Offset(
+          offset.dx * math.cos(rotation) - offset.dy * math.sin(rotation),
+          offset.dx * math.sin(rotation) + offset.dy * math.cos(rotation),
+        );
+    expect(turned.dx, closeTo(expected.dx, 0.01));
+    expect(turned.dy, closeTo(expected.dy, 0.01));
+  });
 
   group('with an editor context', () {
     late EditorContext editorContext;

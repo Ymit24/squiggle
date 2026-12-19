@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/painting/text_painter.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
@@ -26,6 +27,7 @@ class InlineTextEditor extends StatelessWidget {
     required this.editorContext,
     required this.onTapOutside,
     required this.pointerClaims,
+    this.frame,
     this.outlined = true,
   });
 
@@ -37,6 +39,10 @@ class InlineTextEditor extends StatelessWidget {
 
   /// Told about presses on the field, so the canvas beneath ignores them.
   final PointerClaims pointerClaims;
+
+  /// The frame of the rotated feature being edited, if any. The field turns
+  /// with it so it stays over the text.
+  final ValueGetter<RotatedRect?>? frame;
 
   /// Whether to frame the field. Shapes already have their own outline.
   final bool outlined;
@@ -55,31 +61,41 @@ class InlineTextEditor extends StatelessWidget {
         final cursorWidth = 1.5 * pixel;
         final layout = this.layout();
         final origin = camera.worldToScreen(layout.textOrigin(controller.text));
+        final frame = this.frame?.call();
         return Positioned(
           left: origin.dx,
           top: origin.dy,
-          child: Transform.scale(
-            scale: 1 / camera.zoom,
+          child: Transform.rotate(
+            angle: frame?.rotation ?? 0,
+            // Measure the pivot from the field's top-left, which is where
+            // [origin] is, rather than from its center.
             alignment: Alignment.topLeft,
-            child: SizedBox(
-              // Widened by the caret margin so text wraps at the painter's
-              // width; aligned text still lines up since layout starts at x=0.
-              width: layout.bounds.width + cursorWidth + _caretGap,
-              child: MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.noScaling),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: TextSelectionTheme(
-                    data: TextSelectionThemeData(
-                      selectionColor: accent.withValues(alpha: 0.4),
-                    ),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        if (outlined) _outline(accent, pixel),
-                        _textField(layout, cursorWidth),
-                      ],
+            origin: frame == null
+                ? Offset.zero
+                : camera.worldToScreen(frame.center) - origin,
+            child: Transform.scale(
+              scale: 1 / camera.zoom,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                // Widened by the caret margin so text wraps at the painter's
+                // width; aligned text still lines up since layout starts at x=0.
+                width: layout.bounds.width + cursorWidth + _caretGap,
+                child: MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.noScaling),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: TextSelectionTheme(
+                      data: TextSelectionThemeData(
+                        selectionColor: accent.withValues(alpha: 0.4),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (outlined) _outline(accent, pixel),
+                          _textField(layout, cursorWidth),
+                        ],
+                      ),
                     ),
                   ),
                 ),

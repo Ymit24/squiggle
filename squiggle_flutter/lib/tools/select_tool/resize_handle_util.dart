@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_policy.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
@@ -13,7 +14,13 @@ class ResizeHandleUtil {
     Camera camera,
   ) {
     final resizeHandles = getResizeHandles(nodes, camera);
-    final screenPoint = camera.worldToScreen(worldPoint);
+    // Handles are laid out in the unrotated frame, so look for the pointer
+    // where it would be if the selection were not turned.
+    final frame = Node.frameOf(nodes);
+    final screenPoint = RotatedRect(
+      camera.worldToScreenBounds(frame.rect),
+      frame.rotation,
+    ).toLocal(camera.worldToScreen(worldPoint));
     for (final handle in resizeHandles) {
       if (handle.geometry.contains(screenPoint)) {
         return handle;
@@ -26,7 +33,7 @@ class ResizeHandleUtil {
     const kSelectionBoxPadding = 8.0;
     const kSelectionHandleHitSize = 20.0;
 
-    final screenBounds = camera.worldToScreenBounds(Node.boundsOf(nodes));
+    final screenBounds = camera.worldToScreenBounds(Node.frameOf(nodes).rect);
     final inflated = screenBounds.inflate(kSelectionBoxPadding);
     final half = kSelectionHandleHitSize / 2;
     const cornerSize = Size.square(kSelectionHandleHitSize);
