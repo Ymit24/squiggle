@@ -29,39 +29,65 @@ Rect _onThumbnail(DocumentPreviewFrame frame, Rect world) => Rect.fromPoints(
   frame.offset + world.bottomRight * frame.scale,
 );
 
+/// The whole of [_largeDocument], seen from far out.
+const _wideView = Rect.fromLTWH(0, 0, 200000, 150000);
+
 void main() {
   group('DocumentPreviewFrame', () {
-    test('fits a very large document inside the thumbnail, centered', () {
-      final nodes = _largeDocument();
+    test('shows the camera view centered, filling the thumbnail', () {
+      // A 16:10 editor view in a 4:3 card: the sides are cropped.
+      const view = Rect.fromLTWH(1000, 2000, 1600, 1000);
 
-      final frame = DocumentPreviewFrame.fit(nodes, _thumbnail);
-      final content = _onThumbnail(frame, Node.boundsOf(nodes));
+      final frame = DocumentPreviewFrame.camera(const [], view, _thumbnail);
+      final shown = _onThumbnail(frame, view);
 
-      expect((Offset.zero & _thumbnail).contains(content.topLeft), isTrue);
-      expect((Offset.zero & _thumbnail).contains(content.bottomRight), isTrue);
-      expect(content.center.dx, closeTo(_thumbnail.width / 2, 0.01));
-      expect(content.center.dy, closeTo(_thumbnail.height / 2, 0.01));
+      expect(shown.center, _thumbnail.center(Offset.zero));
+      expect(shown.height, closeTo(_thumbnail.height, 0.001));
+      expect(shown.width, greaterThan(_thumbnail.width));
     });
 
-    test('keeps tiny nodes visible as markers', () {
-      final frame = DocumentPreviewFrame.fit(_largeDocument(), _thumbnail);
+    test('draws only what the camera view shows', () {
+      final inView = _rectangle(100, 100, 50);
+      final cropped = _rectangle(-300, 100, 50);
+      final offScreen = _rectangle(5000, 5000, 50);
+
+      final frame = DocumentPreviewFrame.camera(
+        [inView, cropped, offScreen],
+        const Rect.fromLTWH(-320, 0, 1280, 800),
+        _thumbnail,
+      );
+
+      expect(frame.nodes, [inView]);
+      expect(frame.markers, isEmpty);
+    });
+
+    test('keeps tiny nodes visible as markers when zoomed far out', () {
+      final frame = DocumentPreviewFrame.camera(
+        _largeDocument(),
+        _wideView,
+        _thumbnail,
+      );
 
       expect(frame.nodes, isEmpty);
+      expect(frame.markers, isNotEmpty);
       expect(
         _onThumbnail(frame, frame.markers.first).shortestSide,
         greaterThanOrEqualTo(1.99),
       );
     });
 
-    test('paints every node of a small document in full', () {
+    test('paints nodes in full at an ordinary zoom, in paint order', () {
       final nodes = <Node>[_rectangle(0, 0, 100), _rectangle(45, 45, 10)];
 
-      final frame = DocumentPreviewFrame.fit(nodes, _thumbnail);
+      final frame = DocumentPreviewFrame.camera(
+        nodes,
+        const Rect.fromLTWH(0, 0, 1120, 840),
+        _thumbnail,
+      );
 
       expect(frame.nodes, nodes);
-      expect(frame.markers, isEmpty);
-      expect(frame.scale, 0.5);
-      expect(frame.offset, const Offset(115, 80));
+      expect(frame.scale, 0.25);
+      expect(frame.offset, Offset.zero);
     });
   });
 
@@ -80,6 +106,7 @@ void main() {
               size: _thumbnail,
               child: DocumentPreview(
                 nodes: _largeDocument(),
+                view: _wideView,
                 imageRepository: images,
               ),
             ),

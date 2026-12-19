@@ -11,21 +11,45 @@ import 'package:squiggle_flutter/models/node.dart';
 /// box (top-left is `(0, 0)`). Flutter layout offset is applied in paint, not
 /// here.
 class Camera {
-  Camera({this.location = Offset.zero, this.zoom = 1.0});
+  Camera({
+    this.location = Offset.zero,
+    this.zoom = 1.0,
+    this.viewport = Size.zero,
+  });
 
-  factory Camera.fromDataModel(data.CameraView raw) =>
-      Camera(location: Offset(raw.x, raw.y), zoom: raw.zoom);
+  factory Camera.fromDataModel(data.CameraView raw) => Camera(
+    location: Offset(raw.x, raw.y),
+    zoom: raw.zoom,
+    viewport: Size(raw.width, raw.height),
+  );
+
+  /// Viewport assumed for a camera that was never shown on screen.
+  static const defaultViewport = Size(1280, 800);
 
   Offset location;
   double zoom;
 
+  /// Screen size of the viewport this camera was last shown in, or zero.
+  /// Kept so the camera's view can be reproduced elsewhere, such as in a
+  /// thumbnail. Not part of equality: resizing the window does not move it.
+  Size viewport;
+
+  /// The world-space area this camera shows.
+  Rect get visibleWorld =>
+      location & ((viewport.isEmpty ? defaultViewport : viewport) * zoom);
+
   @override
   int get hashCode => Object.hash(location, zoom);
 
-  Camera copy() => Camera(location: location, zoom: zoom);
+  Camera copy() => Camera(location: location, zoom: zoom, viewport: viewport);
 
-  data.CameraView toDataModel() =>
-      data.CameraView(x: location.dx, y: location.dy, zoom: zoom);
+  data.CameraView toDataModel() => data.CameraView(
+    x: location.dx,
+    y: location.dy,
+    zoom: zoom,
+    width: viewport.width,
+    height: viewport.height,
+  );
 
   Offset worldToScreen(Offset world) {
     return (world - location) / zoom;

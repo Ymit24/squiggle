@@ -8,10 +8,14 @@ class DocumentPreview extends StatelessWidget {
   const DocumentPreview({
     super.key,
     required this.nodes,
+    required this.view,
     required this.imageRepository,
   });
 
   final List<Node> nodes;
+
+  /// The world-space area to show, normally the document's saved camera view.
+  final Rect view;
   final ImageRepository imageRepository;
 
   @override
@@ -23,6 +27,7 @@ class DocumentPreview extends StatelessWidget {
         child: CustomPaint(
           painter: _DocumentPreviewPainter(
             nodes: nodes,
+            view: view,
             imageRepository: imageRepository,
             backgroundColor: colors.canvasBackground,
             dotColor: colors.canvasGridMajor,
@@ -38,6 +43,7 @@ class DocumentPreview extends StatelessWidget {
 class _DocumentPreviewPainter extends CustomPainter {
   _DocumentPreviewPainter({
     required this.nodes,
+    required this.view,
     required this.imageRepository,
     required this.backgroundColor,
     required this.dotColor,
@@ -45,6 +51,7 @@ class _DocumentPreviewPainter extends CustomPainter {
   }) : super(repaint: imageRepository.decodedImages);
 
   final List<Node> nodes;
+  final Rect view;
   final ImageRepository imageRepository;
   final Color backgroundColor;
   final Color dotColor;
@@ -60,7 +67,7 @@ class _DocumentPreviewPainter extends CustomPainter {
 
     if (nodes.isEmpty) return;
 
-    final frame = DocumentPreviewFrame.fit(nodes, size);
+    final frame = DocumentPreviewFrame.camera(nodes, view, size);
 
     canvas.save();
     canvas.translate(frame.offset.dx, frame.offset.dy);
@@ -75,6 +82,7 @@ class _DocumentPreviewPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DocumentPreviewPainter oldDelegate) {
     return oldDelegate.nodes != nodes ||
+        oldDelegate.view != view ||
         oldDelegate.imageRepository != imageRepository ||
         oldDelegate.backgroundColor != backgroundColor ||
         oldDelegate.dotColor != dotColor ||

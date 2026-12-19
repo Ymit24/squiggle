@@ -1,7 +1,6 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/preview_snapshot.dart';
 
 data.Feature _feature(
@@ -31,9 +30,31 @@ void main() {
     );
   });
 
-  test('a huge document keeps its extent, big nodes and paint order', () {
-    final nodes = [for (var i = 0; i < 20000; i++) _feature(i + 1, x: i * 20)];
-    nodes[12345] = _feature(12346, x: 100, side: 5000);
+  test('keeps the camera and only the nodes it shows', () {
+    const camera = data.CameraView(x: 1000, zoom: 2, width: 500, height: 300);
+    final nodes = [
+      _feature(1),
+      _feature(2, x: 1500),
+      _feature(3, x: 1995),
+      _feature(4, x: 2001),
+    ];
+
+    final preview = previewOf(
+      data.Document(
+        nodes: nodes,
+        session: const data.DocumentSession(camera: camera),
+      ),
+    );
+
+    expect(preview.session.camera.toJson(), camera.toJson());
+    expect(preview.nodes.map((n) => n.id), [2, 3]);
+  });
+
+  test('a crowded view keeps its big nodes and paint order', () {
+    final nodes = [
+      for (var i = 0; i < 20000; i++) _feature(i + 1, x: (i % 100) * 12),
+    ];
+    nodes[12345] = _feature(12346, x: 100, side: 500);
 
     final preview = _previewed(nodes).toList();
     final ids = preview.map((n) => n.id).toList();
@@ -41,27 +62,23 @@ void main() {
     expect(preview, hasLength(maxPreviewNodes));
     expect(ids, contains(12346));
     expect(ids, [...ids]..sort());
-    expect(
-      Node.boundsOf(preview.map(Node.fromDataModel)),
-      Node.boundsOf(nodes.map(Node.fromDataModel)),
-    );
   });
 
-  test('a stroke at the edge is found by its points', () {
-    final nodes = [for (var i = 0; i < 2000; i++) _feature(i + 1, x: i * 20)];
-    nodes[777] = _feature(
-      778,
+  test('a stroke reaching into the view is found by its points', () {
+    final stroke = _feature(
+      1,
+      x: -2000,
       side: 1,
       content: {
         'type': 'polyline',
         'localPoints': [
           {'x': 0, 'y': 0},
-          {'x': -900, 'y': 0},
+          {'x': 2100, 'y': 0},
         ],
       },
     );
 
-    expect(_previewed(nodes).map((n) => n.id), contains(778));
+    expect(_previewed([stroke]).map((n) => n.id), [1]);
   });
 
   test('long strokes and text are trimmed to a shared budget', () {

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
@@ -45,5 +47,26 @@ void main() {
 
     editor.loadDocument(Document());
     expect(editor.camera, Camera());
+  });
+
+  test('the camera records the viewport it was shown in', () {
+    final editor = EditorContext(document: Document())
+      ..viewportSize = const Size(800, 600);
+    addTearDown(editor.dispose);
+    editor.camera
+      ..location = const Offset(10, 20)
+      ..zoom = 2;
+
+    final stored = Document.fromDataModel(
+      data.Document.decode(editor.document.toDataModel().encode()),
+    ).session.camera;
+    expect(stored.visibleWorld, const Rect.fromLTWH(10, 20, 1600, 1200));
+
+    editor.loadDocument(Document());
+    expect(editor.camera.viewport, const Size(800, 600));
+  });
+
+  test('a camera never shown on screen assumes a default viewport', () {
+    expect(Camera(zoom: 0.5).visibleWorld, const Rect.fromLTWH(0, 0, 640, 400));
   });
 }

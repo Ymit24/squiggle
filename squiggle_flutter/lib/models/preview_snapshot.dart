@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:data_models/data_models.dart' as data;
+import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
 /// Most nodes a preview snapshot holds.
@@ -20,10 +21,16 @@ const _maxTextLength = 200;
 /// A stand-in for [document] whose size, and so the cost of drawing it, has a
 /// ceiling however large the document is.
 ///
-/// It is an ordinary document holding a representative subset of the nodes
-/// with oversized contents trimmed. Groups and session state are dropped.
+/// It is an ordinary document holding the session camera and a representative
+/// subset of the nodes that camera shows, with oversized contents trimmed.
+/// Groups and the rest of the session are dropped.
 data.Document previewOf(data.Document document) {
-  final nodes = _representative(document.nodes.cast<data.Feature>());
+  final camera = document.session.camera;
+  final view = Camera.fromDataModel(camera).visibleWorld;
+  final nodes = _representative([
+    for (final node in document.nodes.cast<data.Feature>())
+      if (_extentOf(node).overlaps(view)) node,
+  ]);
   final images = _largestImages(nodes);
   final strokes = nodes.where((n) => n.content['localPoints'] != null).length;
   final points = (_strokePointBudget ~/ math.max(strokes, 1)).clamp(
@@ -33,6 +40,7 @@ data.Document previewOf(data.Document document) {
   return data.Document(
     name: document.name,
     nodes: [for (final node in nodes) _trimmed(node, images, points)],
+    session: data.DocumentSession(camera: camera),
   );
 }
 
@@ -40,26 +48,15 @@ data.Document previewOf(data.Document document) {
 String previewFromBody(String body) =>
     previewOf(data.Document.decode(body)).encode();
 
-/// At most [maxPreviewNodes] nodes in paint order: those at the outer edges, so
-/// framing matches the full document, then the largest, then an even spread.
+/// At most [maxPreviewNodes] nodes in paint order: the largest, then an even
+/// spread of the rest.
 List<data.Feature> _representative(List<data.Feature> nodes) {
   if (nodes.length <= maxPreviewNodes) return nodes;
 
-  // Read off the stored data: building a model per node is too slow to do on
-  // every save of a large document.
-  final bounds = [for (final node in nodes) _extentOf(node)];
-  final sides = [for (final rect in bounds) rect.longestSide];
+  final sides = [for (final node in nodes) _extentOf(node).longestSide];
   final bySize = List.generate(nodes.length, (i) => i)
     ..sort((a, b) => sides[b].compareTo(sides[a]));
-  int outermost(double Function(int) reach) =>
-      bySize.reduce((a, b) => reach(a) >= reach(b) ? a : b);
-  final kept = {
-    outermost((i) => -bounds[i].left),
-    outermost((i) => -bounds[i].top),
-    outermost((i) => bounds[i].right),
-    outermost((i) => bounds[i].bottom),
-    ...bySize.take(_largestKept),
-  };
+  final kept = bySize.take(_largestKept).toSet();
   final rest = [
     for (var i = 0; i < nodes.length; i++)
       if (!kept.contains(i)) i,
@@ -68,8 +65,10 @@ List<data.Feature> _representative(List<data.Feature> nodes) {
   return [for (final i in kept.toList()..sort()) nodes[i]];
 }
 
-/// The world rect [node] covers, near enough for framing: strokes are placed
-/// by their points, everything else by its own size.
+/// The world rect [node] covers, read off the stored data because building a
+/// model per node is too slow on every save of a large document. Strokes are
+/// placed by their points, padded by half their width as they are drawn,
+/// everything else by its own size.
 Rect _extentOf(data.Feature node) {
   final points = node.content['localPoints'];
   if (points is! List || points.isEmpty) {
@@ -85,12 +84,13 @@ Rect _extentOf(data.Feature node) {
     top = math.min(top, y);
     bottom = math.max(bottom, y);
   }
+  final halfWidth = ((node.content['strokeWidth'] as num?) ?? 1) / 2;
   return Rect.fromLTRB(
     left,
     top,
     right,
     bottom,
-  ).shift(Offset(node.originX, node.originY));
+  ).shift(Offset(node.originX, node.originY)).inflate(halfWidth);
 }
 
 /// At most [limit] of [items], spread evenly and keeping their order.

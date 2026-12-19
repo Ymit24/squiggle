@@ -18,7 +18,9 @@ data.Feature _image(int id, String hash) => data.Feature(
   content: {'type': 'image', 'imageId': hash},
 );
 
+/// [count] squares in a row, with a camera zoomed out far enough to see them.
 data.Document _grid(int count) => data.Document(
+  session: const data.DocumentSession(camera: data.CameraView(zoom: 1000)),
   nodes: [
     for (var i = 1; i <= count; i++)
       data.Feature(

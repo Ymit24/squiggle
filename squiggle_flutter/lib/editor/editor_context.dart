@@ -50,11 +50,18 @@ class EditorContext extends ChangeNotifier {
 
   final BrushController brushes;
 
-  /// Viewport size in screen pixels, written by the viewport widget.
-  Size viewportSize = Size.zero;
+  Size _viewportSize = Size.zero;
 
   // TODO: Consider a better way to coordinate camera motion.
   VoidCallback? _cancelViewportMotion;
+
+  /// Viewport size in screen pixels, written by the viewport widget and
+  /// recorded on the camera so its view can be reproduced in a thumbnail.
+  Size get viewportSize => _viewportSize;
+  set viewportSize(Size size) {
+    _viewportSize = size;
+    camera.viewport = size;
+  }
 
   /// World-space camera for the current document viewport. It belongs to the
   /// document's session, so loading a document brings its own view along.
@@ -229,6 +236,7 @@ class EditorContext extends ChangeNotifier {
     cancelInteraction();
     cancelViewportMotion();
     document.replaceFrom(newDocument);
+    if (!_viewportSize.isEmpty) camera.viewport = _viewportSize;
     history.clear();
 
     selection

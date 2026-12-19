@@ -6,7 +6,6 @@ import 'package:squiggle_flutter/document_library/widgets/document_preview_place
 import 'package:squiggle_flutter/document_library/widgets/empty_document_preview_glyph.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/document_info.dart';
-import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 
 class DocumentPreviewLoader extends StatefulWidget {
@@ -19,7 +18,7 @@ class DocumentPreviewLoader extends StatefulWidget {
 }
 
 class _DocumentPreviewLoaderState extends State<DocumentPreviewLoader> {
-  late Future<List<Node>> _future;
+  late Future<Document> _future;
 
   @override
   void initState() {
@@ -40,44 +39,39 @@ class _DocumentPreviewLoaderState extends State<DocumentPreviewLoader> {
   Widget build(BuildContext context) {
     final imageRepository = context.read<ImageRepository>();
 
-    return FutureBuilder<List<Node>>(
+    return FutureBuilder<Document>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const DocumentPreviewPlaceholder();
-        }
-        final nodes = snapshot.data ?? const [];
-        if (nodes.isEmpty) {
-          return Stack(
-            children: [
-              DocumentPreview(
-                nodes: const [],
-                imageRepository: imageRepository,
-              ),
-              const Center(child: EmptyDocumentPreviewGlyph()),
-            ],
-          );
-        }
-        return DocumentPreview(nodes: nodes, imageRepository: imageRepository);
+        final preview = snapshot.data;
+        if (preview == null) return const DocumentPreviewPlaceholder();
+        final thumbnail = DocumentPreview(
+          nodes: preview.nodes,
+          view: preview.session.camera.visibleWorld,
+          imageRepository: imageRepository,
+        );
+        if (preview.nodes.isNotEmpty) return thumbnail;
+        return Stack(
+          children: [
+            thumbnail,
+            const Center(child: EmptyDocumentPreviewGlyph()),
+          ],
+        );
       },
     );
   }
 
-  Future<List<Node>> _load(String documentId) {
+  Future<Document> _load(String documentId) {
     final documents = context.read<DocumentsDao>();
-    return _loadPreviewNodes(documents, documentId);
+    return _loadPreview(documents, documentId);
   }
 }
 
-/// The nodes to draw as a preview; empty if the document cannot be read.
-Future<List<Node>> _loadPreviewNodes(
-  DocumentsDao documents,
-  String documentId,
-) async {
+/// The preview snapshot to draw; empty if the document cannot be read.
+Future<Document> _loadPreview(DocumentsDao documents, String documentId) async {
   try {
     final stored = await documents.loadPreview(documentId);
-    return stored == null ? const [] : Document.fromDataModel(stored).nodes;
+    return stored == null ? Document() : Document.fromDataModel(stored);
   } on Object {
-    return const [];
+    return Document();
   }
 }
