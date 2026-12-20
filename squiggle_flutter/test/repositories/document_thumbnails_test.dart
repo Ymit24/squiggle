@@ -3,11 +3,15 @@ import 'dart:ui' as ui;
 import 'dart:ui';
 
 import 'package:data_models/data_models.dart' as data;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
+import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
+import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
 import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 
@@ -26,17 +30,32 @@ void main() {
 
   late AppDatabase database;
   late ImageRepository images;
+  late EditorContext context;
+  late DocumentListNotifier documentList;
+  late ActiveDocumentCoordinator active;
   late DocumentThumbnails thumbnails;
 
   setUp(() {
     database = createTestDatabase();
     images = ImageRepository(images: database.imagesDao);
+    context = EditorContext(document: Document());
+    documentList = DocumentListNotifier(documentsDao: database.documentsDao);
+    active = ActiveDocumentCoordinator(
+      documentsDao: database.documentsDao,
+      appStateDao: database.appStateDao,
+      documentList: documentList,
+      context: context,
+    );
     thumbnails = DocumentThumbnails(
       documentsDao: database.documentsDao,
+      activeDocument: active,
       images: images,
     );
   });
   tearDown(() async {
+    active.dispose();
+    documentList.dispose();
+    context.dispose();
     images.dispose();
     await database.close();
   });
@@ -94,24 +113,36 @@ void main() {
   });
 
   test('is drawn once per theme and again after a change', () async {
-    final document = Document.fromFeatures([_box(Offset.zero)]);
-    final id = await store(document);
+    final id = await store(Document.fromFeatures([_box(Offset.zero)]));
     final first = await thumbnails.load(id, Brightness.dark);
-
-    // A refresh with other contents shows whether the stored one was kept.
-    final other = Document.fromFeatures([_box(const Offset(400, 300))]);
-    Future<void> refresh() =>
-        thumbnails.refresh(id, other, Brightness.dark, const Size(800, 600));
-    await refresh();
     expect(await thumbnails.load(id, Brightness.dark), first);
-
-    await database.documentsDao.saveCamera(id, const data.CameraView());
-    await refresh();
-    expect(await thumbnails.load(id, Brightness.dark), isNot(first));
     expect(
       await database.documentsDao.loadThumbnail(id, Brightness.light),
       isNull,
     );
+
+    await database.documentsDao.saveCamera(id, const data.CameraView(x: 40));
+    expect(await thumbnails.load(id, Brightness.dark), isNot(first));
+  });
+
+  test('draws the open document from memory, in its own viewport', () async {
+    final id = await store(
+      Document.fromFeatures([_box(const Offset(600, 450))]),
+    );
+    await active.openDocument(id);
+    context.viewportSize = const Size(800, 600);
+    // Reading the body back would now fail.
+    await database
+        .update(database.documentBodies)
+        .write(const DocumentBodiesCompanion(body: Value('broken')));
+
+    final pixels = await _Pixels.decode(
+      (await thumbnails.load(id, Brightness.dark))!,
+    );
+
+    // World (650, 500) of an 800x600 view is (520, 400) of the thumbnail.
+    expect(pixels.at(520, 400), _fill);
+    expect(pixels.at(320, 240).a, 0);
   });
 
   test('empty and missing documents have none', () async {
@@ -139,6 +170,7 @@ void main() {
 
     final png = await DocumentThumbnails(
       documentsDao: database.documentsDao,
+      activeDocument: active,
       images: fresh,
     ).load(id, Brightness.dark);
 

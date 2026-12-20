@@ -43,6 +43,7 @@ class SquiggleApp extends StatelessWidget {
           child: RepositoryProvider(
             create: (context) => DocumentThumbnails(
               documentsDao: database.documentsDao,
+              activeDocument: activeDocument,
               images: imageRepository,
             ),
             child: ChangeNotifierProvider(

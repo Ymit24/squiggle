@@ -4,6 +4,7 @@ import 'package:squiggle_flutter/app/app_router.dart';
 import 'package:squiggle_flutter/app/squiggle_app.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/document_library/widgets/document_preview.dart';
+import 'package:squiggle_flutter/document_library/widgets/document_preview_placeholder.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/editor_page.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -78,7 +79,7 @@ void main() {
       context.dispose();
     },
   );
-  testWidgets('leaving a canvas stores the thumbnail its card shows', (
+  testWidgets('leaving a canvas shows the library, then its thumbnail', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -121,6 +122,7 @@ void main() {
     });
 
     await tester.tap(find.byTooltip('Canvas library'));
+    var sawPlaceholder = false;
     for (
       var i = 0;
       i < 100 && find.byType(DocumentPreview).evaluate().isEmpty;
@@ -130,7 +132,12 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
+      sawPlaceholder |= find
+          .byType(DocumentPreviewPlaceholder, skipOffstage: false)
+          .evaluate()
+          .isNotEmpty;
     }
+    expect(sawPlaceholder, isTrue);
 
     final preview = tester.widget<DocumentPreview>(
       find.byType(DocumentPreview),
