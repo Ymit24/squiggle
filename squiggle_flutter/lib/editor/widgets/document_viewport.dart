@@ -58,12 +58,17 @@ class _DocumentViewportState extends State<DocumentViewport> {
                       child: PreferenceBuilder(
                         preferenceKey: 'grid-lines-visible',
                         initialValue: GridStyle.lines.name,
-                        builder: (context, value) => DocumentCanvas(
-                          key: _canvasKey,
-                          context: widget.editorContext,
-                          imageRepository: widget.imageRepository,
-                          colors: colors,
-                          gridStyle: GridStyle.fromPreference(value),
+                        // Keeps animations in the controls over the canvas,
+                        // such as a button's hover fade, from repainting every
+                        // node.
+                        builder: (context, value) => RepaintBoundary(
+                          child: DocumentCanvas(
+                            key: _canvasKey,
+                            context: widget.editorContext,
+                            imageRepository: widget.imageRepository,
+                            colors: colors,
+                            gridStyle: GridStyle.fromPreference(value),
+                          ),
                         ),
                       ),
                     ),
