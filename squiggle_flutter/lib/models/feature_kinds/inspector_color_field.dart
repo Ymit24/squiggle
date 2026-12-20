@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/color_row.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_shell.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
@@ -12,6 +11,7 @@ class InspectorColorField extends InspectorField<Color> {
   InspectorColorField({
     required super.fieldKey,
     required super.label,
+    super.group = InspectorGroup.stroke,
     required Color value,
     required ValueChanged<Color> onColorChanged,
     this.preset = InspectorColorPreset.stroke,
@@ -26,26 +26,55 @@ class InspectorColorField extends InspectorField<Color> {
   Color decodeValue(Object? raw) => decodeStyleColor(raw);
 
   @override
-  InspectorFieldShell build(
+  Widget build(BuildContext context, void Function(Color) onUpdate) =>
+      buildPalette(context, onUpdate);
+
+  Widget buildPalette(
     BuildContext context,
-    void Function(Color) onUpdate,
-  ) {
-    final presets = stylePresetsFor(Theme.of(context).brightness);
-    final colors = switch (preset) {
-      InspectorColorPreset.stroke =>
-        presets.map((item) => item.strokeColor).toList(),
-      InspectorColorPreset.fill =>
-        presets.map((item) => item.fillColor).toList(),
-    };
-    return InspectorFieldShell(
-      label: label,
-      child: ColorRow(
-        presets: colors,
-        names: presets.map((item) => item.name).toList(),
-        activePresetIndex: null,
-        noneEnabled: true,
-        onPresetSelected: (index) => onUpdate(colors[index]),
-      ),
+    void Function(Color) onUpdate, {
+    bool singleLine = false,
+  }) {
+    final brightness = Theme.of(context).brightness;
+    final presets = stylePresetsFor(brightness);
+    final colors = [for (final item in presets) _colorOf(item)];
+    return ColorRow(
+      presets: colors,
+      names: [for (final item in presets) item.name],
+      activePresetIndex: _activeIndex(colors, brightness),
+      onPresetSelected: (index) => onUpdate(colors[index]),
+      singleLine: singleLine,
     );
+  }
+
+  /// The color as the canvas draws it, or null when the values are mixed.
+  Color? shownColor(Brightness brightness) {
+    if (isMixed) return null;
+    return switch (preset) {
+      InspectorColorPreset.stroke => resolveDocumentStrokeColor(
+        activeValue,
+        brightness,
+      ),
+      InspectorColorPreset.fill => resolveDocumentFillColor(
+        activeValue,
+        brightness,
+      ),
+    };
+  }
+
+  Color _colorOf(StylePreset item) => switch (preset) {
+    InspectorColorPreset.stroke => item.strokeColor,
+    InspectorColorPreset.fill => item.fillColor,
+  };
+
+  int? _activeIndex(List<Color> colors, Brightness brightness) {
+    final shown = shownColor(brightness);
+    if (shown == null) return null;
+    if (shown.a == 0) return 0;
+    final opaque = shown.withValues(alpha: 1);
+    // New shapes are filled with pure black, which is not in the palette.
+    final index = colors.indexOf(
+      opaque == defaultFeatureFillColor ? blackPresetColor : opaque,
+    );
+    return index < 0 ? null : index;
   }
 }

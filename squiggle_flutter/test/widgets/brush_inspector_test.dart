@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/editor.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/inspector/inspector_panel.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_dropdown.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_menu_entry.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/stroke_width_selector.dart';
@@ -17,6 +18,12 @@ import 'package:squiggle_flutter/tools/create_feature_tool.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 import '../support/test_database.dart';
+
+/// The panel's width picker; the context bar over a selection has its own.
+final _panelWidthSelector = find.descendant(
+  of: find.byType(InspectorPanel),
+  matching: find.byType(StrokeWidthSelector),
+);
 
 void main() {
   setUpAll(() async {
@@ -245,7 +252,7 @@ void main() {
       editor.setTool(CreateFeatureTool.rect());
       await mount(tester, editor, GlobalKey());
       tester
-          .widget<StrokeWidthSelector>(find.byType(StrokeWidthSelector))
+          .widget<StrokeWidthSelector>(_panelWidthSelector)
           .onPresetSelected(StrokeWidthPreset.thin);
       await tester.pumpAndSettle();
       expect(editor.brushes.active.values['strokeWidth'], 3.0);
@@ -266,7 +273,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('brush-picker-trigger')), findsNothing);
       tester
-          .widget<StrokeWidthSelector>(find.byType(StrokeWidthSelector))
+          .widget<StrokeWidthSelector>(_panelWidthSelector)
           .onPresetSelected(StrokeWidthPreset.thick);
       await tester.pumpAndSettle();
       expect((feature.kind as FeatureKindRectangle).strokeWidth, 16.0);
@@ -282,14 +289,14 @@ void main() {
       editor.selection.clearSelection();
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('brush-picker-trigger')), findsNothing);
-      expect(find.byType(StrokeWidthSelector), findsNothing);
+      expect(_panelWidthSelector, findsNothing);
       editor.setTool(CreateFeatureTool.rect());
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('brush-picker-trigger')),
         findsOneWidget,
       );
-      expect(find.byType(StrokeWidthSelector), findsOneWidget);
+      expect(_panelWidthSelector, findsOneWidget);
     },
   );
 

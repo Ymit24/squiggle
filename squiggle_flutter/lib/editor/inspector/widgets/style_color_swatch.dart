@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/theme/squiggle_color_scheme.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/squiggle_tooltip.dart';
 
+/// One color of a palette. The active color is ringed, with a gap between the
+/// two so the ring stays visible around white and black alike.
 class StyleColorSwatch extends StatefulWidget {
   const StyleColorSwatch({
     super.key,
@@ -11,122 +13,79 @@ class StyleColorSwatch extends StatefulWidget {
     this.tooltipDetail,
     required this.isActive,
     required this.onPressed,
-    this.enabled = true,
-    this.selectable = true,
-    this.overlay,
+    this.shape = BoxShape.rectangle,
   });
 
-  const StyleColorSwatch.none({
-    super.key,
-    this.tooltip = 'None',
-    required this.isActive,
-    required this.onPressed,
-    this.enabled = true,
-  }) : color = null,
-       tooltipDetail = null,
-       selectable = true,
-       overlay = null;
-
+  /// The color to pick, or null for no color.
   final Color? color;
 
-  /// Name of the option, shown on hover and used as its accessible label.
+  /// Name of the color, shown on hover and used as its accessible label.
   final String tooltip;
 
   /// Subdued extra detail in the tooltip, such as a hex value.
   final String? tooltipDetail;
-
-  /// Whether this swatch picks an option (exposed as selected) rather than
-  /// running a one-off action.
-  final bool selectable;
   final bool isActive;
   final VoidCallback onPressed;
-  final bool enabled;
-  final Widget? overlay;
+  final BoxShape shape;
 
   @override
   State<StyleColorSwatch> createState() => _StyleColorSwatchState();
-
-  bool _needsSubtleBorder(Color? color) {
-    if (color == null) return false;
-    return !isActive && color.computeLuminance() > 0.65;
-  }
 }
 
 class _StyleColorSwatchState extends State<StyleColorSwatch> {
   bool _hovering = false;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-    return Semantics(
-      button: true,
-      enabled: widget.enabled,
-      selected: widget.selectable ? widget.isActive : null,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: widget.isActive,
+    label: widget.tooltip,
+    child: SquiggleTooltip(
       label: widget.tooltip,
-      child: SquiggleTooltip(
-        label: widget.tooltip,
-        detail: widget.tooltipDetail,
-        child: _buildSwatch(theme),
-      ),
-    );
-  }
-
-  Widget _buildSwatch(SquiggleTheme theme) {
-    final spacing = theme.spacing;
-    final colors = theme.colors;
-    final opacity = widget.enabled ? 1.0 : 0.35;
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      cursor: widget.enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      child: GestureDetector(
-        onTap: widget.enabled ? widget.onPressed : null,
-        behavior: HitTestBehavior.opaque,
-        child: Opacity(
-          opacity: opacity,
-          child: SizedBox(
-            width: spacing.swatchSize,
-            height: spacing.swatchSize,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: widget.color ?? colors.surface0,
-                borderRadius: BorderRadius.circular(theme.radii.swatch),
-                border: Border.all(
-                  color: _borderColor(colors),
-                  width: spacing.swatchBorderWidth,
-                ),
-              ),
-              child: ExcludeSemantics(
-                child: widget.overlay ?? _noneSwatchOverlay(colors),
-              ),
-            ),
-          ),
+      detail: widget.tooltipDetail,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovering = true),
+        onExit: (_) => setState(() => _hovering = false),
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          behavior: HitTestBehavior.opaque,
+          child: _buildSwatch(context.squiggleTheme),
         ),
       ),
-    );
-  }
+    ),
+  );
 
-  Color _borderColor(SquiggleColorScheme colors) {
-    if (widget.isActive) {
-      return colors.text;
-    }
-    if (widget._needsSubtleBorder(widget.color)) {
-      return colors.surface1;
-    }
-    if (_hovering && widget.enabled) {
-      return colors.subtext0;
-    }
-    return colors.surface1;
-  }
-
-  Widget? _noneSwatchOverlay(SquiggleColorScheme colors) {
-    if (widget.color != null) return null;
-    return CustomPaint(
-      painter: _NoneSwatchPainter(
-        color: widget.isActive ? colors.text : colors.subtext0,
+  Widget _buildSwatch(SquiggleTheme theme) {
+    final colors = theme.colors;
+    return AnimatedContainer(
+      duration: inspectorMotion,
+      width: theme.spacing.swatchSize,
+      height: theme.spacing.swatchSize,
+      decoration: BoxDecoration(
+        color: widget.color ?? colors.surface0,
+        shape: widget.shape,
+        borderRadius: widget.shape == BoxShape.circle
+            ? null
+            : BorderRadius.circular(theme.radii.swatch),
+        border: Border.all(
+          color: colors.text.withValues(alpha: _hovering ? 0.7 : 0.15),
+          width: theme.spacing.swatchBorderWidth,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.text.withValues(alpha: widget.isActive ? 1 : 0),
+            spreadRadius: widget.isActive ? 3 : 0,
+          ),
+          BoxShadow(
+            color: colors.mantle.withValues(alpha: widget.isActive ? 1 : 0),
+            spreadRadius: widget.isActive ? 1.5 : 0,
+          ),
+        ],
       ),
+      child: widget.color == null
+          ? CustomPaint(painter: _NoneSwatchPainter(color: colors.subtext0))
+          : null,
     );
   }
 }
@@ -137,21 +96,16 @@ class _NoneSwatchPainter extends CustomPainter {
   final Color color;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+  void paint(Canvas canvas, Size size) => canvas.drawLine(
+    Offset(size.width * 0.75, size.height * 0.25),
+    Offset(size.width * 0.25, size.height * 0.75),
+    Paint()
       ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    canvas.drawLine(
-      const Offset(5, 5),
-      Offset(size.width - 5, size.height - 5),
-      paint,
-    );
-  }
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round,
+  );
 
   @override
-  bool shouldRepaint(covariant _NoneSwatchPainter oldDelegate) {
-    return oldDelegate.color != color;
-  }
+  bool shouldRepaint(covariant _NoneSwatchPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

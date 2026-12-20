@@ -315,6 +315,7 @@ final class FeatureKindPolyline extends FeatureKind
         InspectorColorField(
           fieldKey: 'fillColor',
           label: 'Fill Color',
+          group: InspectorGroup.fill,
           value: fillColor,
           preset: InspectorColorPreset.fill,
           onColorChanged: (color) => fillColor = color,

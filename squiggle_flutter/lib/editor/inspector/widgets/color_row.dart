@@ -1,51 +1,60 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
+import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 /// `#RRGGBB` for [color], ignoring alpha.
 String hexColor(Color color) =>
     '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
+/// The palette. The first preset is "none".
 class ColorRow extends StatelessWidget {
   const ColorRow({
     super.key,
     required this.presets,
     required this.names,
     required this.activePresetIndex,
-    required this.noneEnabled,
     required this.onPresetSelected,
+    this.singleLine = false,
   });
 
   final List<Color> presets;
 
   /// Display name for each entry of [presets].
   final List<String> names;
-  final int? activePresetIndex;
 
-  final bool noneEnabled;
+  /// The current color, or null when it is mixed or not in the palette.
+  final int? activePresetIndex;
   final ValueChanged<int> onPresetSelected;
+
+  /// Lays round swatches on one line instead of wrapping square ones.
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: swatchGap,
-      runSpacing: swatchGap,
-      children: [
-        StyleColorSwatch.none(
-          tooltip: names[0],
-          isActive: activePresetIndex == 0,
-          enabled: noneEnabled,
-          onPressed: () => onPresetSelected(0),
+    final gap = context.squiggleTheme.spacing.swatchGap;
+    final swatches = [
+      for (final (index, color) in presets.indexed)
+        StyleColorSwatch(
+          color: index == 0 ? null : color,
+          tooltip: names[index],
+          tooltipDetail: index == 0 ? null : hexColor(color),
+          isActive: activePresetIndex == index,
+          onPressed: () => onPresetSelected(index),
+          shape: singleLine ? BoxShape.circle : BoxShape.rectangle,
         ),
-        for (var i = 1; i < presets.length; i++)
-          StyleColorSwatch(
-            color: presets[i],
-            tooltip: names[i],
-            tooltipDetail: hexColor(presets[i]),
-            isActive: activePresetIndex == i,
-            onPressed: () => onPresetSelected(i),
-          ),
-      ],
+    ];
+    if (singleLine) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: gap,
+        children: swatches,
+      );
+    }
+    return Wrap(
+      spacing: gap,
+      // The ring around the active color needs a little more room between rows.
+      runSpacing: gap + 3,
+      children: swatches,
     );
   }
 }

@@ -1,50 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/layout_swatch.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
-import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
+/// One-click alignment actions in equal widths.
 class NodeAlignSelector extends StatelessWidget {
-  const NodeAlignSelector({super.key, required this.onAlign});
+  const NodeAlignSelector({
+    super.key,
+    this.alignments = NodeAlignment.values,
+    required this.onAlign,
+  });
 
+  final List<NodeAlignment> alignments;
   final ValueChanged<NodeAlignment> onAlign;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildAlignmentRow(theme.spacing.swatchGap, [
-          NodeAlignment.left,
-          NodeAlignment.centerHorizontal,
-          NodeAlignment.right,
-        ]),
-        SizedBox(height: theme.spacing.swatchGap),
-        _buildAlignmentRow(theme.spacing.swatchGap, [
-          NodeAlignment.top,
-          NodeAlignment.centerVertical,
-          NodeAlignment.bottom,
-        ]),
-      ],
-    );
-  }
-
-  Widget _buildAlignmentRow(double swatchGap, List<NodeAlignment> alignments) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: swatchGap,
-      children: [
-        for (final alignment in alignments)
-          LayoutSwatch(
-            icon: _alignmentIcon(alignment),
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final alignment in alignments)
+        Expanded(
+          child: InspectorOption(
             tooltip: _alignmentTooltip(alignment),
+            selectable: false,
             onPressed: () => onAlign(alignment),
+            builder: (color) =>
+                Icon(_alignmentIcon(alignment), size: 16, color: color),
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }
 
 IconData _alignmentIcon(NodeAlignment alignment) => switch (alignment) {
