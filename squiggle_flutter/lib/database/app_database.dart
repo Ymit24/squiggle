@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   final DateTime Function() clock;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -47,11 +47,9 @@ class AppDatabase extends _$AppDatabase {
       } else if (from < 3) {
         await preferencesDao.setValue('themeMode', 'system');
       }
-      if (from < 5) {
+      if (from < 4) {
         await m.createTable(documentViews);
         await m.dropColumn(documentMetadatas, 'preview_png');
-        // Only created by unreleased builds that called themselves version 4.
-        await customStatement('DROP TABLE IF EXISTS document_previews');
       }
     },
     // SQLite ignores foreign keys unless enabled per connection; without this
