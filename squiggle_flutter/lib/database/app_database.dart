@@ -4,6 +4,7 @@ import 'package:squiggle_flutter/database/daos/documents_dao.dart';
 import 'package:squiggle_flutter/database/daos/images_dao.dart';
 import 'package:squiggle_flutter/database/daos/preferences_dao.dart';
 import 'package:squiggle_flutter/database/tables/app_state.dart';
+import 'package:squiggle_flutter/database/tables/document_views.dart';
 import 'package:squiggle_flutter/database/tables/documents.dart';
 import 'package:squiggle_flutter/database/tables/images.dart';
 import 'package:squiggle_flutter/database/tables/preferences.dart';
@@ -15,6 +16,7 @@ part 'app_database.g.dart';
   tables: [
     DocumentMetadatas,
     DocumentBodies,
+    DocumentViews,
     Images,
     ImageRefs,
     AppState,
@@ -30,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   final DateTime Function() clock;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -44,6 +46,12 @@ class AppDatabase extends _$AppDatabase {
         await _seedPreferences();
       } else if (from < 3) {
         await preferencesDao.setValue('themeMode', 'system');
+      }
+      if (from < 5) {
+        await m.createTable(documentViews);
+        await m.dropColumn(documentMetadatas, 'preview_png');
+        // Only created by unreleased builds that called themselves version 4.
+        await customStatement('DROP TABLE IF EXISTS document_previews');
       }
     },
     // SQLite ignores foreign keys unless enabled per connection; without this

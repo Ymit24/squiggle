@@ -11,9 +11,6 @@ class DocumentMetadatas extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
-  /// Cached library thumbnail; null until previews are generated.
-  BlobColumn get previewPng => blob().nullable()();
-
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

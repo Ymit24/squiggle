@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/editor/widgets/save_failed_dialog.dart';
 import 'package:squiggle_flutter/editor/widgets/unreadable_document_view.dart';
 import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
 import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
+import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 
 @RoutePage(name: "EditorRoute")
 class EditorPage extends StatefulWidget {
@@ -70,6 +71,9 @@ class _EditorPageState extends State<EditorPage> {
   Future<void> _returnToLibrary(BuildContext context) async {
     final activeDocument = context.read<ActiveDocumentCoordinator>();
     final documentList = context.read<DocumentListNotifier>();
+    final editorContext = context.read<EditorContext>();
+    final thumbnails = context.read<DocumentThumbnails>();
+    final brightness = Theme.of(context).brightness;
     try {
       await activeDocument.flush();
     } on DocumentSaveException {
@@ -80,6 +84,14 @@ class _EditorPageState extends State<EditorPage> {
       );
       if (leave != true) return;
       activeDocument.discardActiveDocument();
+    }
+    if (activeDocument.activeId case final id?) {
+      await thumbnails.refresh(
+        id,
+        editorContext.document,
+        brightness,
+        editorContext.viewportSize,
+      );
     }
     await documentList.refresh();
 

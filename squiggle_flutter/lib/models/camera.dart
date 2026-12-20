@@ -16,6 +16,10 @@ class Camera {
   factory Camera.fromDataModel(data.CameraView raw) =>
       Camera(location: Offset(raw.x, raw.y), zoom: raw.zoom);
 
+  /// Viewport assumed when the real one is unknown, such as for a document
+  /// that is not open.
+  static const defaultViewport = Size(1280, 800);
+
   Offset location;
   double zoom;
 
@@ -26,6 +30,13 @@ class Camera {
 
   data.CameraView toDataModel() =>
       data.CameraView(x: location.dx, y: location.dy, zoom: zoom);
+
+  /// The world-space area shown in a [viewport] of this screen size.
+  Rect visibleWorld(Size viewport) => location & (viewport * zoom);
+
+  /// Moves so that [world] is in the middle of [viewport].
+  void centerOn(Offset world, Size viewport) =>
+      location = world - viewport.center(Offset.zero) * zoom;
 
   Offset worldToScreen(Offset world) {
     return (world - location) / zoom;
@@ -90,7 +101,7 @@ class Camera {
     if (viewportSize == Size.zero) {
       return [];
     }
-    final visible = location & (viewportSize * zoom);
+    final visible = visibleWorld(viewportSize);
     return document.nodes.where((node) => node.worldBounds().overlaps(visible));
   }
 }

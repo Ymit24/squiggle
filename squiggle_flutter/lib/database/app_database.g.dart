@@ -49,25 +49,8 @@ class $DocumentMetadatasTable extends DocumentMetadatas
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _previewPngMeta = const VerificationMeta(
-    'previewPng',
-  );
   @override
-  late final GeneratedColumn<Uint8List> previewPng = GeneratedColumn<Uint8List>(
-    'preview_png',
-    aliasedName,
-    true,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: false,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    name,
-    createdAt,
-    updatedAt,
-    previewPng,
-  ];
+  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -109,12 +92,6 @@ class $DocumentMetadatasTable extends DocumentMetadatas
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
-    if (data.containsKey('preview_png')) {
-      context.handle(
-        _previewPngMeta,
-        previewPng.isAcceptableOrUnknown(data['preview_png']!, _previewPngMeta),
-      );
-    }
     return context;
   }
 
@@ -140,10 +117,6 @@ class $DocumentMetadatasTable extends DocumentMetadatas
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
-      previewPng: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}preview_png'],
-      ),
     );
   }
 
@@ -159,15 +132,11 @@ class DocumentMetadata extends DataClass
   final String name;
   final DateTime createdAt;
   final DateTime updatedAt;
-
-  /// Cached library thumbnail; null until previews are generated.
-  final Uint8List? previewPng;
   const DocumentMetadata({
     required this.id,
     required this.name,
     required this.createdAt,
     required this.updatedAt,
-    this.previewPng,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -176,9 +145,6 @@ class DocumentMetadata extends DataClass
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
-    if (!nullToAbsent || previewPng != null) {
-      map['preview_png'] = Variable<Uint8List>(previewPng);
-    }
     return map;
   }
 
@@ -188,9 +154,6 @@ class DocumentMetadata extends DataClass
       name: Value(name),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
-      previewPng: previewPng == null && nullToAbsent
-          ? const Value.absent()
-          : Value(previewPng),
     );
   }
 
@@ -204,7 +167,6 @@ class DocumentMetadata extends DataClass
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      previewPng: serializer.fromJson<Uint8List?>(json['previewPng']),
     );
   }
   @override
@@ -215,7 +177,6 @@ class DocumentMetadata extends DataClass
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'previewPng': serializer.toJson<Uint8List?>(previewPng),
     };
   }
 
@@ -224,13 +185,11 @@ class DocumentMetadata extends DataClass
     String? name,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Value<Uint8List?> previewPng = const Value.absent(),
   }) => DocumentMetadata(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
-    previewPng: previewPng.present ? previewPng.value : this.previewPng,
   );
   DocumentMetadata copyWithCompanion(DocumentMetadatasCompanion data) {
     return DocumentMetadata(
@@ -238,9 +197,6 @@ class DocumentMetadata extends DataClass
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      previewPng: data.previewPng.present
-          ? data.previewPng.value
-          : this.previewPng,
     );
   }
 
@@ -250,20 +206,13 @@ class DocumentMetadata extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('previewPng: $previewPng')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    createdAt,
-    updatedAt,
-    $driftBlobEquality.hash(previewPng),
-  );
+  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -271,8 +220,7 @@ class DocumentMetadata extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          $driftBlobEquality.equals(other.previewPng, this.previewPng));
+          other.updatedAt == this.updatedAt);
 }
 
 class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
@@ -280,14 +228,12 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
   final Value<String> name;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
-  final Value<Uint8List?> previewPng;
   final Value<int> rowid;
   const DocumentMetadatasCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.previewPng = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DocumentMetadatasCompanion.insert({
@@ -295,7 +241,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
     required String name,
     required DateTime createdAt,
     required DateTime updatedAt,
-    this.previewPng = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -306,7 +251,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
     Expression<String>? name,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
-    Expression<Uint8List>? previewPng,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -314,7 +258,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (previewPng != null) 'preview_png': previewPng,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -324,7 +267,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
     Value<String>? name,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
-    Value<Uint8List?>? previewPng,
     Value<int>? rowid,
   }) {
     return DocumentMetadatasCompanion(
@@ -332,7 +274,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      previewPng: previewPng ?? this.previewPng,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -352,9 +293,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
-    if (previewPng.present) {
-      map['preview_png'] = Variable<Uint8List>(previewPng.value);
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -368,7 +306,6 @@ class DocumentMetadatasCompanion extends UpdateCompanion<DocumentMetadata> {
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('previewPng: $previewPng, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -650,6 +587,426 @@ class DocumentBodiesCompanion extends UpdateCompanion<DocumentBody> {
           ..write('documentId: $documentId, ')
           ..write('formatVersion: $formatVersion, ')
           ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DocumentViewsTable extends DocumentViews
+    with TableInfo<$DocumentViewsTable, DocumentViewRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentViewsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _documentIdMeta = const VerificationMeta(
+    'documentId',
+  );
+  @override
+  late final GeneratedColumn<String> documentId = GeneratedColumn<String>(
+    'document_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES document_metadata (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _xMeta = const VerificationMeta('x');
+  @override
+  late final GeneratedColumn<double> x = GeneratedColumn<double>(
+    'x',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yMeta = const VerificationMeta('y');
+  @override
+  late final GeneratedColumn<double> y = GeneratedColumn<double>(
+    'y',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _zoomMeta = const VerificationMeta('zoom');
+  @override
+  late final GeneratedColumn<double> zoom = GeneratedColumn<double>(
+    'zoom',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lightPngMeta = const VerificationMeta(
+    'lightPng',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> lightPng = GeneratedColumn<Uint8List>(
+    'light_png',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _darkPngMeta = const VerificationMeta(
+    'darkPng',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> darkPng = GeneratedColumn<Uint8List>(
+    'dark_png',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    documentId,
+    x,
+    y,
+    zoom,
+    lightPng,
+    darkPng,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_views';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentViewRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('document_id')) {
+      context.handle(
+        _documentIdMeta,
+        documentId.isAcceptableOrUnknown(data['document_id']!, _documentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_documentIdMeta);
+    }
+    if (data.containsKey('x')) {
+      context.handle(_xMeta, x.isAcceptableOrUnknown(data['x']!, _xMeta));
+    } else if (isInserting) {
+      context.missing(_xMeta);
+    }
+    if (data.containsKey('y')) {
+      context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
+    } else if (isInserting) {
+      context.missing(_yMeta);
+    }
+    if (data.containsKey('zoom')) {
+      context.handle(
+        _zoomMeta,
+        zoom.isAcceptableOrUnknown(data['zoom']!, _zoomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_zoomMeta);
+    }
+    if (data.containsKey('light_png')) {
+      context.handle(
+        _lightPngMeta,
+        lightPng.isAcceptableOrUnknown(data['light_png']!, _lightPngMeta),
+      );
+    }
+    if (data.containsKey('dark_png')) {
+      context.handle(
+        _darkPngMeta,
+        darkPng.isAcceptableOrUnknown(data['dark_png']!, _darkPngMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {documentId};
+  @override
+  DocumentViewRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentViewRow(
+      documentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}document_id'],
+      )!,
+      x: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}x'],
+      )!,
+      y: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}y'],
+      )!,
+      zoom: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}zoom'],
+      )!,
+      lightPng: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}light_png'],
+      ),
+      darkPng: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}dark_png'],
+      ),
+    );
+  }
+
+  @override
+  $DocumentViewsTable createAlias(String alias) {
+    return $DocumentViewsTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentViewRow extends DataClass implements Insertable<DocumentViewRow> {
+  final String documentId;
+  final double x;
+  final double y;
+  final double zoom;
+
+  /// Library thumbnails, one per theme because node colors adapt to it.
+  /// Cleared whenever the body or camera changes, so one that is present is
+  /// always current; drawn again when next needed.
+  final Uint8List? lightPng;
+  final Uint8List? darkPng;
+  const DocumentViewRow({
+    required this.documentId,
+    required this.x,
+    required this.y,
+    required this.zoom,
+    this.lightPng,
+    this.darkPng,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['document_id'] = Variable<String>(documentId);
+    map['x'] = Variable<double>(x);
+    map['y'] = Variable<double>(y);
+    map['zoom'] = Variable<double>(zoom);
+    if (!nullToAbsent || lightPng != null) {
+      map['light_png'] = Variable<Uint8List>(lightPng);
+    }
+    if (!nullToAbsent || darkPng != null) {
+      map['dark_png'] = Variable<Uint8List>(darkPng);
+    }
+    return map;
+  }
+
+  DocumentViewsCompanion toCompanion(bool nullToAbsent) {
+    return DocumentViewsCompanion(
+      documentId: Value(documentId),
+      x: Value(x),
+      y: Value(y),
+      zoom: Value(zoom),
+      lightPng: lightPng == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lightPng),
+      darkPng: darkPng == null && nullToAbsent
+          ? const Value.absent()
+          : Value(darkPng),
+    );
+  }
+
+  factory DocumentViewRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentViewRow(
+      documentId: serializer.fromJson<String>(json['documentId']),
+      x: serializer.fromJson<double>(json['x']),
+      y: serializer.fromJson<double>(json['y']),
+      zoom: serializer.fromJson<double>(json['zoom']),
+      lightPng: serializer.fromJson<Uint8List?>(json['lightPng']),
+      darkPng: serializer.fromJson<Uint8List?>(json['darkPng']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'documentId': serializer.toJson<String>(documentId),
+      'x': serializer.toJson<double>(x),
+      'y': serializer.toJson<double>(y),
+      'zoom': serializer.toJson<double>(zoom),
+      'lightPng': serializer.toJson<Uint8List?>(lightPng),
+      'darkPng': serializer.toJson<Uint8List?>(darkPng),
+    };
+  }
+
+  DocumentViewRow copyWith({
+    String? documentId,
+    double? x,
+    double? y,
+    double? zoom,
+    Value<Uint8List?> lightPng = const Value.absent(),
+    Value<Uint8List?> darkPng = const Value.absent(),
+  }) => DocumentViewRow(
+    documentId: documentId ?? this.documentId,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    zoom: zoom ?? this.zoom,
+    lightPng: lightPng.present ? lightPng.value : this.lightPng,
+    darkPng: darkPng.present ? darkPng.value : this.darkPng,
+  );
+  DocumentViewRow copyWithCompanion(DocumentViewsCompanion data) {
+    return DocumentViewRow(
+      documentId: data.documentId.present
+          ? data.documentId.value
+          : this.documentId,
+      x: data.x.present ? data.x.value : this.x,
+      y: data.y.present ? data.y.value : this.y,
+      zoom: data.zoom.present ? data.zoom.value : this.zoom,
+      lightPng: data.lightPng.present ? data.lightPng.value : this.lightPng,
+      darkPng: data.darkPng.present ? data.darkPng.value : this.darkPng,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentViewRow(')
+          ..write('documentId: $documentId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('zoom: $zoom, ')
+          ..write('lightPng: $lightPng, ')
+          ..write('darkPng: $darkPng')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    documentId,
+    x,
+    y,
+    zoom,
+    $driftBlobEquality.hash(lightPng),
+    $driftBlobEquality.hash(darkPng),
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentViewRow &&
+          other.documentId == this.documentId &&
+          other.x == this.x &&
+          other.y == this.y &&
+          other.zoom == this.zoom &&
+          $driftBlobEquality.equals(other.lightPng, this.lightPng) &&
+          $driftBlobEquality.equals(other.darkPng, this.darkPng));
+}
+
+class DocumentViewsCompanion extends UpdateCompanion<DocumentViewRow> {
+  final Value<String> documentId;
+  final Value<double> x;
+  final Value<double> y;
+  final Value<double> zoom;
+  final Value<Uint8List?> lightPng;
+  final Value<Uint8List?> darkPng;
+  final Value<int> rowid;
+  const DocumentViewsCompanion({
+    this.documentId = const Value.absent(),
+    this.x = const Value.absent(),
+    this.y = const Value.absent(),
+    this.zoom = const Value.absent(),
+    this.lightPng = const Value.absent(),
+    this.darkPng = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentViewsCompanion.insert({
+    required String documentId,
+    required double x,
+    required double y,
+    required double zoom,
+    this.lightPng = const Value.absent(),
+    this.darkPng = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : documentId = Value(documentId),
+       x = Value(x),
+       y = Value(y),
+       zoom = Value(zoom);
+  static Insertable<DocumentViewRow> custom({
+    Expression<String>? documentId,
+    Expression<double>? x,
+    Expression<double>? y,
+    Expression<double>? zoom,
+    Expression<Uint8List>? lightPng,
+    Expression<Uint8List>? darkPng,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (documentId != null) 'document_id': documentId,
+      if (x != null) 'x': x,
+      if (y != null) 'y': y,
+      if (zoom != null) 'zoom': zoom,
+      if (lightPng != null) 'light_png': lightPng,
+      if (darkPng != null) 'dark_png': darkPng,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentViewsCompanion copyWith({
+    Value<String>? documentId,
+    Value<double>? x,
+    Value<double>? y,
+    Value<double>? zoom,
+    Value<Uint8List?>? lightPng,
+    Value<Uint8List?>? darkPng,
+    Value<int>? rowid,
+  }) {
+    return DocumentViewsCompanion(
+      documentId: documentId ?? this.documentId,
+      x: x ?? this.x,
+      y: y ?? this.y,
+      zoom: zoom ?? this.zoom,
+      lightPng: lightPng ?? this.lightPng,
+      darkPng: darkPng ?? this.darkPng,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (documentId.present) {
+      map['document_id'] = Variable<String>(documentId.value);
+    }
+    if (x.present) {
+      map['x'] = Variable<double>(x.value);
+    }
+    if (y.present) {
+      map['y'] = Variable<double>(y.value);
+    }
+    if (zoom.present) {
+      map['zoom'] = Variable<double>(zoom.value);
+    }
+    if (lightPng.present) {
+      map['light_png'] = Variable<Uint8List>(lightPng.value);
+    }
+    if (darkPng.present) {
+      map['dark_png'] = Variable<Uint8List>(darkPng.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentViewsCompanion(')
+          ..write('documentId: $documentId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('zoom: $zoom, ')
+          ..write('lightPng: $lightPng, ')
+          ..write('darkPng: $darkPng, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1565,6 +1922,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DocumentMetadatasTable documentMetadatas =
       $DocumentMetadatasTable(this);
   late final $DocumentBodiesTable documentBodies = $DocumentBodiesTable(this);
+  late final $DocumentViewsTable documentViews = $DocumentViewsTable(this);
   late final $ImagesTable images = $ImagesTable(this);
   late final $ImageRefsTable imageRefs = $ImageRefsTable(this);
   late final $AppStateTable appState = $AppStateTable(this);
@@ -1582,6 +1940,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     documentMetadatas,
     documentBodies,
+    documentViews,
     images,
     imageRefs,
     appState,
@@ -1601,6 +1960,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'document_metadata',
         limitUpdateKind: UpdateKind.delete,
       ),
+      result: [TableUpdate('document_views', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'document_metadata',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('image_refs', kind: UpdateKind.delete)],
     ),
   ]);
@@ -1612,7 +1978,6 @@ typedef $$DocumentMetadatasTableCreateCompanionBuilder =
       required String name,
       required DateTime createdAt,
       required DateTime updatedAt,
-      Value<Uint8List?> previewPng,
       Value<int> rowid,
     });
 typedef $$DocumentMetadatasTableUpdateCompanionBuilder =
@@ -1621,7 +1986,6 @@ typedef $$DocumentMetadatasTableUpdateCompanionBuilder =
       Value<String> name,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
-      Value<Uint8List?> previewPng,
       Value<int> rowid,
     });
 
@@ -1651,6 +2015,24 @@ final class $$DocumentMetadatasTableReferences
     ).filter((f) => f.documentId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_documentBodiesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DocumentViewsTable, List<DocumentViewRow>>
+  _documentViewsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.documentViews,
+    aliasName: 'document_metadata__id__document_views__document_id',
+  );
+
+  $$DocumentViewsTableProcessedTableManager get documentViewsRefs {
+    final manager = $$DocumentViewsTableTableManager(
+      $_db,
+      $_db.documentViews,
+    ).filter((f) => f.documentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_documentViewsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1704,11 +2086,6 @@ class $$DocumentMetadatasTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<Uint8List> get previewPng => $composableBuilder(
-    column: $table.previewPng,
-    builder: (column) => ColumnFilters(column),
-  );
-
   Expression<bool> documentBodiesRefs(
     Expression<bool> Function($$DocumentBodiesTableFilterComposer f) f,
   ) {
@@ -1725,6 +2102,31 @@ class $$DocumentMetadatasTableFilterComposer
           }) => $$DocumentBodiesTableFilterComposer(
             $db: $db,
             $table: $db.documentBodies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> documentViewsRefs(
+    Expression<bool> Function($$DocumentViewsTableFilterComposer f) f,
+  ) {
+    final $$DocumentViewsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentViews,
+      getReferencedColumn: (t) => t.documentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentViewsTableFilterComposer(
+            $db: $db,
+            $table: $db.documentViews,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1788,11 +2190,6 @@ class $$DocumentMetadatasTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<Uint8List> get previewPng => $composableBuilder(
-    column: $table.previewPng,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$DocumentMetadatasTableAnnotationComposer
@@ -1816,11 +2213,6 @@ class $$DocumentMetadatasTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  GeneratedColumn<Uint8List> get previewPng => $composableBuilder(
-    column: $table.previewPng,
-    builder: (column) => column,
-  );
-
   Expression<T> documentBodiesRefs<T extends Object>(
     Expression<T> Function($$DocumentBodiesTableAnnotationComposer a) f,
   ) {
@@ -1837,6 +2229,31 @@ class $$DocumentMetadatasTableAnnotationComposer
           }) => $$DocumentBodiesTableAnnotationComposer(
             $db: $db,
             $table: $db.documentBodies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> documentViewsRefs<T extends Object>(
+    Expression<T> Function($$DocumentViewsTableAnnotationComposer a) f,
+  ) {
+    final $$DocumentViewsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.documentViews,
+      getReferencedColumn: (t) => t.documentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentViewsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.documentViews,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1885,7 +2302,11 @@ class $$DocumentMetadatasTableTableManager
           $$DocumentMetadatasTableUpdateCompanionBuilder,
           (DocumentMetadata, $$DocumentMetadatasTableReferences),
           DocumentMetadata,
-          PrefetchHooks Function({bool documentBodiesRefs, bool imageRefsRefs})
+          PrefetchHooks Function({
+            bool documentBodiesRefs,
+            bool documentViewsRefs,
+            bool imageRefsRefs,
+          })
         > {
   $$DocumentMetadatasTableTableManager(
     _$AppDatabase db,
@@ -1909,14 +2330,12 @@ class $$DocumentMetadatasTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
-                Value<Uint8List?> previewPng = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentMetadatasCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
-                previewPng: previewPng,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1925,14 +2344,12 @@ class $$DocumentMetadatasTableTableManager
                 required String name,
                 required DateTime createdAt,
                 required DateTime updatedAt,
-                Value<Uint8List?> previewPng = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentMetadatasCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
-                previewPng: previewPng,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1944,11 +2361,16 @@ class $$DocumentMetadatasTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({documentBodiesRefs = false, imageRefsRefs = false}) {
+              ({
+                documentBodiesRefs = false,
+                documentViewsRefs = false,
+                imageRefsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (documentBodiesRefs) db.documentBodies,
+                    if (documentViewsRefs) db.documentViews,
                     if (imageRefsRefs) db.imageRefs,
                   ],
                   addJoins: null,
@@ -1969,6 +2391,27 @@ class $$DocumentMetadatasTableTableManager
                                 table,
                                 p0,
                               ).documentBodiesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.documentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (documentViewsRefs)
+                        await $_getPrefetchedData<
+                          DocumentMetadata,
+                          $DocumentMetadatasTable,
+                          DocumentViewRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DocumentMetadatasTableReferences
+                              ._documentViewsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DocumentMetadatasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).documentViewsRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.documentId == item.id,
@@ -2016,7 +2459,11 @@ typedef $$DocumentMetadatasTableProcessedTableManager =
       $$DocumentMetadatasTableUpdateCompanionBuilder,
       (DocumentMetadata, $$DocumentMetadatasTableReferences),
       DocumentMetadata,
-      PrefetchHooks Function({bool documentBodiesRefs, bool imageRefsRefs})
+      PrefetchHooks Function({
+        bool documentBodiesRefs,
+        bool documentViewsRefs,
+        bool imageRefsRefs,
+      })
     >;
 typedef $$DocumentBodiesTableCreateCompanionBuilder =
     DocumentBodiesCompanion Function({
@@ -2303,6 +2750,347 @@ typedef $$DocumentBodiesTableProcessedTableManager =
       $$DocumentBodiesTableUpdateCompanionBuilder,
       (DocumentBody, $$DocumentBodiesTableReferences),
       DocumentBody,
+      PrefetchHooks Function({bool documentId})
+    >;
+typedef $$DocumentViewsTableCreateCompanionBuilder =
+    DocumentViewsCompanion Function({
+      required String documentId,
+      required double x,
+      required double y,
+      required double zoom,
+      Value<Uint8List?> lightPng,
+      Value<Uint8List?> darkPng,
+      Value<int> rowid,
+    });
+typedef $$DocumentViewsTableUpdateCompanionBuilder =
+    DocumentViewsCompanion Function({
+      Value<String> documentId,
+      Value<double> x,
+      Value<double> y,
+      Value<double> zoom,
+      Value<Uint8List?> lightPng,
+      Value<Uint8List?> darkPng,
+      Value<int> rowid,
+    });
+
+final class $$DocumentViewsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $DocumentViewsTable, DocumentViewRow> {
+  $$DocumentViewsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DocumentMetadatasTable _documentIdTable(_$AppDatabase db) => db
+      .documentMetadatas
+      .createAlias('document_views__document_id__document_metadata__id');
+
+  $$DocumentMetadatasTableProcessedTableManager get documentId {
+    final $_column = $_itemColumn<String>('document_id')!;
+
+    final manager = $$DocumentMetadatasTableTableManager(
+      $_db,
+      $_db.documentMetadatas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_documentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DocumentViewsTableFilterComposer
+    extends Composer<_$AppDatabase, $DocumentViewsTable> {
+  $$DocumentViewsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get zoom => $composableBuilder(
+    column: $table.zoom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get lightPng => $composableBuilder(
+    column: $table.lightPng,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get darkPng => $composableBuilder(
+    column: $table.darkPng,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DocumentMetadatasTableFilterComposer get documentId {
+    final $$DocumentMetadatasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentId,
+      referencedTable: $db.documentMetadatas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentMetadatasTableFilterComposer(
+            $db: $db,
+            $table: $db.documentMetadatas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentViewsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DocumentViewsTable> {
+  $$DocumentViewsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get zoom => $composableBuilder(
+    column: $table.zoom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get lightPng => $composableBuilder(
+    column: $table.lightPng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get darkPng => $composableBuilder(
+    column: $table.darkPng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DocumentMetadatasTableOrderingComposer get documentId {
+    final $$DocumentMetadatasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.documentId,
+      referencedTable: $db.documentMetadatas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DocumentMetadatasTableOrderingComposer(
+            $db: $db,
+            $table: $db.documentMetadatas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DocumentViewsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DocumentViewsTable> {
+  $$DocumentViewsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get x =>
+      $composableBuilder(column: $table.x, builder: (column) => column);
+
+  GeneratedColumn<double> get y =>
+      $composableBuilder(column: $table.y, builder: (column) => column);
+
+  GeneratedColumn<double> get zoom =>
+      $composableBuilder(column: $table.zoom, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get lightPng =>
+      $composableBuilder(column: $table.lightPng, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get darkPng =>
+      $composableBuilder(column: $table.darkPng, builder: (column) => column);
+
+  $$DocumentMetadatasTableAnnotationComposer get documentId {
+    final $$DocumentMetadatasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.documentId,
+          referencedTable: $db.documentMetadatas,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$DocumentMetadatasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.documentMetadatas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$DocumentViewsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DocumentViewsTable,
+          DocumentViewRow,
+          $$DocumentViewsTableFilterComposer,
+          $$DocumentViewsTableOrderingComposer,
+          $$DocumentViewsTableAnnotationComposer,
+          $$DocumentViewsTableCreateCompanionBuilder,
+          $$DocumentViewsTableUpdateCompanionBuilder,
+          (DocumentViewRow, $$DocumentViewsTableReferences),
+          DocumentViewRow,
+          PrefetchHooks Function({bool documentId})
+        > {
+  $$DocumentViewsTableTableManager(_$AppDatabase db, $DocumentViewsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentViewsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DocumentViewsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DocumentViewsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> documentId = const Value.absent(),
+                Value<double> x = const Value.absent(),
+                Value<double> y = const Value.absent(),
+                Value<double> zoom = const Value.absent(),
+                Value<Uint8List?> lightPng = const Value.absent(),
+                Value<Uint8List?> darkPng = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentViewsCompanion(
+                documentId: documentId,
+                x: x,
+                y: y,
+                zoom: zoom,
+                lightPng: lightPng,
+                darkPng: darkPng,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String documentId,
+                required double x,
+                required double y,
+                required double zoom,
+                Value<Uint8List?> lightPng = const Value.absent(),
+                Value<Uint8List?> darkPng = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentViewsCompanion.insert(
+                documentId: documentId,
+                x: x,
+                y: y,
+                zoom: zoom,
+                lightPng: lightPng,
+                darkPng: darkPng,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DocumentViewsTable, DocumentViewRow>(table),
+                  $$DocumentViewsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({documentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (documentId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.documentId,
+                        referencedTable: $$DocumentViewsTableReferences
+                            ._documentIdTable(db),
+                        referencedColumn: $$DocumentViewsTableReferences
+                            ._documentIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DocumentViewsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DocumentViewsTable,
+      DocumentViewRow,
+      $$DocumentViewsTableFilterComposer,
+      $$DocumentViewsTableOrderingComposer,
+      $$DocumentViewsTableAnnotationComposer,
+      $$DocumentViewsTableCreateCompanionBuilder,
+      $$DocumentViewsTableUpdateCompanionBuilder,
+      (DocumentViewRow, $$DocumentViewsTableReferences),
+      DocumentViewRow,
       PrefetchHooks Function({bool documentId})
     >;
 typedef $$ImagesTableCreateCompanionBuilder = ImagesCompanion Function({
@@ -3198,6 +3986,8 @@ class $AppDatabaseManager {
       $$DocumentMetadatasTableTableManager(_db, _db.documentMetadatas);
   $$DocumentBodiesTableTableManager get documentBodies =>
       $$DocumentBodiesTableTableManager(_db, _db.documentBodies);
+  $$DocumentViewsTableTableManager get documentViews =>
+      $$DocumentViewsTableTableManager(_db, _db.documentViews);
   $$ImagesTableTableManager get images =>
       $$ImagesTableTableManager(_db, _db.images);
   $$ImageRefsTableTableManager get imageRefs =>

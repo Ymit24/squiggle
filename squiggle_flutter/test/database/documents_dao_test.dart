@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Brightness;
 
 import 'package:data_models/data_models.dart' as data;
 import 'package:drift/drift.dart' show Value;
@@ -100,26 +102,95 @@ void main() {
       expect((await dao().list()).single.updatedAt.isAtSameMomentAs(now), true);
     });
 
-    test('an untouched save writes the body but keeps updatedAt', () async {
+    test('saving the camera leaves the body and updatedAt alone', () async {
       final info = await dao().create(name: 'Doc');
+      final bodies = database.select(database.documentBodies);
+      final before = await bodies.getSingle();
 
       now = now.add(const Duration(hours: 1));
-      await dao().save(
+      await dao().saveCamera(
         info.id,
-        data.Document(
-          session: const data.DocumentSession(
-            camera: data.CameraView(x: 4, y: 5, zoom: 2),
-          ),
-        ),
-        touch: false,
+        const data.CameraView(x: 4, y: 5, zoom: 2),
       );
 
+      expect(await bodies.getSingle(), before);
       expect(
         (await dao().list()).single.updatedAt.isAtSameMomentAs(info.updatedAt),
         true,
       );
-      expect((await dao().load(info.id))!.session.camera.zoom, 2);
+      final camera = (await dao().load(info.id))!.session.camera!;
+      expect((camera.x, camera.y, camera.zoom), (4, 5, 2));
     });
+
+    test(
+      'a camera in a body from before views existed is still used',
+      () async {
+        final info = await dao().create(name: 'Doc');
+        await database.delete(database.documentViews).go();
+        Future<void> storeSession(Map<String, dynamic> session) => database
+            .update(database.documentBodies)
+            .write(
+              DocumentBodiesCompanion(
+                body: Value(
+                  jsonEncode({
+                    ...jsonDecode(data.Document().encode()) as Map,
+                    'session': session,
+                  }),
+                ),
+              ),
+            );
+
+        await storeSession({
+          'camera': {'x': 7, 'y': 8, 'zoom': 3},
+        });
+        expect((await dao().load(info.id))!.session.camera!.x, 7);
+
+        await storeSession({});
+        expect((await dao().load(info.id))!.session.camera, isNull);
+      },
+    );
+
+    test('a thumbnail lasts until the body or camera changes', () async {
+      final info = await dao().create(name: 'Doc');
+      const camera = data.CameraView(x: 1);
+      final png = Uint8List.fromList([1, 2, 3]);
+      Future<void> draw() =>
+          dao().saveThumbnail(info.id, camera, Brightness.dark, png);
+      Future<Uint8List?> stored(Brightness brightness) =>
+          dao().loadThumbnail(info.id, brightness);
+
+      await draw();
+      await dao().rename(info.id, 'Renamed');
+      expect(await stored(Brightness.dark), png);
+      expect(await stored(Brightness.light), isNull);
+
+      await dao().saveCamera(info.id, camera);
+      expect(await stored(Brightness.dark), isNull);
+
+      await draw();
+      await dao().save(info.id, data.Document());
+      expect(await stored(Brightness.dark), isNull);
+    });
+
+    test(
+      'a thumbnail only sets the camera of a document without one',
+      () async {
+        final info = await dao().create(name: 'Doc');
+        Future<void> drawAt(double x) => dao().saveThumbnail(
+          info.id,
+          data.CameraView(x: x),
+          Brightness.light,
+          Uint8List(1),
+        );
+
+        await drawAt(9);
+        expect((await dao().load(info.id))!.session.camera!.x, 0);
+
+        await database.delete(database.documentViews).go();
+        await drawAt(9);
+        expect((await dao().load(info.id))!.session.camera!.x, 9);
+      },
+    );
 
     test('save rebuilds image references', () async {
       final info = await dao().create(name: 'Doc');
@@ -157,8 +228,16 @@ void main() {
       await storeImages(['a']);
 
       await dao().save(info.id, data.Document(nodes: [_image(1, 'a')]));
+      await dao().saveCamera(info.id, const data.CameraView());
+      await dao().saveThumbnail(
+        info.id,
+        const data.CameraView(),
+        Brightness.dark,
+        Uint8List(1),
+      );
 
       expect(await database.select(database.documentBodies).get(), isEmpty);
+      expect(await database.select(database.documentViews).get(), isEmpty);
       expect(await database.select(database.imageRefs).get(), isEmpty);
     });
 
@@ -176,6 +255,8 @@ void main() {
       expect(bodies.map((body) => body.documentId), [kept.id]);
       final refs = await database.select(database.imageRefs).get();
       expect(refs.map((ref) => ref.documentId), [kept.id]);
+      final views = await database.select(database.documentViews).get();
+      expect(views.map((view) => view.documentId), [kept.id]);
     });
 
     test('load throws on an undecodable body and keeps the row', () async {
