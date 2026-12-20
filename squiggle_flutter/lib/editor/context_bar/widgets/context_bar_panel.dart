@@ -44,7 +44,7 @@ class ContextBarPanel extends StatelessWidget {
 
       return Container(
         decoration: theme.decorations.floatingPanel(),
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(6),
         child: IntrinsicWidth(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -57,15 +57,14 @@ class ContextBarPanel extends StatelessWidget {
                 fields: fields,
                 onOpen: (value) => tab.value = value,
               ),
-              Divider(height: 11, thickness: 1, color: theme.colors.surface0),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(5, 3, 5, 4),
-                child: Stack(
-                  children: [
-                    for (final tab in tabs)
-                      _buildControls(tab, fields, isOpen: tab == open),
-                  ],
-                ),
+              Divider(height: 13, thickness: 1, color: theme.colors.surface0),
+              Stack(
+                // Each tab's controls fill the width, whichever set it.
+                fit: StackFit.passthrough,
+                children: [
+                  for (final tab in tabs)
+                    _buildControls(tab, fields, isOpen: tab == open),
+                ],
               ),
             ],
           ),

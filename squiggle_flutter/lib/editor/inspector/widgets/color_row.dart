@@ -26,7 +26,7 @@ class ColorRow extends StatelessWidget {
   final int? activePresetIndex;
   final ValueChanged<int> onPresetSelected;
 
-  /// Lays round swatches on one line instead of wrapping square ones.
+  /// Spreads round swatches over one line instead of wrapping square ones.
   final bool singleLine;
 
   @override
@@ -45,16 +45,11 @@ class ColorRow extends StatelessWidget {
     ];
     if (singleLine) {
       return Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: gap,
         children: swatches,
       );
     }
-    return Wrap(
-      spacing: gap,
-      // The ring around the active color needs a little more room between rows.
-      runSpacing: gap + 3,
-      children: swatches,
-    );
+    return Wrap(spacing: gap, runSpacing: gap, children: swatches);
   }
 }

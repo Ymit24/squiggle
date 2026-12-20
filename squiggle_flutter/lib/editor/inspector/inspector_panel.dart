@@ -45,7 +45,6 @@ class InspectorPanel extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
                   horizontal: theme.spacing.panelPadding,
-                  vertical: 4,
                 ),
                 child: DividedColumn(
                   children: [

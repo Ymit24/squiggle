@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/squiggle_tooltip.dart';
 
@@ -21,7 +20,7 @@ class FillOpacitySelector extends StatelessWidget {
     final value = opacity.clamp(0.0, 1.0).toDouble();
 
     return SizedBox(
-      height: inspectorControlHeight,
+      height: 16,
       child: Row(
         spacing: theme.spacing.panelLabelSpacing,
         children: [

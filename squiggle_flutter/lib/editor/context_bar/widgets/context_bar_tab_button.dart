@@ -73,7 +73,7 @@ class _ContextBarTabButtonState extends State<ContextBarTabButton> {
               borderRadius: BorderRadius.circular(theme.radii.button),
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               spacing: 6,
               children: [
                 widget.child,

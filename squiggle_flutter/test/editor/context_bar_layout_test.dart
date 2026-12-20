@@ -3,8 +3,10 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/context_bar/context_bar_layout.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
+import 'package:squiggle_flutter/theme/squiggle_spacing.dart';
 import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 
 void main() {
@@ -31,6 +33,7 @@ void main() {
   });
 
   test('stays in the viewport, clear of the toolbar and the panel', () {
+    const panelRight = kOverlaySide + inspectorWidth;
     for (final selection in const [
       Rect.fromLTWH(0, 300, 50, 50),
       Rect.fromLTWH(1230, 300, 50, 50),
@@ -39,7 +42,7 @@ void main() {
       Rect.fromLTWH(600, -90, 200, 100),
     ]) {
       final placed = place(selection);
-      expect(placed.left, greaterThanOrEqualTo(248), reason: '$selection');
+      expect(placed.left, greaterThan(panelRight), reason: '$selection');
       expect(placed.right, lessThanOrEqualTo(1260), reason: '$selection');
       expect(placed.top, greaterThanOrEqualTo(66), reason: '$selection');
       expect(placed.bottom, lessThanOrEqualTo(780), reason: '$selection');

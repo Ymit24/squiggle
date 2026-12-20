@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_commands.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_field_reset_button.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/divided_column.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_group_row.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_titled_group.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/text_position_selector.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
@@ -32,7 +32,7 @@ class InspectorFieldGroups extends StatelessWidget {
       children: [
         for (final group in InspectorGroup.values)
           if (byGroup[group] case final fields?)
-            InspectorGroupRow(
+            InspectorTitledGroup(
               label: group.label,
               action: _buildReset(fields),
               child: _buildControls(context, fields),
@@ -57,16 +57,19 @@ class InspectorFieldGroups extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      spacing: inspectorControlGap + 1,
+      spacing: inspectorRowGap,
       children: [
         for (final run in rows)
           for (final pair in run.slices(2))
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: inspectorControlGap,
-              children: [
-                for (final control in pair) Expanded(child: control.widget),
-              ],
+            // Controls side by side share the height of the taller one.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: inspectorColumnGap,
+                children: [
+                  for (final control in pair) Expanded(child: control.widget),
+                ],
+              ),
             ),
       ],
     );

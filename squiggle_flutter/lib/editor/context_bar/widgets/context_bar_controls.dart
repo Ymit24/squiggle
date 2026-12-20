@@ -9,10 +9,8 @@ import 'package:squiggle_flutter/editor/layout_commands.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 
-/// Width of one icon in a row of actions.
-const contextBarActionWidth = 28.0;
-
-/// The second row of the context bar: the controls of one [tab].
+/// The second row of the context bar: the controls of one [tab], sharing its
+/// whole width.
 class ContextBarControls extends StatelessWidget {
   const ContextBarControls({
     super.key,
@@ -21,7 +19,7 @@ class ContextBarControls extends StatelessWidget {
     required this.fields,
   });
 
-  static const _segmentsWidth = 94.0;
+  static const _minSegmentsWidth = 84.0;
 
   final EditorContext editorContext;
   final ContextBarTab tab;
@@ -31,8 +29,7 @@ class ContextBarControls extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: inspectorControlHeight,
     child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 10,
+      spacing: 8,
       children: tab == ContextBarTab.arrange
           ? _arrangeActions()
           : [for (final field in fields) _buildField(context, field)],
@@ -41,28 +38,31 @@ class ContextBarControls extends StatelessWidget {
 
   Widget _buildField(BuildContext context, InspectorField field) {
     if (field is InspectorColorField) {
-      return field.buildPalette(
+      final palette = field.buildPalette(
         context,
         (color) => _apply(field, color),
         singleLine: true,
       );
+      // Beside another control the swatches stay close together.
+      return fields.length == 1 ? Expanded(child: palette) : palette;
     }
-    return SizedBox(
-      width: _segmentsWidth,
-      child: field.build(context, (dynamic value) => _apply(field, value)),
+    return Expanded(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: _minSegmentsWidth),
+        child: field.build(context, (dynamic value) => _apply(field, value)),
+      ),
     );
   }
 
   List<Widget> _arrangeActions() => [
-    SizedBox(
-      width: 6 * contextBarActionWidth,
+    Expanded(
+      flex: 3,
       child: NodeAlignSelector(
         onAlign: (alignment) => alignSelection(editorContext, alignment),
       ),
     ),
     if (canDistributeSelection(editorContext))
-      SizedBox(
-        width: 2 * contextBarActionWidth,
+      Expanded(
         child: NodeDistributeSelector(
           onDistribute: (distribution) =>
               distributeSelection(editorContext, distribution),

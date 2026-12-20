@@ -47,12 +47,7 @@ class _BrushPickerState extends State<BrushPicker> {
             controller: _picker,
             consumeOutsideTap: false,
             // Line the menu up with the panel's left edge.
-            alignmentOffset: Offset(
-              -theme.spacing.panelPadding -
-                  inspectorLabelWidth -
-                  theme.spacing.panelLabelSpacing,
-              4,
-            ),
+            alignmentOffset: Offset(-theme.spacing.panelPadding, 4),
             style: theme.menuStyle().copyWith(
               fixedSize: const WidgetStatePropertyAll(Size.fromWidth(width)),
             ),

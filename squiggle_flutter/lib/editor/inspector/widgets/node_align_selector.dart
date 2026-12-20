@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
 
 /// One-click alignment actions in equal widths.
@@ -14,19 +14,12 @@ class NodeAlignSelector extends StatelessWidget {
   final ValueChanged<NodeAlignment> onAlign;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final alignment in alignments)
-        Expanded(
-          child: InspectorOption(
-            tooltip: _alignmentTooltip(alignment),
-            selectable: false,
-            onPressed: () => onAlign(alignment),
-            builder: (color) =>
-                Icon(_alignmentIcon(alignment), size: 16, color: color),
-          ),
-        ),
-    ],
+  Widget build(BuildContext context) => InspectorSegments.actions(
+    options: alignments,
+    tooltipFor: _alignmentTooltip,
+    onSelected: onAlign,
+    builder: (alignment, color) =>
+        Icon(_alignmentIcon(alignment), size: 16, color: color),
   );
 }
 

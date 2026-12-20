@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
-/// Picks one of a few options laid side by side in equal segments.
+/// A few options side by side in equal segments, to pick from or to act with.
 class InspectorSegments<T> extends StatelessWidget {
   const InspectorSegments({
     super.key,
@@ -11,7 +11,17 @@ class InspectorSegments<T> extends StatelessWidget {
     required this.tooltipFor,
     required this.onSelected,
     required this.builder,
-  });
+  }) : _isAction = false;
+
+  /// Runs an action per press, with nothing to highlight in between.
+  const InspectorSegments.actions({
+    super.key,
+    required this.options,
+    required this.tooltipFor,
+    required this.onSelected,
+    required this.builder,
+  }) : active = null,
+       _isAction = true;
 
   final List<T> options;
 
@@ -20,6 +30,7 @@ class InspectorSegments<T> extends StatelessWidget {
   final String Function(T option) tooltipFor;
   final ValueChanged<T> onSelected;
   final Widget Function(T option, Color color) builder;
+  final bool _isAction;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +47,7 @@ class InspectorSegments<T> extends StatelessWidget {
               child: InspectorOption(
                 tooltip: tooltipFor(option),
                 isActive: active == option,
+                selectable: !_isAction,
                 onPressed: () => onSelected(option),
                 builder: (color) => builder(option, color),
               ),

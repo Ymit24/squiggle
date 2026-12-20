@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/context_bar/context_bar_tab.dart';
-import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_controls.dart';
 import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_tab_button.dart';
 import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_tab_preview.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
@@ -36,20 +35,25 @@ class ContextBarTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    spacing: 1,
+    spacing: 2,
     children: [
       for (final tab in tabs) ...[
         if (tab == ContextBarTab.arrange) ..._buildQuickAlignments(context),
-        ContextBarTabButton(
-          key: ValueKey(tab),
-          label: tab.labelFor(fields),
-          showLabel: tab != ContextBarTab.arrange,
-          isOpen: tab == open,
-          onOpen: () => onOpen(tab),
-          child: ContextBarTabPreview(tab: tab, fields: fields),
-        ),
+        if (tab == ContextBarTab.arrange)
+          _buildTab(tab)
+        else
+          Expanded(child: _buildTab(tab)),
       ],
     ],
+  );
+
+  Widget _buildTab(ContextBarTab tab) => ContextBarTabButton(
+    key: ValueKey(tab),
+    label: tab.labelFor(fields),
+    showLabel: tab != ContextBarTab.arrange,
+    isOpen: tab == open,
+    onOpen: () => onOpen(tab),
+    child: ContextBarTabPreview(tab: tab, fields: fields),
   );
 
   List<Widget> _buildQuickAlignments(BuildContext context) => [
@@ -60,7 +64,7 @@ class ContextBarTabs extends StatelessWidget {
       color: context.squiggleTheme.colors.surface1,
     ),
     SizedBox(
-      width: _quickAlignments.length * contextBarActionWidth,
+      width: _quickAlignments.length * 28,
       child: NodeAlignSelector(
         alignments: _quickAlignments,
         onAlign: (alignment) => alignSelection(editorContext, alignment),

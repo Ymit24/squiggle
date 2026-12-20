@@ -4,13 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/context_bar/context_bar_tab.dart';
+import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_controls.dart';
 import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_panel.dart';
 import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_tab_button.dart';
 import 'package:squiggle_flutter/editor/editor.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_panel.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/color_row.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/fill_opacity_selector.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/text_position_cell.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/text_position_selector.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -25,6 +30,22 @@ final _bar = find.byType(ContextBarPanel);
 Finder _tabButton(ContextBarTab tab) => find.byWidgetPredicate(
   (widget) => widget is ContextBarTabButton && widget.key == ValueKey(tab),
 );
+
+Finder _controlsOf(ContextBarTab tab) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is ContextBarControls && widget.tab == tab,
+  ),
+  matching: _controls,
+);
+
+final _controls = find.byWidgetPredicate(
+  (widget) => widget is StyleColorSwatch || widget is InspectorOption,
+);
+
+Rect _span(WidgetTester tester, Finder finder) => [
+  for (final element in finder.evaluate())
+    tester.getRect(find.byWidget(element.widget)),
+].reduce((a, b) => a.expandToInclude(b));
 
 Feature _rect(Offset origin, {Color fill = const Color(0xFF2A4278)}) => Feature(
   origin: origin,
@@ -129,6 +150,22 @@ void main() {
         for (final other in tabs) {
           expect(tester.getRect(_tabButton(other)), places[other]);
         }
+        final controls = tester.getRect(
+          find.byWidgetPredicate(
+            (widget) => widget is ContextBarControls && widget.tab == tab,
+          ),
+        );
+        final ends = _span(tester, _controlsOf(tab));
+        expect(ends.left, controls.left, reason: '$name, $tab');
+        expect(
+          ends.right,
+          closeTo(controls.right, 0.01),
+          reason: '$name, $tab',
+        );
+        expect(
+          controls.left - size.left,
+          closeTo(size.right - controls.right, 0.01),
+        );
       }
       await tester.pumpWidget(const SizedBox.shrink());
     }
@@ -345,6 +382,40 @@ void main() {
       _rect(const Offset(760, 400), fill: darkStylePresets[2].fillColor),
     ]);
     expect(active(), ['Blue']);
+  });
+
+  testWidgets('every row of the panel spans the same width', (tester) async {
+    await mount(tester, [
+      for (final x in [400.0, 620.0, 840.0]) _rect(Offset(x, 400)),
+    ]);
+    final panel = tester.getRect(find.byType(InspectorPanel));
+    final rows = find.descendant(
+      of: find.byType(InspectorPanel),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is ColorRow || widget is FillOpacitySelector,
+      ),
+    );
+    final controls = find.descendant(
+      of: find.byType(InspectorPanel),
+      matching: _controls,
+    );
+    final byRow = <double, Rect>{};
+    for (final element in [...controls.evaluate(), ...rows.evaluate()]) {
+      final rect = tester.getRect(find.byWidget(element.widget));
+      byRow.update(
+        rect.top,
+        (row) => row.expandToInclude(rect),
+        ifAbsent: () => rect,
+      );
+    }
+    expect(byRow.length, greaterThan(7));
+    // Text size shares its row with the position grid.
+    final position = tester.getRect(find.byType(TextPositionSelector));
+    for (final row in byRow.values) {
+      final right = row.top == position.top ? position.right : row.right;
+      expect(row.left, closeTo(panel.left + 12, 0.01));
+      expect(right, closeTo(panel.right - 12, 0.01));
+    }
   });
 
   testWidgets('marks Black as the fill of a new shape', (tester) async {

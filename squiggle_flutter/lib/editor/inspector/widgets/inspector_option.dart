@@ -3,7 +3,7 @@ import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/squiggle_tooltip.dart';
 
-/// A flat button that fills the width it is given: one option of a segmented
+/// A flat button that fills the space it is given: one option of a segmented
 /// control, or a one-off action when [selectable] is false.
 class InspectorOption extends StatefulWidget {
   const InspectorOption({
@@ -50,7 +50,9 @@ class _InspectorOptionState extends State<InspectorOption> {
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
               duration: inspectorMotion,
-              height: inspectorControlHeight,
+              constraints: const BoxConstraints(
+                minHeight: inspectorControlHeight,
+              ),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: _background(theme),

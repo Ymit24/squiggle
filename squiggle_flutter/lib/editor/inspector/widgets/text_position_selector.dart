@@ -22,7 +22,7 @@ class TextPositionSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.squiggleTheme;
     return Container(
-      height: 56,
+      height: 48,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: theme.colors.base,
