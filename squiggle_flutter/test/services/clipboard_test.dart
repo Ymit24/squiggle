@@ -4,8 +4,12 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
+import 'package:squiggle_flutter/editor/history/history.dart';
+import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
+import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/models/node_binding.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/services/clipboard.dart';
@@ -205,6 +209,67 @@ void main() {
       encodeNodesForClipboard(NodeFragment(nodes: [image], groups: []), source),
       throwsStateError,
     );
+  });
+
+  group('bindings', () {
+    late Document document;
+    late Feature circle;
+    late Feature rect;
+    late Feature line;
+
+    setUp(() {
+      document = Document();
+      Feature shape(double x, FeatureKind kind) => document.addNode(
+        Feature(origin: Offset(x, 0), size: const Size(100, 100), kind: kind),
+      );
+      circle = shape(0, FeatureKindCircle());
+      rect = shape(300, FeatureKindRectangle());
+      line = document.addNode(
+        Feature(
+          origin: const Offset(100, 50),
+          size: Size.zero,
+          kind: FeatureKindPolyline(
+            const [Offset.zero, Offset(200, 0)],
+            startBinding: NodeBinding(circle.id),
+            endBinding: NodeBinding(rect.id),
+          ),
+        ),
+      );
+    });
+
+    /// Copies [nodes], then pastes them into [document] the way paste does.
+    Future<List<Node>> roundTrip(List<Node> nodes) async {
+      final payload = await encodeNodesForClipboard(
+        NodeFragment.copy(document, nodes.map((node) => node.id)),
+        source,
+      );
+      final decoded = (await decodeNodesFromClipboard(payload, target))!;
+      late InsertedCopies copies;
+      History(document: document).run('Paste', (transaction) {
+        copies = decoded.insertInto(transaction, index: document.nodes.length);
+        retargetCopies(document, copies.copiesById);
+      });
+      return copies.topLevel.map(document.requireNodeById).toList();
+    }
+
+    test('a pasted line binds to the pasted shapes', () async {
+      final [newCircle, newRect, newLine] = await roundTrip([
+        circle,
+        rect,
+        line,
+      ]);
+      expect(newLine.references, [newCircle.id, newRect.id]);
+      expect(newCircle.id, isNot(circle.id));
+    });
+
+    test('a line pasted alone keeps its shape and is unbound', () async {
+      final newLine = (await roundTrip([line])).single as Feature;
+      expect(newLine.references, isEmpty);
+      expect((newLine.kind as FeatureKindPolyline).vertices(newLine), [
+        const Offset(100, 50),
+        const Offset(300, 50),
+      ]);
+    });
   });
 }
 

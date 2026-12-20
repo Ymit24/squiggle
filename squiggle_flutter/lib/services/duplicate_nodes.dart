@@ -20,12 +20,16 @@ List<NodeId> duplicateUnits({
   // Insert from the top down so earlier insertions do not shift later ones.
   final sources = ids.toList()
     ..sort((a, b) => topIndex(b).compareTo(topIndex(a)));
-  return [
+  final inserted = [
     for (final id in sources)
-      ...NodeFragment.copy(document, [
+      NodeFragment.copy(document, [
         id,
       ]).insertInto(transaction, index: topIndex(id) + 1, offset: offset),
   ];
+  retargetCopies(document, {
+    for (final copies in inserted) ...copies.copiesById,
+  });
+  return [for (final copies in inserted) ...copies.topLevel];
 }
 
 bool canDuplicateSelectedNodes(EditorContext context) =>

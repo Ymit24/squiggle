@@ -61,21 +61,11 @@ class ClickNodeState extends SelectInteractionState {
   }) {
     final selection = ResolvedSelection.of(context);
     if (selection.isEmpty) return;
-    parent.beginTransaction(
-      context,
-      modifiers.alt ? 'Duplicate selection' : 'Move selection',
-      selection.nodes,
-    );
+    if (!modifiers.alt) {
+      parent.beginTransaction(context, 'Move selection', selection.nodes);
+    }
     final state = modifiers.alt
-        ? DuplicateState(
-            parent: parent,
-            start: _start,
-            units: selection.units,
-            originsAtDragStart: {
-              for (final node in selection.nodes) node.id: node.origin,
-            },
-            selectionAlreadyMoved: false,
-          )
+        ? DuplicateState(parent: parent, start: _start)
         : TranslateState(
             parent: parent,
             selectedNodes: selection.nodes,

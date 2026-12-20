@@ -3,10 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
+import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/models/node_binding.dart';
+import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
 import 'package:squiggle_flutter/painting/fill_painter.dart';
 import 'package:squiggle_flutter/painting/stroke_painter.dart';
@@ -24,6 +28,9 @@ part 'feature_kind_rectangle.dart';
 part 'feature_kind_text.dart';
 
 sealed class FeatureKind {
+  /// Other nodes this shape refers to by id.
+  Iterable<NodeId> get references => const [];
+
   Map<String, dynamic> toDataModel();
 
   /// Style fields for the inspector and brushes. With [feature], edits also
@@ -55,6 +62,17 @@ sealed class FeatureKind {
       feature.frame().overlaps(rect);
 
   void applyBounds(Feature feature, Rect bounds) => feature.setBounds(bounds);
+
+  /// Where a ray from the feature's center toward [localPoint] crosses this
+  /// shape's outline, both in the feature's unrotated frame.
+  Offset outlinePointToward(Feature feature, Offset localPoint) =>
+      rectOutlinePointToward(boundsFor(feature), localPoint);
+
+  /// See [Node.remapReferences].
+  void remapReferences(NodeId? Function(NodeId id) remap) {}
+
+  /// See [Node.followReferences].
+  void followReferences(Feature feature, Document document) {}
 
   void paint(
     Feature feature,

@@ -122,6 +122,7 @@ class SelectTool extends Tool {
       camera,
       modifiers: modifiers,
     );
+    if (_hasTransaction) context.history.active.settle();
     // TODO: Update how change detection works to not be bool response based.
     return true;
   }

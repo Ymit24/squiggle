@@ -22,4 +22,14 @@ class IdleState extends InteractionState<CreateLineTool> {
       context,
     );
   }
+
+  @override
+  void onPointerHover(
+    EditorContext context,
+    Offset worldPosition,
+    Camera camera, {
+    required PointerModifiers modifiers,
+  }) {
+    parent.ends.hover(context, worldPosition);
+  }
 }

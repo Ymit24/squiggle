@@ -11,6 +11,19 @@ import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
+/// Detaches selected nodes from the nodes they follow but are not dragged with,
+/// such as an arrow pulled off its shapes. Nodes dragged along inside a group
+/// stay attached.
+void detachDraggedSelection(EditorContext context) {
+  final selection = ResolvedSelection.of(context);
+  final dragged = {for (final node in selection.nodes) node.id};
+  for (final id in selection.units) {
+    context.document
+        .nodeById(id)
+        ?.remapReferences((target) => dragged.contains(target) ? target : null);
+  }
+}
+
 /// What the pointer is over. With [deep] (Ctrl/Cmd held), nodes inside
 /// groups are targeted directly.
 HitTarget getTargetUnderCursor(

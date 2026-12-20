@@ -1,5 +1,9 @@
 part of 'feature_kind.dart';
 
+/// How far a bound end may sit from its target, in world units, before it is
+/// moved. Keeps rounding alone from counting as a change to the line.
+const double _followTolerance = 1e-6;
+
 final class FeatureKindPolyline extends FeatureKind
     with
         StrokeColorCapable,
@@ -18,6 +22,8 @@ final class FeatureKindPolyline extends FeatureKind
     this.fillColor = defaultFeatureFillColor,
     this.fillOpacity = defaultFillOpacity,
     this.fillType = FillType.solid,
+    this.startBinding,
+    this.endBinding,
   }) : localPoints = List.of(localPoints);
 
   factory FeatureKindPolyline.fromDataModel(Map<String, dynamic> content) =>
@@ -37,6 +43,8 @@ final class FeatureKindPolyline extends FeatureKind
             : defaultFeatureFillColor,
         fillOpacity: _fillOpacityFromDataModel(content),
         fillType: _fillTypeFromDataModel(content),
+        startBinding: _bindingFromDataModel(content['startBinding']),
+        endBinding: _bindingFromDataModel(content['endBinding']),
       );
 
   List<Offset> localPoints;
@@ -63,6 +71,17 @@ final class FeatureKindPolyline extends FeatureKind
 
   @override
   FillType fillType;
+
+  /// What the first and last points are attached to. Only open lines have
+  /// ends, so a closed shape has no bindings.
+  NodeBinding? startBinding;
+  NodeBinding? endBinding;
+
+  @override
+  Iterable<NodeId> get references => [
+    ?startBinding?.targetId,
+    ?endBinding?.targetId,
+  ];
 
   /// Closing needs at least a triangle to enclose any area.
   bool get canClose => localPoints.length >= 3;
@@ -100,6 +119,8 @@ final class FeatureKindPolyline extends FeatureKind
     'fillColor': fillColor.toARGB32(),
     'fillOpacity': fillOpacity,
     'fillType': fillType.name,
+    'startBinding': ?startBinding?.toDataModel(),
+    'endBinding': ?endBinding?.toDataModel(),
   };
 
   @override
@@ -114,6 +135,8 @@ final class FeatureKindPolyline extends FeatureKind
     fillColor: fillColor,
     fillOpacity: fillOpacity,
     fillType: fillType,
+    startBinding: startBinding,
+    endBinding: endBinding,
   );
 
   void setGeometry(
@@ -128,6 +151,7 @@ final class FeatureKindPolyline extends FeatureKind
 
   void setClosed(Feature feature, bool value) {
     isClosed = value;
+    if (value) startBinding = endBinding = null;
     // Arrow caps pad the bounds only while the line is open.
     feature.size = feature.bounds().size;
   }
@@ -173,6 +197,52 @@ final class FeatureKindPolyline extends FeatureKind
       ),
     );
   }
+
+  @override
+  void remapReferences(NodeId? Function(NodeId id) remap) {
+    NodeBinding? remapped(NodeBinding? binding) => switch (binding) {
+      NodeBinding(:final targetId) => switch (remap(targetId)) {
+        final id? => NodeBinding(id),
+        null => null,
+      },
+      null => null,
+    };
+    startBinding = remapped(startBinding);
+    endBinding = remapped(endBinding);
+  }
+
+  /// Moves bound ends onto their targets, and unbinds ends whose target is
+  /// gone or can no longer be bound to. Those ends stay where they are.
+  @override
+  void followReferences(Feature feature, Document document) {
+    Feature? target(NodeId? id) => switch (document.featureById(id ?? noId)) {
+      final feature? when canBindTo(feature) => feature,
+      _ => null,
+    };
+    remapReferences((id) => target(id)?.id);
+    if (references.isEmpty || localPoints.length < 2) return;
+
+    final points = vertices(feature);
+    final resolved = resolveBoundEnds(
+      points,
+      start: target(startBinding?.targetId),
+      end: target(endBinding?.targetId),
+    );
+    for (final index in [0, points.length - 1]) {
+      if ((resolved[index] - points[index]).distance > _followTolerance) {
+        setPoint(feature, index, resolved[index]);
+      }
+    }
+  }
+
+  @override
+  Offset outlinePointToward(Feature feature, Offset localPoint) => isClosed
+      ? polygonOutlinePointToward(
+          _segments(worldPoints(feature.origin, localPoints)),
+          boundsFor(feature).center,
+          localPoint,
+        )
+      : super.outlinePointToward(feature, localPoint);
 
   @override
   Rect boundsFor(Feature feature) {
@@ -349,6 +419,10 @@ final class FeatureKindPolyline extends FeatureKind
       ],
     ];
   }
+
+  static NodeBinding? _bindingFromDataModel(Object? raw) => raw == null
+      ? null
+      : NodeBinding.fromDataModel(Map<String, dynamic>.from(raw as Map));
 
   static LineEndCap _endCapFromDataModel(
     Map<String, dynamic> content,
