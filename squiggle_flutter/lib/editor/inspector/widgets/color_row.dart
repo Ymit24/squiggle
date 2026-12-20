@@ -14,6 +14,7 @@ class ColorRow extends StatelessWidget {
     required this.names,
     required this.activePresetIndex,
     required this.onPresetSelected,
+    this.singleLine = false,
   });
 
   final List<Color> presets;
@@ -25,22 +26,30 @@ class ColorRow extends StatelessWidget {
   final int? activePresetIndex;
   final ValueChanged<int> onPresetSelected;
 
+  /// Spreads round swatches over one line instead of wrapping square ones.
+  final bool singleLine;
+
   @override
   Widget build(BuildContext context) {
     final gap = context.squiggleTheme.spacing.swatchGap;
-    return Wrap(
-      spacing: gap,
-      runSpacing: gap,
-      children: [
-        for (final (index, color) in presets.indexed)
-          StyleColorSwatch(
-            color: index == 0 ? null : color,
-            tooltip: names[index],
-            tooltipDetail: index == 0 ? null : hexColor(color),
-            isActive: activePresetIndex == index,
-            onPressed: () => onPresetSelected(index),
-          ),
-      ],
-    );
+    final swatches = [
+      for (final (index, color) in presets.indexed)
+        StyleColorSwatch(
+          color: index == 0 ? null : color,
+          tooltip: names[index],
+          tooltipDetail: index == 0 ? null : hexColor(color),
+          isActive: activePresetIndex == index,
+          onPressed: () => onPresetSelected(index),
+          shape: singleLine ? BoxShape.circle : BoxShape.rectangle,
+        ),
+    ];
+    if (singleLine) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: gap,
+        children: swatches,
+      );
+    }
+    return Wrap(spacing: gap, runSpacing: gap, children: swatches);
   }
 }

@@ -1,20 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:squiggle_flutter/editor/context_bar/context_bar_tab.dart';
+import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar_panel.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/fill_opacity_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/fill_type_selector.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_fields.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/stroke_type_selector.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(body: SingleChildScrollView(child: child)),
-    ),
-  );
+  /// Opens [tab] of the context bar with every node of [editor] selected.
+  Future<void> pumpBar(
+    WidgetTester tester,
+    EditorContext editor,
+    ContextBarTab tab,
+  ) async {
+    editor.selection.setSelection([
+      for (final node in editor.document.nodes) node.id,
+    ]);
+    final open = ValueNotifier(tab);
+    addTearDown(open.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: ContextBarPanel(editorContext: editor, tab: open),
+          ),
+        ),
+      ),
+    );
+  }
 
   Finder swatches() => find.descendant(
     of: find.byType(StrokeTypeSelector),
@@ -22,7 +39,7 @@ void main() {
   );
 
   testWidgets(
-    'selection inspector updates mixed shapes without changing drawing defaults',
+    'the context bar updates mixed shapes without changing drawing defaults',
     (tester) async {
       final kinds = <FeatureKind>[
         FeatureKindRectangle(),
@@ -41,12 +58,7 @@ void main() {
         for (final feature in features)
           (feature.kind as StrokeTypeCapable).strokeType,
       ];
-      Future<void> pumpInspector() => pump(
-        tester,
-        InspectorFields(editorContext: context, features: features),
-      );
-
-      await pumpInspector();
+      await pumpBar(tester, context, ContextBarTab.line);
       expect(swatches(), findsNWidgets(3));
       expect(
         tester
@@ -60,7 +72,7 @@ void main() {
         StrokeType.dotted,
         StrokeType.dotted,
       ]);
-      await pumpInspector();
+      await tester.pump();
       expect(tester.widget<InspectorOption>(swatches().at(2)).isActive, isTrue);
 
       context.undo();
@@ -99,18 +111,7 @@ void main() {
         for (final feature in features.take(2))
           (feature.kind as FillTypeCapable).fillType,
       ];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: InspectorFields(
-                editorContext: context,
-                features: features,
-              ),
-            ),
-          ),
-        ),
-      );
+      await pumpBar(tester, context, ContextBarTab.fill);
       final swatches = find.descendant(
         of: find.byType(FillTypeSelector),
         matching: find.byType(InspectorOption),
@@ -166,15 +167,7 @@ void main() {
         .map((feature) => (feature.kind as StrokeColorCapable).strokeColor)
         .toList();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: InspectorFields(editorContext: context, features: features),
-          ),
-        ),
-      ),
-    );
+    await pumpBar(tester, context, ContextBarTab.fill);
 
     expect(find.byType(FillOpacitySelector), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);

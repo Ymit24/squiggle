@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:squiggle_flutter/editor/context_bar/widgets/context_bar.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/text_edit/widgets/text_edit_overlay.dart';
 import 'package:squiggle_flutter/editor/widgets/document_canvas.dart';
@@ -72,6 +73,10 @@ class _DocumentViewportState extends State<DocumentViewport> {
                         ),
                       ),
                     ),
+                  ),
+                  ContextBar(
+                    editorContext: widget.editorContext,
+                    pointerClaims: _pointerClaims,
                   ),
                   if (session != null)
                     TextEditOverlay(

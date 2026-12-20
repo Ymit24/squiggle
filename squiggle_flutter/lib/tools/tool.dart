@@ -13,6 +13,9 @@ import 'package:squiggle_flutter/tools/editor_interaction.dart';
 abstract class Tool extends EditorInteraction {
   const Tool();
 
+  /// Whether a canvas gesture is under way, such as a drag or a marquee.
+  bool get isInteracting => false;
+
   /// Paints tool-specific overlays after the world transform is applied.
   ///
   /// Most overlays are world-space; selection and vertex handles use [camera]
