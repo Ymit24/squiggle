@@ -29,9 +29,6 @@ class SelectTool extends Tool {
   /// The unit a click would select, outlined while the pointer is over it.
   NodeId? hoveredId;
 
-  @override
-  bool get isInteracting => _activeInteractionState is! IdleInteractionState;
-
   void beginTransaction(EditorContext context, String label, List<Node> nodes) {
     context.history.begin(label);
     _hasTransaction = true;

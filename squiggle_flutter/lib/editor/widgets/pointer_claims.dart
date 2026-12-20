@@ -5,7 +5,6 @@ import 'package:flutter/gestures.dart';
 ///
 /// A claim is made on pointer-down and held until [release], because a drag
 /// that starts on a claimant keeps belonging to it after leaving its bounds.
-/// Hovering has no such grab, so each hover event is claimed on its own.
 class PointerClaims {
   final _claimed = <int>{};
 

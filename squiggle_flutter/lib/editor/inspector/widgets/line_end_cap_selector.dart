@@ -2,14 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
-/// The icon for [endCap] on the start or end of a line.
-IconData lineEndCapIcon(LineEndCap endCap, {required bool isStart}) =>
-    switch (endCap) {
-      LineEndCap.rounded => Icons.horizontal_rule_rounded,
-      LineEndCap.arrow when isStart => Icons.arrow_back_rounded,
-      LineEndCap.arrow => Icons.arrow_forward_rounded,
-    };
-
 class LineEndCapSelector extends StatelessWidget {
   const LineEndCapSelector({
     super.key,
@@ -33,7 +25,12 @@ class LineEndCapSelector extends StatelessWidget {
       LineEndCap.arrow => isStart ? 'Arrow start' : 'Arrow end',
     },
     onSelected: onEndCapSelected,
-    builder: (endCap, color) =>
-        Icon(lineEndCapIcon(endCap, isStart: isStart), size: 16, color: color),
+    builder: (endCap, color) => Icon(_iconFor(endCap), size: 16, color: color),
   );
+
+  IconData _iconFor(LineEndCap endCap) => switch (endCap) {
+    LineEndCap.rounded => Icons.horizontal_rule_rounded,
+    LineEndCap.arrow when isStart => Icons.arrow_back_rounded,
+    LineEndCap.arrow => Icons.arrow_forward_rounded,
+  };
 }

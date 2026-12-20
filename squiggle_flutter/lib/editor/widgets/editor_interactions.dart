@@ -160,10 +160,6 @@ class _EditorInteractionsState extends State<EditorInteractions>
   }
 
   void _onPointerHover(PointerHoverEvent event) {
-    if (_claims.isClaimed(event)) {
-      _claims.release(event);
-      return;
-    }
     _pointerInCanvas = _canvasLocal(event);
     final world = _screenToWorld(event);
     if (world == null) return;

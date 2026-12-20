@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
-import 'package:squiggle_flutter/editor/inspector/inspector_commands.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_groups.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 

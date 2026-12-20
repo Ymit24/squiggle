@@ -13,7 +13,6 @@ class StyleColorSwatch extends StatefulWidget {
     this.tooltipDetail,
     required this.isActive,
     required this.onPressed,
-    this.shape = BoxShape.rectangle,
   });
 
   /// The color to pick, or null for no color.
@@ -26,7 +25,6 @@ class StyleColorSwatch extends StatefulWidget {
   final String? tooltipDetail;
   final bool isActive;
   final VoidCallback onPressed;
-  final BoxShape shape;
 
   @override
   State<StyleColorSwatch> createState() => _StyleColorSwatchState();
@@ -64,10 +62,7 @@ class _StyleColorSwatchState extends State<StyleColorSwatch> {
       height: theme.spacing.swatchSize,
       decoration: BoxDecoration(
         color: widget.color ?? colors.surface0,
-        shape: widget.shape,
-        borderRadius: widget.shape == BoxShape.circle
-            ? null
-            : BorderRadius.circular(theme.radii.swatch),
+        borderRadius: BorderRadius.circular(theme.radii.swatch),
         border: Border.all(
           color: colors.text.withValues(alpha: _hovering ? 0.7 : 0.15),
           width: theme.spacing.swatchBorderWidth,

@@ -1,12 +1,14 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/inspector_commands.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_field_reset_button.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/divided_column.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_titled_group.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/text_position_selector.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
+
+/// New values keyed by the field they belong to.
+typedef InspectorChanges = Map<InspectorField, Object?>;
 
 /// [fields] under one name per [InspectorGroup], every option in view.
 class InspectorFieldGroups extends StatelessWidget {

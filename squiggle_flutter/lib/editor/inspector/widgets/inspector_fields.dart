@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
-import 'package:squiggle_flutter/editor/inspector/inspector_commands.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_groups.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
@@ -18,7 +17,12 @@ class InspectorFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InspectorFieldGroups(
     fields: InspectorField.byKeyForFeatures(features).values,
-    onChanged: (changes) =>
-        applyInspectorChanges(editorContext, features, changes),
+    onChanged: _applyChanges,
   );
+
+  void _applyChanges(InspectorChanges changes) =>
+      editorContext.history.run('Inspector Update', (transaction) {
+        transaction.watch(features);
+        changes.forEach((field, value) => field.apply(value));
+      });
 }

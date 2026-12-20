@@ -4,18 +4,13 @@ import 'package:squiggle_flutter/models/node_layout.dart';
 
 /// One-click alignment actions in equal widths.
 class NodeAlignSelector extends StatelessWidget {
-  const NodeAlignSelector({
-    super.key,
-    this.alignments = NodeAlignment.values,
-    required this.onAlign,
-  });
+  const NodeAlignSelector({super.key, required this.onAlign});
 
-  final List<NodeAlignment> alignments;
   final ValueChanged<NodeAlignment> onAlign;
 
   @override
   Widget build(BuildContext context) => InspectorSegments.actions(
-    options: alignments,
+    options: NodeAlignment.values,
     tooltipFor: _alignmentTooltip,
     onSelected: onAlign,
     builder: (alignment, color) =>
