@@ -23,14 +23,6 @@ class LabelLayout {
   final TextHorizontalAlignment horizontalAlignment;
   final TextVerticalAlignment verticalAlignment;
 
-  LabelLayout shifted(Offset offset) => LabelLayout(
-    bounds: bounds.shift(offset),
-    fontSize: fontSize,
-    color: color,
-    horizontalAlignment: horizontalAlignment,
-    verticalAlignment: verticalAlignment,
-  );
-
   void paint(Canvas canvas, String text, {bool clipToBounds = true}) =>
       text_painter.paintText(
         canvas,

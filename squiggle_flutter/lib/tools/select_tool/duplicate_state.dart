@@ -1,10 +1,8 @@
 import 'dart:ui';
 
-import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
-import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/services/duplicate_nodes.dart';
 
@@ -12,21 +10,19 @@ import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/translate_state.dart';
 
+/// Alt-drag: puts the dragged units back and drags copies of them instead.
 class DuplicateState extends SelectInteractionState {
   DuplicateState({
     required super.parent,
     required this._start,
-    required this._selectedNodes,
-    required this._snapshotsAtDragStart,
+    required this._units,
+    required this._originsAtDragStart,
     required this._selectionAlreadyMoved,
   });
 
   final Offset _start;
-  final List<Node> _selectedNodes;
-
-  /// The originals as they were before the drag; restoring them also undoes
-  /// anything the move changed, such as detached line ends.
-  final Map<NodeId, data.Node> _snapshotsAtDragStart;
+  final List<NodeId> _units;
+  final Map<NodeId, Offset> _originsAtDragStart;
   final bool _selectionAlreadyMoved;
 
   @override
@@ -41,16 +37,20 @@ class DuplicateState extends SelectInteractionState {
       worldPosition,
       constrainToAxis: modifiers.shift,
     );
-    final clones = duplicateNodes(
-      nodes: _selectedNodes,
+    final document = context.document;
+    final copies = duplicateUnits(
+      document: document,
+      ids: _units,
       transaction: context.history.active,
-      selection: context.selection,
     );
+    context.selection.setSelection(copies);
 
-    for (final node in _selectedNodes) {
-      node.restoreFromDataModel(_snapshotsAtDragStart[node.id]!);
+    for (final MapEntry(key: id, value: origin)
+        in _originsAtDragStart.entries) {
+      document.requireNodeById(id).origin = origin;
     }
 
+    final clones = copies.expand(document.nodesIn).toList();
     final state = TranslateState(
       parent: parent,
       start: _start,

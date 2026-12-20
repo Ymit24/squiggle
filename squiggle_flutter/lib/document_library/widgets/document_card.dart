@@ -13,7 +13,6 @@ class DocumentCard extends StatefulWidget {
     super.key,
     required this.document,
     required this.isCurrent,
-    required this.canDelete,
     required this.onOpen,
     required this.onRename,
     required this.onDelete,
@@ -21,7 +20,6 @@ class DocumentCard extends StatefulWidget {
 
   final DocumentInfo document;
   final bool isCurrent;
-  final bool canDelete;
   final VoidCallback onOpen;
   final VoidCallback onRename;
   final VoidCallback onDelete;
@@ -61,28 +59,15 @@ class _DocumentCardState extends State<DocumentCard> {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: colors.base,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
             border: Border.all(color: _borderColor(colors), width: 1),
-            boxShadow: _elevated
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 28,
-                      offset: const Offset(0, 14),
-                    ),
-                    BoxShadow(
-                      color: colors.accent.withValues(alpha: 0.06),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,30 +84,7 @@ class _DocumentCardState extends State<DocumentCard> {
                         onDoubleTap: widget.onRename,
                         onSecondaryTapDown: (details) =>
                             _showContextMenu(context, details.globalPosition),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            DocumentPreviewLoader(document: widget.document),
-                            AnimatedOpacity(
-                              duration: const Duration(milliseconds: 150),
-                              opacity: _elevated ? 1 : 0,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.42),
-                                    ],
-                                    stops: const [0.45, 1.0],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: DocumentPreviewLoader(document: widget.document),
                       ),
                       Positioned(
                         top: 8,
@@ -133,7 +95,6 @@ class _DocumentCardState extends State<DocumentCard> {
                           child: IgnorePointer(
                             ignoring: !(_elevated || widget.isCurrent),
                             child: DocumentCardMenuButton(
-                              canDelete: widget.canDelete,
                               onRename: widget.onRename,
                               onDelete: widget.onDelete,
                               onOpenChanged: (open) =>
@@ -227,13 +188,12 @@ class _DocumentCardState extends State<DocumentCard> {
           icon: Icons.drive_file_rename_outline,
           onTap: widget.onRename,
         ),
-        if (widget.canDelete)
-          LibraryMenuItem(
-            label: 'Delete',
-            icon: Icons.delete_outline_rounded,
-            danger: true,
-            onTap: widget.onDelete,
-          ),
+        LibraryMenuItem(
+          label: 'Delete',
+          icon: Icons.delete_outline_rounded,
+          danger: true,
+          onTap: widget.onDelete,
+        ),
       ],
     );
   }

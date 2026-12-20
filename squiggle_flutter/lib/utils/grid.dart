@@ -3,8 +3,21 @@ import 'package:flutter/widgets.dart';
 const _gridUnit = 128.0;
 const _minMajorScreenSize = 64.0;
 const _maxMajorScreenSize = 160.0;
-const _minorGridColor = Color(0xFF252525);
-const _majorGridColor = Color(0xFF363636);
+
+/// Display style for the world-space editor grid.
+enum GridStyle {
+  off,
+  dots,
+  lines;
+
+  /// Parses a stored preference string, defaulting to [GridStyle.lines].
+  static GridStyle fromPreference(String? value) => switch (value) {
+    'off' || 'false' => GridStyle.off,
+    'dots' => GridStyle.dots,
+    'lines' || 'true' || null => GridStyle.lines,
+    _ => GridStyle.lines,
+  };
+}
 
 /// Paints a Unity-style adaptive world-space grid.
 void paintAdaptiveGrid(
@@ -12,8 +25,11 @@ void paintAdaptiveGrid(
   required Size size,
   required Offset location,
   required double zoom,
+  required Color minorColor,
+  required Color majorColor,
+  GridStyle style = GridStyle.lines,
 }) {
-  if (zoom <= 0) return;
+  if (zoom <= 0 || style == GridStyle.off) return;
 
   var majorCellSize = _gridUnit;
   var majorScreenSize = majorCellSize / zoom;
@@ -38,11 +54,42 @@ void paintAdaptiveGrid(
   );
 
   final minorPaint = Paint()
-    ..color = _minorGridColor
+    ..color = minorColor
     ..style = PaintingStyle.fill;
   final majorPaint = Paint()
-    ..color = _majorGridColor
+    ..color = majorColor
     ..style = PaintingStyle.fill;
+
+  if (style == GridStyle.dots) {
+    final minorDotRadius = zoom * 1.3;
+    final majorDotRadius = zoom * 2.1;
+
+    for (
+      var x = firstMinorGridX;
+      x < visibleWorld.right + minorCellSize;
+      x += minorCellSize
+    ) {
+      final isMajorX =
+          ((x / majorCellSize).round() * majorCellSize - x).abs() <
+          minorCellSize / 100;
+      for (
+        var y = firstMinorGridY;
+        y < visibleWorld.bottom + minorCellSize;
+        y += minorCellSize
+      ) {
+        final isMajorY =
+            ((y / majorCellSize).round() * majorCellSize - y).abs() <
+            minorCellSize / 100;
+        final isMajor = isMajorX && isMajorY;
+        canvas.drawCircle(
+          Offset(x, y),
+          isMajor ? majorDotRadius : minorDotRadius,
+          isMajor ? majorPaint : minorPaint,
+        );
+      }
+    }
+    return;
+  }
 
   final minorLineWidth = zoom * 0.6;
   final majorLineWidth = zoom * 1.2;

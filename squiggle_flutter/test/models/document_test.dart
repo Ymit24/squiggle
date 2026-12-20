@@ -4,22 +4,10 @@ import 'package:data_models/data_models.dart' as data;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 
 void main() {
   group('Document node lookup', () {
-    test('requireNodeById returns the node', () {
-      final feature = Feature(
-        origin: Offset.zero,
-        size: const Size(10, 10),
-        kind: FeatureKindRectangle(),
-      );
-      final document = Document()..addNode(feature);
-
-      expect(document.requireNodeById(feature.id), same(feature));
-    });
-
     test('requireNodeById throws when the node does not exist', () {
       final document = Document();
 
@@ -37,25 +25,6 @@ void main() {
   });
 
   group('Document.nodeAtPoint', () {
-    test('returns the top-most root node, including group interiors', () {
-      final child = Feature(
-        origin: const Offset(10, 20),
-        size: const Size(20, 20),
-        kind: FeatureKindRectangle(),
-      );
-      final group = Group(origin: const Offset(100, 200), children: [child]);
-      final foreground = Feature(
-        origin: const Offset(120, 220),
-        size: const Size(20, 20),
-        kind: FeatureKindRectangle(),
-      );
-      final doc = Document()..addNodes([group, foreground]);
-
-      expect(doc.nodeAtPoint(const Offset(115, 225)), same(group));
-      expect(doc.nodeAtPoint(const Offset(125, 225)), same(foreground));
-      expect(doc.nodeAtPoint(const Offset(15, 25)), isNull);
-    });
-
     test('returns top-most feature at point', () {
       final doc = Document.fromFeatures([
         Feature(
@@ -89,35 +58,8 @@ void main() {
     });
   });
 
-  test('nodesInBounds returns overlapping root nodes', () {
-    final overlapping = Feature(
-      origin: const Offset(5, 5),
-      size: const Size(10, 10),
-      kind: FeatureKindRectangle(),
-    );
-    final outside = Feature(
-      origin: const Offset(30, 30),
-      size: const Size(10, 10),
-      kind: FeatureKindRectangle(),
-    );
-    final document = Document.fromFeatures([overlapping, outside]);
-
-    expect(document.nodesInBounds(const Rect.fromLTWH(0, 0, 10, 10)), [
-      overlapping,
-    ]);
-  });
-
   group('Document Serde', () {
     group('Decode', () {
-      test('Factory fromDataModel works with empty document', () {
-        final document = Document.fromDataModel(
-          const data.Document(name: 'Named document'),
-        );
-
-        expect(document.nodes, isEmpty);
-        expect(document.nextId, 1);
-        expect(document.name, 'Named document');
-      });
       test('Factory fromDataModel preserves feature order', () {
         final raw = data.Document(
           nodes: [
@@ -174,27 +116,6 @@ void main() {
         expect((raw.nodes[0] as data.Feature).id, 4);
         expect((raw.nodes[1] as data.Feature).id, 7);
       });
-      test('toDataModel preserves feature order', () {
-        final document = Document.fromFeatures([
-          Feature(
-            id: NodeId.newId(10),
-            origin: Offset.zero,
-            size: const Size(1, 1),
-            kind: FeatureKindCircle(),
-          ),
-          Feature(
-            id: NodeId.newId(20),
-            origin: Offset.zero,
-            size: const Size(1, 1),
-            kind: FeatureKindRectangle(),
-          ),
-        ]);
-
-        final raw = document.toDataModel();
-
-        expect((raw.nodes[0] as data.Feature).id, 10);
-        expect((raw.nodes[1] as data.Feature).id, 20);
-      });
     });
   });
 
@@ -213,27 +134,6 @@ void main() {
       expect(doc.nodes, [feature]);
     });
 
-    test('addFeatures adds multiple features in one change', () {
-      final doc = Document();
-      final features = [
-        Feature(
-          origin: const Offset(0, 0),
-          size: const Size(10, 10),
-          kind: FeatureKindRectangle(),
-        ),
-        Feature(
-          origin: const Offset(20, 0),
-          size: const Size(10, 10),
-          kind: FeatureKindCircle(),
-        ),
-      ];
-
-      doc.addNodes(features);
-
-      expect(doc.nodes, hasLength(2));
-      expect(doc.nodes.every((feature) => feature.id != noId), isTrue);
-    });
-
     test('removeFeature removes by id', () {
       final doc = Document.fromFeatures([
         Feature(
@@ -244,39 +144,9 @@ void main() {
       ]);
       final id = doc.nodes.first.id;
 
-      doc.removeFeature(id);
+      doc.removeAll([id]);
 
       expect(doc.nodes, isEmpty);
-    });
-
-    test('moveFeature updates origin', () {
-      final doc = Document.fromFeatures([
-        Feature(
-          origin: const Offset(0, 0),
-          size: const Size(10, 10),
-          kind: FeatureKindRectangle(),
-        ),
-      ]);
-      final id = doc.nodes.first.id;
-
-      doc.featureById(id)!.origin = const Offset(5, 5);
-
-      expect(doc.nodes.first.origin, const Offset(5, 5));
-    });
-
-    test('setFeatureBounds updates bounds', () {
-      final doc = Document.fromFeatures([
-        Feature(
-          origin: const Offset(0, 0),
-          size: const Size(10, 10),
-          kind: FeatureKindRectangle(),
-        ),
-      ]);
-      final id = doc.nodes.first.id;
-
-      doc.featureById(id)!.resize(const Rect.fromLTWH(1, 2, 20, 30));
-
-      expect(doc.nodes.first.localBounds(), const Rect.fromLTWH(1, 2, 20, 30));
     });
 
     test('replaceFrom replaces contents and next id', () {

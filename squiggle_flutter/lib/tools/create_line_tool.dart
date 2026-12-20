@@ -11,7 +11,6 @@ import 'package:squiggle_flutter/tools/create_line_tool/idle_state.dart';
 import 'package:squiggle_flutter/tools/drawing_tool.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/interaction_state.dart';
-import 'package:squiggle_flutter/tools/line_end_snapper.dart';
 import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/tool.dart';
 
@@ -20,10 +19,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     parent: this,
   );
   Feature? _previewFeature;
-
-  /// Snaps the line's ends onto shapes and highlights them while drawing.
-  final LineEndSnapper ends = LineEndSnapper();
-
   @override
   FeatureKind createDrawingKind() => FeatureKindPolyline([]);
 
@@ -33,7 +28,10 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     if (feature == null) return;
 
     final previous = feature.kind as FeatureKindPolyline;
-    final freshKind = FeatureKindPolyline(previous.localPoints);
+    final freshKind = FeatureKindPolyline(
+      previous.localPoints,
+      isClosed: previous.isClosed,
+    );
     context.brushes.active.applyTo(freshKind);
     feature.kind = freshKind;
   }
@@ -53,7 +51,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     ImageRepository imageRepository,
   ) {
     _previewFeature?.paint(canvas, imageRepository);
-    ends.paint(canvas, camera);
   }
 
   void transition(
@@ -79,7 +76,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    ends.placeFreely = modifiers.command;
     _activeInteractionState.onPointerDown(
       context,
       worldPosition,
@@ -96,7 +92,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    ends.placeFreely = modifiers.command;
     _activeInteractionState.onPointerMove(
       context,
       worldPosition,
@@ -113,7 +108,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    ends.placeFreely = modifiers.command;
     _activeInteractionState.onPointerUp(
       context,
       worldPosition,
@@ -140,7 +134,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    ends.placeFreely = modifiers.command;
     _activeInteractionState.onPointerHover(
       context,
       worldPosition,
@@ -161,43 +154,58 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     required bool isShiftPressed,
   }) => isShiftPressed ? snapPointTo45DegreeAngle(origin, point) : point;
 
-  void finish(EditorContext context, List<Offset> points) {
+  void finish(
+    EditorContext context,
+    List<Offset> points, {
+    bool isClosed = false,
+  }) {
     if (points.length >= 2) {
-      commit(context, points);
+      commit(context, points, isClosed: isClosed);
     }
     _reset();
     context.resetToSelectTool();
   }
 
-  void commit(EditorContext context, List<Offset> worldPoints) {
-    final points = ends.snap(context, worldPoints);
-    final feature = _previewFeature ?? _buildFeature(context, points);
-    _setFeaturePoints(feature, points);
-    ends.bind(feature.kind as FeatureKindPolyline);
+  void commit(
+    EditorContext context,
+    List<Offset> worldPoints, {
+    bool isClosed = false,
+  }) {
+    final feature = _previewFeature ?? _buildFeature(context, worldPoints);
+    _setFeaturePoints(feature, worldPoints, isClosed: isClosed);
     context.history.run('Create feature', (transaction) {
       transaction.add(feature);
     });
     context.selectCreatedFeature(feature);
   }
 
-  void updatePreview(EditorContext context, List<Offset> worldPoints) {
-    final points = ends.snap(context, worldPoints);
-    final feature = _previewFeature ??= _buildFeature(context, points);
-    _setFeaturePoints(feature, points);
+  void updatePreview(
+    EditorContext context,
+    List<Offset> worldPoints, {
+    bool isClosed = false,
+  }) {
+    final feature = _previewFeature ??= _buildFeature(context, worldPoints);
+    _setFeaturePoints(feature, worldPoints, isClosed: isClosed);
   }
 
-  void _setFeaturePoints(Feature feature, List<Offset> worldPoints) {
-    (feature.kind as FeatureKindPolyline).setGeometry(
-      feature,
-      origin: worldPoints.first,
-      localPoints: localPointsFromWorld(worldPoints, worldPoints.first),
-    );
+  void _setFeaturePoints(
+    Feature feature,
+    List<Offset> worldPoints, {
+    required bool isClosed,
+  }) {
+    // Closing changes the bounds padding, so set it before the geometry.
+    (feature.kind as FeatureKindPolyline)
+      ..isClosed = isClosed
+      ..setGeometry(
+        feature,
+        origin: worldPoints.first,
+        localPoints: localPointsFromWorld(worldPoints, worldPoints.first),
+      );
   }
 
   void _reset() {
     _activeInteractionState = IdleState(parent: this);
     _previewFeature = null;
-    ends.clear();
   }
 
   Feature _buildFeature(EditorContext context, List<Offset> worldPoints) {

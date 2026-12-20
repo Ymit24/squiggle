@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/feature_kinds/feature_kind.dart';
 import 'package:squiggle_flutter/models/feature_kinds/label_capable.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 
 class _CommitTextIntent extends Intent {
   const _CommitTextIntent();
@@ -100,6 +101,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                   controller: _controller,
                   focusNode: _focusNode,
                   layout: _layout,
+                  frame: _frame,
                   outlined:
                       widget.session is! EditTextEditSession || _editsText,
                   editorContext: widget.editorContext,
@@ -127,14 +129,19 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     };
     final kind = feature.kind;
     if (kind is FeatureKindText) {
-      return kind
-          .labelLayoutFor(feature, _controller.text)
-          .shifted(feature.parent?.globalOrigin ?? Offset.zero);
+      return kind.labelLayoutFor(feature, _controller.text);
     }
     return kind is LabelCapable
         ? EditTextEditSession.forFeature(feature).layout
         : session.layout;
   }
+
+  /// The frame of the edited feature, which a rotated feature turns the field
+  /// to match. A feature still being created is never rotated.
+  RotatedRect? _frame() => switch (widget.session) {
+    EditTextEditSession(:final feature) => feature.frame(),
+    _ => null,
+  };
 
   void _commit({bool selectCreated = true}) =>
       commitTextEdit(widget.editorContext, selectCreated: selectCreated);

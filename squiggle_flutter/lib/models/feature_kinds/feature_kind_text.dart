@@ -91,7 +91,7 @@ final class FeatureKindText extends FeatureKind
   /// Auto-sized text keeps its alignment point fixed as the width changes;
   /// fixed-width text keeps its width and only its height follows.
   Rect fittedBounds(Feature feature, {String? contents}) {
-    final current = feature.localBounds();
+    final current = feature.bounds();
     final size = measureContents(
       text: contents,
       fontSize: fontSize,
@@ -111,6 +111,18 @@ final class FeatureKindText extends FeatureKind
     _refit(feature);
   }
 
+  /// Fixed width only comes from dragging, so this offers just the way back.
+  @override
+  Iterable<FeatureAction> buildActions(Feature feature) => [
+    if (sizing == TextSizing.fixedWidth)
+      FeatureAction(
+        key: 'autoFitText',
+        label: 'Auto Fit to Text',
+        icon: LucideIcons.unfoldHorizontal,
+        run: () => makeAutoWidth(feature),
+      ),
+  ];
+
   /// Drops a fixed width so the box hugs its contents again.
   void makeAutoWidth(Feature feature) {
     sizing = TextSizing.auto;
@@ -122,7 +134,7 @@ final class FeatureKindText extends FeatureKind
   /// resize scales the font with the box.
   @override
   void applyBounds(Feature feature, Rect bounds) {
-    final current = feature.localBounds();
+    final current = feature.bounds();
     final size = _resizedSize(bounds, current);
     feature.setBounds(
       Rect.fromLTWH(
@@ -147,13 +159,18 @@ final class FeatureKindText extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     if (feature.hideLabel) return;
     labelLayout(feature).paint(canvas, label, clipToBounds: false);
   }
 
   @override
-  LabelLayout labelLayout(Feature feature) => _layoutIn(feature.localBounds());
+  LabelLayout labelLayout(Feature feature) => _layoutIn(feature.bounds());
 
   /// The layout [feature] would have if its label were [contents]; the inline
   /// editor follows it as the draft grows.
@@ -247,7 +264,8 @@ final class FeatureKindText extends FeatureKind
   }
 
   void _refit(Feature? feature) {
-    if (feature != null) feature.setBounds(fittedBounds(feature));
+    if (feature == null) return;
+    feature.editFrame(() => feature.setBounds(fittedBounds(feature)));
   }
 
   LabelLayout _layoutIn(Rect bounds) => LabelLayout(

@@ -2,12 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
-import 'package:squiggle_flutter/models/node_binding.dart';
-import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
 import 'package:squiggle_flutter/painting/fill_painter.dart';
 import 'package:squiggle_flutter/painting/stroke_painter.dart';
@@ -16,6 +15,8 @@ import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 
+export 'feature_action.dart';
+
 part 'feature_kind_circle.dart';
 part 'feature_kind_image.dart';
 part 'feature_kind_polyline.dart';
@@ -23,9 +24,6 @@ part 'feature_kind_rectangle.dart';
 part 'feature_kind_text.dart';
 
 sealed class FeatureKind {
-  /// Other nodes this shape refers to by id.
-  Iterable<NodeId> get references => const [];
-
   Map<String, dynamic> toDataModel();
 
   /// Style fields for the inspector and brushes. With [feature], edits also
@@ -34,6 +32,10 @@ sealed class FeatureKind {
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
     return [];
   }
+
+  /// One-off commands for [feature], offered when every selected feature
+  /// shares them.
+  Iterable<FeatureAction> buildActions(Feature feature) => const [];
 
   FeatureKind clone();
 
@@ -44,23 +46,22 @@ sealed class FeatureKind {
     feature.size.height,
   );
 
-  bool hitTest(Feature feature, Offset worldPoint) =>
-      boundsFor(feature).contains(worldPoint);
+  /// Whether [localPoint], given in the feature's unrotated frame, hits it.
+  bool hitTest(Feature feature, Offset localPoint) =>
+      boundsFor(feature).contains(localPoint);
 
+  /// Whether the feature as drawn, rotation included, touches world [rect].
   bool intersectsRect(Feature feature, Rect rect) =>
-      boundsFor(feature).overlaps(rect);
+      feature.frame().overlaps(rect);
 
   void applyBounds(Feature feature, Rect bounds) => feature.setBounds(bounds);
 
-  /// Where a ray from [feature]'s center toward [globalPoint] crosses this
-  /// shape's outline, in global space.
-  Offset outlinePointToward(Feature feature, Offset globalPoint) =>
-      rectOutlinePointToward(feature.globalBounds(), globalPoint);
-
-  /// Called just before nodes in [ids] that this shape refers to are removed.
-  void referencesRemoved(Feature feature, Set<NodeId> ids) {}
-
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository);
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  });
 }
 
 FillType _fillTypeFromDataModel(Map<String, dynamic> content) =>
@@ -68,6 +69,19 @@ FillType _fillTypeFromDataModel(Map<String, dynamic> content) =>
       content['fillType'],
       FillType.values,
       fallback: FillType.solid,
+    );
+
+double _fillOpacityFromDataModel(Map<String, dynamic> content) {
+  if (!content.containsKey('fillOpacity')) return defaultFillOpacity;
+  return decodeStyleNumber(content['fillOpacity']).clamp(0.0, 1.0).toDouble();
+}
+
+InspectorField _fillOpacityField(FillColorCapable kind) =>
+    InspectorFillOpacityField(
+      fieldKey: 'fillOpacity',
+      label: 'Fill Opacity',
+      value: kind.fillOpacity,
+      onOpacityChanged: (opacity) => kind.fillOpacity = opacity,
     );
 
 StrokeType _strokeTypeFromDataModel(Map<String, dynamic> content) =>
@@ -110,7 +124,7 @@ void _growHeightToFitLabel(
       (_measuredLabelHeight(label, labelBounds.width) + 2 * _labelPadding) *
       outerHeightScale;
   if (requiredHeight > feature.height) {
-    feature.size = Size(feature.width, requiredHeight);
+    feature.editFrame(() => feature.size = Size(feature.width, requiredHeight));
   }
 }
 

@@ -2,14 +2,25 @@ import 'dart:ui';
 
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_policy.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
 class ResizeHandleUtil {
-  static ResizeHandle? hitTest(Node node, Offset worldPoint, Camera camera) {
-    final resizeHandles = getResizeHandles(node, camera);
-    final screenPoint = camera.worldToScreen(worldPoint);
+  static ResizeHandle? hitTest(
+    List<Node> nodes,
+    Offset worldPoint,
+    Camera camera,
+  ) {
+    final resizeHandles = getResizeHandles(nodes, camera);
+    // Handles are laid out in the unrotated frame, so look for the pointer
+    // where it would be if the selection were not turned.
+    final frame = Node.frameOf(nodes);
+    final screenPoint = RotatedRect(
+      camera.worldToScreenBounds(frame.rect),
+      frame.rotation,
+    ).toLocal(camera.worldToScreen(worldPoint));
     for (final handle in resizeHandles) {
       if (handle.geometry.contains(screenPoint)) {
         return handle;
@@ -18,12 +29,12 @@ class ResizeHandleUtil {
     return null;
   }
 
-  static List<ResizeHandle> getResizeHandles(Node node, Camera camera) {
+  static List<ResizeHandle> getResizeHandles(List<Node> nodes, Camera camera) {
     const kSelectionBoxPadding = 8.0;
     const kSelectionHandleHitSize = 20.0;
 
-    final screenBounds = camera.worldToScreenBounds(node.localBounds());
-    final inflated = screenBounds.inflate(kSelectionBoxPadding / camera.zoom);
+    final screenBounds = camera.worldToScreenBounds(Node.frameOf(nodes).rect);
+    final inflated = screenBounds.inflate(kSelectionBoxPadding);
     final half = kSelectionHandleHitSize / 2;
     const cornerSize = Size.square(kSelectionHandleHitSize);
     final horizontalSize = Size(inflated.width, kSelectionHandleHitSize);
@@ -56,10 +67,10 @@ class ResizeHandleUtil {
       (SelectionResizeHandle.left, inflated.centerLeft, verticalSize),
     ];
 
-    return handles.where((entry) => _isOffered(node, entry.$1)).map((entry) {
+    return handles.where((entry) => _isOffered(nodes, entry.$1)).map((entry) {
       final (handle, center, size) = entry;
       return ResizeHandle(
-        node: node,
+        nodes: nodes,
         handle: handle,
         geometry: Rect.fromCenter(
           center: center,
@@ -70,8 +81,8 @@ class ResizeHandleUtil {
     }).toList();
   }
 
-  static bool _isOffered(Node node, SelectionResizeHandle handle) =>
-      ResizePolicy.of(node).verticalSides ||
+  static bool _isOffered(List<Node> nodes, SelectionResizeHandle handle) =>
+      nodes.any((node) => ResizePolicy.of(node).verticalSides) ||
       (handle != SelectionResizeHandle.top &&
           handle != SelectionResizeHandle.bottom);
 }

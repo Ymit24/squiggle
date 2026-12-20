@@ -5,7 +5,8 @@ final class FeatureKindPolyline extends FeatureKind
         StrokeColorCapable,
         StrokeWidthCapable,
         StrokeTypeCapable,
-        BindingCapable {
+        FillColorCapable,
+        FillTypeCapable {
   FeatureKindPolyline(
     List<Offset> localPoints, {
     this.strokeColor = defaultFeatureStrokeColor,
@@ -13,8 +14,10 @@ final class FeatureKindPolyline extends FeatureKind
     this.strokeType = StrokeType.solid,
     this.startEndCap = LineEndCap.rounded,
     this.endEndCap = LineEndCap.rounded,
-    this.startBinding,
-    this.endBinding,
+    this.isClosed = false,
+    this.fillColor = defaultFeatureFillColor,
+    this.fillOpacity = defaultFillOpacity,
+    this.fillType = FillType.solid,
   }) : localPoints = List.of(localPoints);
 
   factory FeatureKindPolyline.fromDataModel(Map<String, dynamic> content) =>
@@ -28,8 +31,12 @@ final class FeatureKindPolyline extends FeatureKind
         strokeType: _strokeTypeFromDataModel(content),
         startEndCap: _endCapFromDataModel(content, 'startEndCap'),
         endEndCap: _endCapFromDataModel(content, 'endEndCap'),
-        startBinding: _bindingFromDataModel(content['startBinding']),
-        endBinding: _bindingFromDataModel(content['endBinding']),
+        isClosed: content['isClosed'] as bool? ?? false,
+        fillColor: content.containsKey('fillColor')
+            ? _colorFromDataModel(content, 'fillColor')
+            : defaultFeatureFillColor,
+        fillOpacity: _fillOpacityFromDataModel(content),
+        fillType: _fillTypeFromDataModel(content),
       );
 
   List<Offset> localPoints;
@@ -43,17 +50,33 @@ final class FeatureKindPolyline extends FeatureKind
   StrokeType strokeType;
   LineEndCap startEndCap;
   LineEndCap endEndCap;
-  NodeBinding? startBinding;
-  NodeBinding? endBinding;
+
+  /// Joins the last point back to the first and fills the enclosed area.
+  /// The closing edge is implied, so [localPoints] never repeats the start.
+  bool isClosed;
+
+  @override
+  Color fillColor;
+
+  @override
+  double fillOpacity;
+
+  @override
+  FillType fillType;
+
+  /// Closing needs at least a triangle to enclose any area.
+  bool get canClose => localPoints.length >= 3;
+
+  bool get _hasArrows =>
+      !isClosed &&
+      (startEndCap == LineEndCap.arrow || endEndCap == LineEndCap.arrow);
 
   double get _hitRadius => strokeWidth / 2;
 
   double get _selectionTolerance => _hitRadius + kPolylineHitSlop;
 
   double get _boundsPadding {
-    if (startEndCap != LineEndCap.arrow && endEndCap != LineEndCap.arrow) {
-      return _hitRadius;
-    }
+    if (!_hasArrows) return _hitRadius;
     return math.max(
       _hitRadius,
       math.max(5.0, strokeWidth * 1.5) + _hitRadius / 2,
@@ -61,13 +84,6 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   double get _arrowLength => math.max(12.0, strokeWidth * 3);
-
-  @override
-  Iterable<NodeBinding> get bindings => [?startBinding, ?endBinding];
-
-  @override
-  Iterable<NodeId> get references =>
-      bindings.map((binding) => binding.targetId);
 
   @override
   Map<String, dynamic> toDataModel() => {
@@ -80,8 +96,10 @@ final class FeatureKindPolyline extends FeatureKind
     'strokeType': strokeType.name,
     'startEndCap': startEndCap.name,
     'endEndCap': endEndCap.name,
-    if (startBinding case final binding?) 'startBinding': binding.toDataModel(),
-    if (endBinding case final binding?) 'endBinding': binding.toDataModel(),
+    'isClosed': isClosed,
+    'fillColor': fillColor.toARGB32(),
+    'fillOpacity': fillOpacity,
+    'fillType': fillType.name,
   };
 
   @override
@@ -92,51 +110,11 @@ final class FeatureKindPolyline extends FeatureKind
     strokeType: strokeType,
     startEndCap: startEndCap,
     endEndCap: endEndCap,
-    startBinding: startBinding,
-    endBinding: endBinding,
+    isClosed: isClosed,
+    fillColor: fillColor,
+    fillOpacity: fillOpacity,
+    fillType: fillType,
   );
-
-  /// Points in the feature's parent space, with bound ends on their targets.
-  List<Offset> resolvedPoints(Feature feature) => resolveBindings(
-    feature,
-    worldPoints(feature.origin, localPoints),
-    start: startBinding,
-    end: endBinding,
-  );
-
-  /// Bound ends keep their bindings, so undoing the removal reattaches them,
-  /// but stay where they are drawn while the target is gone.
-  @override
-  void referencesRemoved(Feature feature, Set<NodeId> ids) =>
-      bakeBindings(feature);
-
-  @override
-  void bakeBindings(Feature feature) {
-    if (bindings.isEmpty) return;
-    _setResolvedPoints(feature, resolvedPoints(feature));
-  }
-
-  @override
-  void unbind(Feature feature, {required bool Function(NodeId) keep}) {
-    bakeBindings(feature);
-    if (startBinding case final binding? when !keep(binding.targetId)) {
-      startBinding = null;
-    }
-    if (endBinding case final binding? when !keep(binding.targetId)) {
-      endBinding = null;
-    }
-  }
-
-  @override
-  void rebindCopy(Feature copy, Feature source, Map<NodeId, NodeId> ids) {
-    final sourceKind = source.kind as FeatureKindPolyline;
-    final shift = copy.origin - source.origin;
-    _setResolvedPoints(copy, [
-      for (final point in sourceKind.resolvedPoints(source)) point + shift,
-    ]);
-    startBinding = startBinding?.remapped(ids);
-    endBinding = endBinding?.remapped(ids);
-  }
 
   void setGeometry(
     Feature feature, {
@@ -145,18 +123,54 @@ final class FeatureKindPolyline extends FeatureKind
   }) {
     feature.origin = origin;
     this.localPoints = List.of(localPoints);
-    feature.size = feature.localBounds().size;
+    feature.size = feature.bounds().size;
   }
 
+  void setClosed(Feature feature, bool value) {
+    isClosed = value;
+    // Arrow caps pad the bounds only while the line is open.
+    feature.size = feature.bounds().size;
+  }
+
+  @override
+  Iterable<FeatureAction> buildActions(Feature feature) => [
+    if (canClose && isClosed)
+      FeatureAction(
+        key: 'openShape',
+        label: 'Open Shape',
+        icon: LucideIcons.spline,
+        run: () => setClosed(feature, false),
+      ),
+    if (canClose && !isClosed)
+      FeatureAction(
+        key: 'closeShape',
+        label: 'Close Shape',
+        icon: LucideIcons.pentagon,
+        run: () => setClosed(feature, true),
+      ),
+  ];
+
+  /// Where each point appears in the world, rotation included.
+  List<Offset> vertices(Feature feature) {
+    final frame = feature.frame();
+    return [
+      for (final point in worldPoints(feature.origin, localPoints))
+        frame.toWorld(point),
+    ];
+  }
+
+  /// Moves point [pointIndex] to [worldPosition] as drawn; the others stay put.
   void setPoint(Feature feature, int pointIndex, Offset worldPosition) {
-    final points = resolvedPoints(feature);
+    final points = worldPoints(feature.origin, localPoints);
     if (pointIndex < 0 || pointIndex >= points.length) return;
 
-    points[pointIndex] = worldPosition;
-    setGeometry(
-      feature,
-      origin: points.first,
-      localPoints: localPointsFromWorld(points, points.first),
+    points[pointIndex] = feature.frame().toLocal(worldPosition);
+    feature.editFrame(
+      () => setGeometry(
+        feature,
+        origin: points.first,
+        localPoints: localPointsFromWorld(points, points.first),
+      ),
     );
   }
 
@@ -167,26 +181,28 @@ final class FeatureKindPolyline extends FeatureKind
     }
 
     return envelopeOfPoints(
-      resolvedPoints(feature),
+      worldPoints(feature.origin, localPoints),
       strokePadding: _boundsPadding,
     );
   }
 
   @override
-  bool hitTest(Feature feature, Offset worldPoint) {
+  bool hitTest(Feature feature, Offset localPoint) {
     if (localPoints.length < 2) {
       return false;
     }
 
-    final threshold = _selectionTolerance;
-    final points = resolvedPoints(feature);
-    for (var i = 0; i < points.length - 1; i++) {
-      if (distanceToSegment(worldPoint, points[i], points[i + 1]) <=
-          threshold) {
-        return true;
-      }
+    final points = worldPoints(feature.origin, localPoints);
+    final onStroke = _segments(points).any(
+      (segment) =>
+          distanceToSegment(localPoint, segment.$1, segment.$2) <=
+          _selectionTolerance,
+    );
+    if (onStroke) return true;
+    if (isClosed && hasVisibleFill) {
+      return _pathFor(feature).contains(localPoint);
     }
-    return _arrowPaths(points).any((path) => path.contains(worldPoint));
+    return _arrowPaths(points).any((path) => path.contains(localPoint));
   }
 
   @override
@@ -196,13 +212,13 @@ final class FeatureKindPolyline extends FeatureKind
     }
 
     final padded = rect.inflate(_selectionTolerance);
-    final points = resolvedPoints(feature);
-    for (var i = 0; i < points.length - 1; i++) {
-      if (segmentIntersectsRect(points[i], points[i + 1], padded)) {
-        return true;
-      }
-    }
-    return false;
+    final crossesEdge = _segments(
+      vertices(feature),
+    ).any((segment) => segmentIntersectsRect(segment.$1, segment.$2, padded));
+    // A rect drawn entirely inside a closed shape crosses no edge.
+    return crossesEdge ||
+        isClosed &&
+            _pathFor(feature).contains(feature.frame().toLocal(rect.center));
   }
 
   @override
@@ -210,7 +226,8 @@ final class FeatureKindPolyline extends FeatureKind
     final oldBounds = boundsFor(feature);
     final oldCenterlineBounds = oldBounds.deflate(_boundsPadding);
     final newCenterlineBounds = bounds.deflate(_boundsPadding);
-    final scaledLocalPoints = resolvedPoints(feature).map((world) {
+    final scaledLocalPoints = localPoints.map((local) {
+      final world = feature.origin + local;
       final nx = oldCenterlineBounds.width == 0
           ? 0.0
           : (world.dx - oldCenterlineBounds.left) / oldCenterlineBounds.width;
@@ -229,31 +246,48 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
     if (localPoints.length < 2) {
       return;
     }
 
     final path = _pathFor(feature);
+    if (isClosed) {
+      paintFill(
+        canvas,
+        path,
+        Paint()..color = resolveDocumentFillColor(fillPaintColor, brightness),
+        fillType,
+      );
+    }
 
     if (hasVisibleStroke) {
       paintStroke(
         canvas,
         path,
         Paint()
-          ..color = strokeColor
+          ..color = resolveDocumentStrokeColor(strokeColor, brightness)
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
         strokeType,
       );
-      _paintArrowHeads(canvas, feature);
+      if (_hasArrows) _paintArrowHeads(canvas, feature);
     }
   }
 
+  /// Without a [feature] these fields describe brushes for any line, so both
+  /// the open-only end caps and the closed-only fill are offered.
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
+    final showsFill = feature == null || isClosed;
+    final showsEndCaps = feature == null || !isClosed;
     return [
       InspectorColorField(
         fieldKey: 'strokeColor',
@@ -277,38 +311,44 @@ final class FeatureKindPolyline extends FeatureKind
           strokeWidth = width;
         },
       ),
-      InspectorEndCapField(
-        fieldKey: 'startEndCap',
-        label: 'Start End Cap',
-        isStart: true,
-        value: startEndCap,
-        onEndCapChanged: (endCap) {
-          startEndCap = endCap;
-        },
-      ),
-      InspectorEndCapField(
-        fieldKey: 'endEndCap',
-        label: 'End End Cap',
-        isStart: false,
-        value: endEndCap,
-        onEndCapChanged: (endCap) {
-          endEndCap = endCap;
-        },
-      ),
+      if (showsFill) ...[
+        InspectorColorField(
+          fieldKey: 'fillColor',
+          label: 'Fill Color',
+          value: fillColor,
+          preset: InspectorColorPreset.fill,
+          onColorChanged: (color) => fillColor = color,
+        ),
+        InspectorFillTypeField(
+          fieldKey: 'fillType',
+          label: 'Fill Type',
+          value: fillType,
+          onTypeChanged: (type) => fillType = type,
+        ),
+        _fillOpacityField(this),
+      ],
+      if (showsEndCaps) ...[
+        InspectorEndCapField(
+          fieldKey: 'startEndCap',
+          label: 'Start End Cap',
+          isStart: true,
+          value: startEndCap,
+          onEndCapChanged: (endCap) {
+            startEndCap = endCap;
+          },
+        ),
+        InspectorEndCapField(
+          fieldKey: 'endEndCap',
+          label: 'End End Cap',
+          isStart: false,
+          value: endEndCap,
+          onEndCapChanged: (endCap) {
+            endEndCap = endCap;
+          },
+        ),
+      ],
     ];
   }
-
-  void _setResolvedPoints(Feature feature, List<Offset> points) {
-    setGeometry(
-      feature,
-      origin: feature.origin,
-      localPoints: [for (final point in points) point - feature.origin],
-    );
-  }
-
-  static NodeBinding? _bindingFromDataModel(Object? raw) => raw == null
-      ? null
-      : NodeBinding.fromDataModel(Map<String, dynamic>.from(raw as Map));
 
   static LineEndCap _endCapFromDataModel(
     Map<String, dynamic> content,
@@ -319,13 +359,21 @@ final class FeatureKindPolyline extends FeatureKind
     fallback: LineEndCap.rounded,
   );
 
+  Iterable<(Offset, Offset)> _segments(List<Offset> points) sync* {
+    for (var i = 0; i < points.length - 1; i++) {
+      yield (points[i], points[i + 1]);
+    }
+    if (isClosed && points.length > 2) yield (points.last, points.first);
+  }
+
   Path _pathFor(Feature feature) {
     final path = Path();
     if (localPoints.isEmpty) {
       return path;
     }
 
-    final points = resolvedPoints(feature);
+    final points = worldPoints(feature.origin, localPoints);
+    if (isClosed) return path..addPolygon(points, true);
     if (startEndCap == LineEndCap.arrow) {
       final direction = _endpointDirection(points, fromStart: true);
       if (direction != null) {
@@ -348,6 +396,7 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   Iterable<Path> _arrowPaths(List<Offset> points) sync* {
+    if (isClosed) return;
     if (startEndCap == LineEndCap.arrow) {
       final direction = _endpointDirection(points, fromStart: true);
       if (direction != null) yield _arrowPath(points.first, direction);
@@ -397,7 +446,7 @@ final class FeatureKindPolyline extends FeatureKind
   }
 
   void _paintArrowHeads(Canvas canvas, Feature feature) {
-    final points = resolvedPoints(feature);
+    final points = worldPoints(feature.origin, localPoints);
     for (final arrow in _arrowPaths(points)) {
       canvas.drawPath(arrow, Paint()..color = strokeColor);
     }

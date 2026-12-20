@@ -5,7 +5,6 @@ import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 
-export 'feature_kinds/binding_capable.dart';
 export 'feature_kinds/feature_kind.dart';
 export 'feature_kinds/fill_color_capable.dart';
 export 'feature_kinds/fill_type_capable.dart';
@@ -26,6 +25,8 @@ class Feature extends Node {
   Feature({
     super.id,
     required super.origin,
+    super.groupId,
+    super.rotation,
     required this.size,
     required this.kind,
   });
@@ -44,6 +45,8 @@ class Feature extends Node {
     return Feature(
       id: NodeId.newId(raw.id),
       origin: Offset(raw.originX, raw.originY),
+      groupId: raw.groupId == null ? null : NodeId.newId(raw.groupId!),
+      rotation: raw.rotation,
       size: Size(raw.width, raw.height),
       kind: kind,
     );
@@ -61,14 +64,13 @@ class Feature extends Node {
   double get height => size.height;
 
   @override
-  Iterable<NodeId> get references => kind.references;
-
-  @override
   data.Feature toDataModel() {
     return data.Feature(
       id: id.value,
       originX: origin.dx,
       originY: origin.dy,
+      groupId: groupId?.value,
+      rotation: rotation,
       width: size.width,
       height: size.height,
       content: kind.toDataModel(),
@@ -82,12 +84,14 @@ class Feature extends Node {
     }
     final restored = Feature.fromDataModel(raw);
     origin = restored.origin;
+    groupId = restored.groupId;
+    rotation = restored.rotation;
     size = restored.size;
     kind = restored.kind;
   }
 
   @override
-  Rect localBounds() => kind.boundsFor(this);
+  Rect bounds() => kind.boundsFor(this);
 
   @override
   void resize(Rect bounds) => kind.applyBounds(this, bounds);
@@ -98,14 +102,8 @@ class Feature extends Node {
   }
 
   @override
-  bool hitTest(Offset worldPoint) => kind.hitTest(this, worldPoint);
-
-  @override
-  Offset outlinePointToward(Offset globalPoint) =>
-      kind.outlinePointToward(this, globalPoint);
-
-  @override
-  void referencesRemoved(Set<NodeId> ids) => kind.referencesRemoved(this, ids);
+  bool hitTest(Offset worldPoint) =>
+      kind.hitTest(this, frame().toLocal(worldPoint));
 
   @override
   bool intersectsRect(Rect rect) => kind.intersectsRect(this, rect);
@@ -119,11 +117,28 @@ class Feature extends Node {
   }) => Feature(
     id: id ?? this.id,
     origin: origin ?? this.origin,
+    groupId: groupId,
+    rotation: rotation,
     size: size ?? this.size,
     kind: (kind ?? this.kind).clone(),
   );
 
   @override
-  void paint(Canvas canvas, ImageRepository imageRepository) =>
-      kind.paint(this, canvas, imageRepository);
+  void paint(
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
+    if (rotation == 0) {
+      return kind.paint(this, canvas, imageRepository, brightness: brightness);
+    }
+    final center = this.center();
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(rotation)
+      ..translate(-center.dx, -center.dy);
+    kind.paint(this, canvas, imageRepository, brightness: brightness);
+    canvas.restore();
+  }
 }

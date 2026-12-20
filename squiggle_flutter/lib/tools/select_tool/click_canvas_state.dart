@@ -37,7 +37,9 @@ class ClickCanvasState extends SelectInteractionState {
     required PointerModifiers modifiers,
   }) {
     if (!modifiers.shift) {
-      context.selection.setSelection([]);
+      context.selection
+        ..setSelection([])
+        ..enterGroup(null);
     }
     parent.transition(IdleInteractionState(parent: parent), context);
   }

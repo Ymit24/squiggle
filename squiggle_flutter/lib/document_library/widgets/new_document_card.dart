@@ -42,22 +42,13 @@ class _NewDocumentCardState extends State<NewDocumentCard> {
             curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: _active ? colors.surface0 : colors.base,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
               border: Border.all(
                 color: _active
                     ? colors.accent.withValues(alpha: 0.55)
                     : colors.surface1,
                 width: 1,
               ),
-              boxShadow: _active
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ]
-                  : null,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -71,19 +62,11 @@ class _NewDocumentCardState extends State<NewDocumentCard> {
                         ? colors.text
                         : colors.surface0.withValues(alpha: 0.7),
                     shape: BoxShape.circle,
-                    boxShadow: _active
-                        ? [
-                            BoxShadow(
-                              color: colors.text.withValues(alpha: 0.18),
-                              blurRadius: 18,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Icon(
                     Icons.add_rounded,
                     size: 28,
-                    color: _active ? Colors.black87 : colors.text,
+                    color: _active ? colors.base : colors.text,
                   ),
                 ),
                 const SizedBox(height: 14),

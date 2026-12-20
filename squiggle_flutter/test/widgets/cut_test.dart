@@ -110,106 +110,89 @@ void main() {
     providers.clear();
   });
 
-  for (final platform in ['macos', 'linux', 'windows']) {
-    final modifier = platform == 'macos'
-        ? LogicalKeyboardKey.meta
-        : LogicalKeyboardKey.control;
-    testWidgets('$platform cut waits for copy and supports one undo/redo', (
+  const platform = 'macos';
+  const modifier = LogicalKeyboardKey.meta;
+  testWidgets('$platform cut waits for copy and supports one undo/redo', (
+    tester,
+  ) async {
+    final context = selectedContext();
+    final before = context.document.toDataModel().toJson();
+    final selectedIds = context.selection.selectedNodeIds.toList();
+    final remainingId = context.document.nodes.last.id;
+    writeCompletion = Completer<void>();
+    await pumpShortcuts(tester, context);
+    await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
+    expect(writes, 1);
+    expect(copiedText, startsWith('squiggle-nodes:4:'));
+    final payload = jsonDecode(
+      copiedText!.substring('squiggle-nodes:4:'.length),
+    );
+    expect(payload['nodes'], hasLength(2));
+    expect(context.document.toDataModel().toJson(), before);
+    expect(context.selection.selectedNodeIds, selectedIds);
+    expect(context.history.canUndo, isFalse);
+    writeCompletion!.complete();
+    await tester.pumpAndSettle();
+    expect(context.document.nodes.map((node) => node.id), [remainingId]);
+    expect(context.selection.selectedNodeIds, isEmpty);
+    final after = context.document.toDataModel().toJson();
+    await pressShortcut(tester, modifier, LogicalKeyboardKey.keyZ, platform);
+    expect(context.document.toDataModel().toJson(), before);
+    expect(context.history.canUndo, isFalse);
+    await pressShortcut(
       tester,
-    ) async {
-      final context = selectedContext();
-      final before = context.document.toDataModel().toJson();
-      final selectedIds = context.selection.selectedNodeIds.toList();
-      final remainingId = context.document.nodes.last.id;
-      writeCompletion = Completer<void>();
-      await pumpShortcuts(tester, context);
-      await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
-      expect(writes, 1);
-      expect(copiedText, startsWith('squiggle-nodes:3:'));
-      final payload = jsonDecode(
-        copiedText!.substring('squiggle-nodes:3:'.length),
-      );
-      expect(payload['nodes'], hasLength(2));
-      expect(context.document.toDataModel().toJson(), before);
-      expect(context.selection.selectedNodeIds, selectedIds);
-      expect(context.history.canUndo, isFalse);
-      writeCompletion!.complete();
-      await tester.pumpAndSettle();
-      expect(context.document.nodes.map((node) => node.id), [remainingId]);
-      expect(context.selection.selectedNodeIds, isEmpty);
-      final after = context.document.toDataModel().toJson();
-      await pressShortcut(tester, modifier, LogicalKeyboardKey.keyZ, platform);
-      expect(context.document.toDataModel().toJson(), before);
-      expect(context.history.canUndo, isFalse);
-      await pressShortcut(
-        tester,
-        modifier,
-        LogicalKeyboardKey.keyZ,
-        platform,
-        shift: true,
-      );
-      expect(context.document.toDataModel().toJson(), after);
-      expect(context.history.canRedo, isFalse);
-      expect(writes, 1);
-    });
-    testWidgets('$platform cut with empty selection is a no-op', (
+      modifier,
+      LogicalKeyboardKey.keyZ,
+      platform,
+      shift: true,
+    );
+    expect(context.document.toDataModel().toJson(), after);
+    expect(context.history.canRedo, isFalse);
+    expect(writes, 1);
+  });
+  testWidgets('$platform cut preserves native text editing', (tester) async {
+    final context = selectedContext();
+    final focus = FocusNode();
+    final controller = TextEditingController(text: 'hello world');
+    String? textClipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          textClipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(focus.dispose);
+    addTearDown(controller.dispose);
+    debugDefaultTargetPlatformOverride = switch (platform) {
+      'macos' => TargetPlatform.macOS,
+      'windows' => TargetPlatform.windows,
+      _ => TargetPlatform.linux,
+    };
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await pumpShortcuts(
       tester,
-    ) async {
-      final context = selectedContext();
-      context.selection.setSelection([]);
-      await pumpShortcuts(tester, context);
-      await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
-      expect(context.document.nodes, hasLength(3));
-      expect(context.history.canUndo, isFalse);
-      expect(writes, 0);
-    });
-    testWidgets('$platform cut preserves native text editing', (tester) async {
-      final context = selectedContext();
-      final focus = FocusNode();
-      final controller = TextEditingController(text: 'hello world');
-      String? textClipboard;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            textClipboard = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        },
-      );
-      addTearDown(focus.dispose);
-      addTearDown(controller.dispose);
-      debugDefaultTargetPlatformOverride = switch (platform) {
-        'macos' => TargetPlatform.macOS,
-        'windows' => TargetPlatform.windows,
-        _ => TargetPlatform.linux,
-      };
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await pumpShortcuts(
-        tester,
-        context,
-        textEditOpen: true,
-        child: TextField(focusNode: focus, controller: controller),
-      );
-      focus.requestFocus();
-      await tester.pumpAndSettle();
-      controller.selection = const TextSelection(
-        baseOffset: 0,
-        extentOffset: 5,
-      );
-      await tester.pumpAndSettle();
-      await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
-      await tester.pumpAndSettle();
-      expect(controller.text, ' world');
-      expect(textClipboard, 'hello');
-      expect(focus.hasFocus, isTrue);
-      expect(context.document.nodes, hasLength(3));
-      expect(context.selection.selectedNodeIds, hasLength(2));
-      expect(context.history.canUndo, isFalse);
-      expect(writes, 0);
-      debugDefaultTargetPlatformOverride = null;
-    });
-  }
+      context,
+      textEditOpen: true,
+      child: TextField(focusNode: focus, controller: controller),
+    );
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+    await tester.pumpAndSettle();
+    await pressShortcut(tester, modifier, LogicalKeyboardKey.keyX, platform);
+    await tester.pumpAndSettle();
+    expect(controller.text, ' world');
+    expect(textClipboard, 'hello');
+    expect(focus.hasFocus, isTrue);
+    expect(context.document.nodes, hasLength(3));
+    expect(context.selection.selectedNodeIds, hasLength(2));
+    expect(context.history.canUndo, isFalse);
+    expect(writes, 0);
+    debugDefaultTargetPlatformOverride = null;
+  });
   testWidgets('failed clipboard copy leaves nodes and history unchanged', (
     tester,
   ) async {

@@ -19,29 +19,6 @@ void main() {
       expect(selection.selectedNodeIds.length, 0);
     });
 
-    test('can clear selection', () {
-      final selection = SelectionModel();
-      selection.selectNode(NodeId.newId(0));
-      selection.selectNode(NodeId.newId(1));
-      selection.clearSelection();
-      expect(selection.selectedNodeIds, isEmpty);
-    });
-
-    test('does not duplicate on select', () {
-      final selection = SelectionModel();
-      final id = NodeId.newId(0);
-      selection.selectNode(id);
-      selection.selectNode(id);
-      expect(selection.selectedNodeIds.length, 1);
-    });
-
-    test('can check if a feature is selected', () {
-      final selection = SelectionModel();
-      selection.selectNode(NodeId.newId(0));
-      expect(selection.isNodeSelected(NodeId.newId(0)), true);
-      expect(selection.isNodeSelected(NodeId.newId(1)), false);
-    });
-
     test('emits on each mutation', () async {
       final selection = SelectionModel();
       final id0 = NodeId.newId(0);

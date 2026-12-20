@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -154,15 +155,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
         if (velocity.distance < kMinFlingVelocity) return;
         _flingController.fling(velocity);
       },
-      onPointerSignal: (event) {
-        if (event is! PointerScrollEvent) return;
-        _flingController.stop();
-        final focal = _canvasLocal(event);
-        if (focal == null) return;
-        final factor = math.exp(-event.scrollDelta.dy * 0.002);
-        _camera.zoomToward(focal, 1 / factor);
-        widget.context.notifyViewportChanged();
-      },
+      onPointerSignal: _onPointerSignal,
       onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
       child: widget.child,
     );
@@ -200,9 +193,29 @@ class _EditorInteractionsState extends State<EditorInteractions>
     widget.context.notifyViewportChanged();
   }
 
-  void _onFlingPan(Offset delta) {
-    _camera.panByScreenDelta(delta);
+  /// Wheel scrolling zooms on desktop. Browsers can't reliably tell trackpads
+  /// from mouse wheels, so on web plain scrolling pans like other web canvases,
+  /// and Ctrl/Cmd + scroll or a pinch (sent as a scale event) zooms.
+  void _onPointerSignal(PointerSignalEvent event) {
+    final focal = _canvasLocal(event);
+    if (focal == null) return;
+    _flingController.stop();
+    switch (event) {
+      case PointerScaleEvent(:final scale):
+        _camera.zoomToward(focal, 1 / scale);
+      case PointerScrollEvent(:final scrollDelta)
+          when kIsWeb && !_modifiers.command:
+        _camera.panByScreenDelta(-scrollDelta);
+      case PointerScrollEvent(:final scrollDelta):
+        _camera.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
+      default:
+        return;
+    }
     widget.context.notifyViewportChanged();
+  }
+
+  void _onFlingPan(Offset delta) {
+    widget.context.panByScreenDelta(delta);
   }
 
   void _checkForDoubleClick(PointerUpEvent event) {
@@ -250,11 +263,11 @@ class _EditorInteractionsState extends State<EditorInteractions>
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
     _flingController.stop();
 
-    final world = _screenToWorld(event);
-    if (world == null) return;
-
     _isPrimaryDragging = true;
     _pointerInCanvas = _canvasLocal(event);
+
+    final world = _screenToWorld(event);
+    if (world == null) return;
 
     widget.context.tool.onPointerDown(
       widget.context,
@@ -322,8 +335,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
     if (!_isSecondaryDragging && distance < _secondaryDragThreshold) return;
     _isSecondaryDragging = true;
 
-    _camera.panByScreenDelta(event.delta);
-    widget.context.notifyViewportChanged();
+    widget.context.panByScreenDelta(event.delta);
   }
 
   void _onRightPointerUp(BuildContext context, PointerUpEvent event) {

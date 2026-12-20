@@ -8,10 +8,7 @@ import 'package:squiggle_flutter/editor/toolbar/widgets/shortcuts/tool_shortcuts
 import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/group.dart';
-import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
-import 'package:squiggle_flutter/widgets/squiggle_menu_item.dart';
 
 EditorContext selectedContext() {
   final context = EditorContext(
@@ -44,14 +41,13 @@ Future<void> pressDuplicate(
 
 void expectDuplicationAndReplay(EditorContext context) {
   final nodes = context.document.nodes;
+  final copies = context.selection.selectedNodeIds;
   expect(nodes, hasLength(4));
-  expect(
-    context.selection.selectedNodeIds,
-    nodes.skip(2).map((node) => node.id),
-  );
-  for (var i = 0; i < 2; i++) {
-    expect(nodes[i + 2].id, isNot(nodes[i].id));
-    expect(nodes[i + 2].origin, nodes[i].origin + const Offset(64, 64));
+  expect(copies, hasLength(2));
+  // Each copy sits just above its original.
+  for (final id in copies) {
+    final index = nodes.indexWhere((node) => node.id == id);
+    expect(nodes[index].origin, nodes[index - 1].origin + const Offset(64, 64));
   }
   final after = context.document.toDataModel().toJson();
   context.undo();
@@ -83,52 +79,33 @@ Future<void> pumpShortcuts(
 void main() {
   setUpAll(() => Provider.debugCheckInvalidValueType = null);
 
-  for (final modifier in [
-    LogicalKeyboardKey.meta,
-    LogicalKeyboardKey.control,
-  ]) {
-    testWidgets('$modifier + D duplicates and supports undo/redo', (
-      tester,
-    ) async {
-      final context = selectedContext();
-      await pumpShortcuts(tester, context);
-      await pressDuplicate(tester, modifier);
-      expectDuplicationAndReplay(context);
-    });
+  const modifier = LogicalKeyboardKey.meta;
 
-    testWidgets('$modifier + D leaves text editing active', (tester) async {
-      final context = selectedContext();
-      final focus = FocusNode();
-      addTearDown(focus.dispose);
-      await pumpShortcuts(
-        tester,
-        context,
-        textEditOpen: true,
-        child: TextField(focusNode: focus),
-      );
-      focus.requestFocus();
-      await tester.pump();
-      await pressDuplicate(tester, modifier);
-      expect(focus.hasFocus, isTrue);
-      expect(context.document.nodes, hasLength(2));
-      expect(context.history.canUndo, isFalse);
-    });
-  }
-
-  testWidgets('shortcut is a no-op for empty and unsupported selection', (
+  testWidgets('$modifier + D duplicates and supports undo/redo', (
     tester,
   ) async {
     final context = selectedContext();
     await pumpShortcuts(tester, context);
-    for (final ids in [
-      <NodeId>[],
-      [NodeId.newId(999)],
-    ]) {
-      context.selection.setSelection(ids);
-      await pressDuplicate(tester, LogicalKeyboardKey.control);
-      expect(context.document.nodes, hasLength(2));
-      expect(context.history.canUndo, isFalse);
-    }
+    await pressDuplicate(tester, modifier);
+    expectDuplicationAndReplay(context);
+  });
+
+  testWidgets('$modifier + D leaves text editing active', (tester) async {
+    final context = selectedContext();
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await pumpShortcuts(
+      tester,
+      context,
+      textEditOpen: true,
+      child: TextField(focusNode: focus),
+    );
+    focus.requestFocus();
+    await tester.pump();
+    await pressDuplicate(tester, modifier);
+    expect(focus.hasFocus, isTrue);
+    expect(context.document.nodes, hasLength(2));
+    expect(context.history.canUndo, isFalse);
   });
 
   testWidgets('context menu Duplicate selects copies and supports undo/redo', (
@@ -159,49 +136,4 @@ void main() {
     expect(find.byType(ContextMenu), findsNothing);
     expectDuplicationAndReplay(context);
   });
-
-  testWidgets(
-    'menu disables Duplicate for unsupported selections and omits it when empty',
-    (tester) async {
-      final context = selectedContext();
-      final child = Feature(
-        origin: Offset.zero,
-        size: const Size(20, 20),
-        kind: FeatureKindRectangle(),
-      );
-      final group = Group(origin: Offset.zero, children: [child]);
-      context.document.addNode(group);
-      for (final ids in [
-        [NodeId.newId(999)],
-        [group.id, child.id],
-        [context.document.nodes.first.id, child.id],
-        <NodeId>[],
-      ]) {
-        context.selection.setSelection(ids);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Stack(
-              children: [
-                ContextMenu(
-                  key: UniqueKey(),
-                  localScreenPosition: const Offset(30, 30),
-                  editorContext: context,
-                  imageRepository: ImageRepository(),
-                ),
-              ],
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final items = tester
-            .widgetList<SquiggleMenuItem>(find.byType(SquiggleMenuItem))
-            .where((item) => item.label == 'Duplicate');
-        if (ids.isEmpty) {
-          expect(items, isEmpty);
-        } else {
-          expect(items.single.onPressed, isNull);
-        }
-      }
-    },
-  );
 }

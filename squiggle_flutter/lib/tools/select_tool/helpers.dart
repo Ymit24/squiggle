@@ -1,17 +1,26 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/hit_target.dart';
 import 'package:squiggle_flutter/tools/select_tool/polyline_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
+import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
 
-HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
-  if (context.selection.selectedNodeIds.length == 1) {
-    final node = context.document.requireNodeById(
-      context.selection.selectedNodeIds.first,
-    );
+/// What the pointer is over. With [deep] (Ctrl/Cmd held), nodes inside
+/// groups are targeted directly.
+HitTarget getTargetUnderCursor(
+  EditorContext context,
+  Offset worldPosition, {
+  bool deep = false,
+}) {
+  final selection = ResolvedSelection.of(context);
+  final selectedNodes = selection.nodes;
+  if (selection.singleNode case final node?) {
     final polyHandle = PolylineHandleUtil.hitTest(
       node,
       worldPosition,
@@ -20,8 +29,17 @@ HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
     if (polyHandle != null) {
       return PolylineHandleTarget(handle: polyHandle);
     }
+  }
+  if (RotationHandleUtil.hitTest(
+    selectedNodes,
+    worldPosition,
+    context.camera,
+  )) {
+    return RotationHandleTarget(nodes: selectedNodes);
+  }
+  if (selectedNodes.isNotEmpty) {
     final handle = ResizeHandleUtil.hitTest(
-      node,
+      selectedNodes,
       worldPosition,
       context.camera,
     );
@@ -32,14 +50,22 @@ HitTarget getTargetUnderCursor(EditorContext context, Offset worldPosition) {
 
   final nodeUnderCursor = context.document.nodeAtPoint(worldPosition);
   if (nodeUnderCursor != null) {
-    return NodeTarget(node: nodeUnderCursor);
+    final (:target, :scope) = clickTarget(context, nodeUnderCursor, deep: deep);
+    return NodeTarget(node: nodeUnderCursor, target: target, scope: scope);
   }
 
   return CanvasTarget();
 }
 
-EditorCursor cursorForResizeHandle(SelectionResizeHandle handle) {
-  return switch (handle) {
+/// The cursor pointing the way [handle] faces once turned by [rotation].
+EditorCursor cursorForResizeHandle(
+  SelectionResizeHandle handle, {
+  double rotation = 0,
+}) {
+  // The handles are declared clockwise, an eighth of a turn apart.
+  const handles = SelectionResizeHandle.values;
+  final steps = (rotation / (math.pi / 4)).round();
+  return switch (handles[(handle.index + steps) % handles.length]) {
     SelectionResizeHandle.topLeft => EditorCursor.resizeUpLeft,
     SelectionResizeHandle.top => EditorCursor.resizeUp,
     SelectionResizeHandle.topRight => EditorCursor.resizeUpRight,

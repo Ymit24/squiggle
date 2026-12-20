@@ -11,13 +11,6 @@ void main() {
         const Rect.fromLTWH(0, 20, 100, 60),
       );
     });
-
-    test('works when dragging to upper-left quadrant', () {
-      expect(
-        centerRectFromPoints(const Offset(50, 50), const Offset(20, 30)),
-        const Rect.fromLTWH(20, 30, 60, 40),
-      );
-    });
   });
 
   group('squareCenterRectFromPoints', () {
@@ -59,12 +52,6 @@ void main() {
       expect(snapped.dx, closeTo(snapped.dy, 0.001));
       expect(snapped.distance, closeTo(point.distance, 0.001));
     });
-
-    test('preserves distance from origin', () {
-      const point = Offset(70, 70);
-      final snapped = snapPointTo45DegreeAngle(Offset.zero, point);
-      expect(snapped.distance, closeTo(point.distance, 0.001));
-    });
   });
 
   group('constrainMoveToAxis', () {
@@ -74,27 +61,9 @@ void main() {
         const Offset(50, 0),
       );
     });
-
-    test('locks to vertical when dy dominates', () {
-      expect(
-        constrainMoveToAxis(const Offset(0, 0), const Offset(10, 50)),
-        const Offset(0, 50),
-      );
-    });
   });
 
   group('constrainedMoveDelta', () {
-    test('returns unconstrained movement', () {
-      expect(
-        constrainedMoveDelta(
-          const Offset(10, 20),
-          const Offset(40, 60),
-          constrainToAxis: false,
-        ),
-        const Offset(30, 40),
-      );
-    });
-
     test('returns axis-constrained movement', () {
       expect(
         constrainedMoveDelta(

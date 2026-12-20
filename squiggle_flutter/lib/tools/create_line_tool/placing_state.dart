@@ -5,6 +5,9 @@ import 'package:squiggle_flutter/tools/create_line_tool.dart';
 import 'package:squiggle_flutter/tools/interaction_state.dart';
 import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 
+/// Screen distance from the first point within which a click closes the shape.
+const _closeSnapRadius = 10.0;
+
 class PlacingState extends InteractionState<CreateLineTool> {
   PlacingState({
     required super.parent,
@@ -29,7 +32,7 @@ class PlacingState extends InteractionState<CreateLineTool> {
     required PointerModifiers modifiers,
   }) {
     _isPointerDown = true;
-    parent.updatePreview(context, [...points, worldPosition]);
+    _updateTip(context, worldPosition, camera, isShiftPressed: modifiers.shift);
   }
 
   @override
@@ -40,7 +43,7 @@ class PlacingState extends InteractionState<CreateLineTool> {
     required PointerModifiers modifiers,
   }) {
     if (!_isPointerDown) return;
-    _updateTip(context, worldPosition, isShiftPressed: modifiers.shift);
+    _updateTip(context, worldPosition, camera, isShiftPressed: modifiers.shift);
   }
 
   @override
@@ -52,6 +55,10 @@ class PlacingState extends InteractionState<CreateLineTool> {
   }) {
     if (!_isPointerDown) return;
     _isPointerDown = false;
+    if (_closesShape(worldPosition, camera)) {
+      parent.finish(context, points, isClosed: true);
+      return;
+    }
     points.add(
       parent.constrainedPoint(
         points.last,
@@ -69,7 +76,7 @@ class PlacingState extends InteractionState<CreateLineTool> {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    _updateTip(context, worldPosition, isShiftPressed: modifiers.shift);
+    _updateTip(context, worldPosition, camera, isShiftPressed: modifiers.shift);
   }
 
   @override
@@ -91,11 +98,23 @@ class PlacingState extends InteractionState<CreateLineTool> {
     return true;
   }
 
+  /// Whether releasing at [worldPosition] lands on the first point of a
+  /// shape with enough points to enclose an area.
+  bool _closesShape(Offset worldPosition, Camera camera) =>
+      points.length >= 3 &&
+      (worldPosition - points.first).distance <=
+          camera.screenLengthToWorldLength(_closeSnapRadius);
+
   void _updateTip(
     EditorContext context,
-    Offset worldPosition, {
+    Offset worldPosition,
+    Camera camera, {
     required bool isShiftPressed,
   }) {
+    if (_closesShape(worldPosition, camera)) {
+      parent.updatePreview(context, points, isClosed: true);
+      return;
+    }
     final tip = parent.constrainedPoint(
       points.last,
       worldPosition,

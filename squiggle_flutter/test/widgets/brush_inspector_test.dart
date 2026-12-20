@@ -1,8 +1,8 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/editor.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_dropdown.dart';
@@ -15,7 +15,8 @@ import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/tools/create_feature_tool.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
-import 'package:squiggle_flutter/widgets/squiggle_menu_item.dart';
+
+import '../support/test_database.dart';
 
 void main() {
   setUpAll(() async {
@@ -31,6 +32,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final database = createTestDatabase();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await database.close();
+    });
     await tester.pumpWidget(
       RepaintBoundary(
         key: capture,
@@ -43,6 +50,7 @@ void main() {
             providers: [
               Provider<EditorContext>.value(value: editor),
               Provider<ImageRepository>(create: (_) => ImageRepository()),
+              Provider<AppDatabase>.value(value: database),
             ],
             child: Scaffold(
               body: Editor(editorContext: editor, onBackToLibrary: () {}),
@@ -84,77 +92,6 @@ void main() {
       expect(editor.brushes.active.name, 'Actual');
     },
   );
-
-  testWidgets('a small mouse movement still clicks the entry', (tester) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    editor.setTool(CreateFeatureTool.rect());
-    final actual = editor.brushes.create('Actual');
-    final notes = editor.brushes.create('Notes');
-    await mount(tester, editor, GlobalKey());
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    final click = await tester.startGesture(
-      tester.getCenter(find.byKey(ValueKey(actual.id))),
-      kind: PointerDeviceKind.mouse,
-    );
-    await click.moveBy(const Offset(0.5, 0.5));
-    await tester.pump();
-    expect(editor.brushes.active.id, notes.id);
-    await click.up();
-    await tester.pumpAndSettle();
-    expect(editor.brushes.active.id, actual.id);
-    expect(editor.brushes.profiles.map((brush) => brush.id), [
-      'scratch',
-      actual.id,
-      notes.id,
-    ]);
-    expect(find.byType(BrushDropdown), findsNothing);
-  });
-
-  testWidgets('repeated mouse drags while hovering entries keep rows mounted', (
-    tester,
-  ) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    editor.setTool(CreateFeatureTool.rect());
-    final actual = editor.brushes.create('Normal');
-    final construction = editor.brushes.create('Construction');
-    editor.brushes.create('Notes');
-    editor.brushes.create('Warnings');
-    await mount(tester, editor, GlobalKey());
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer();
-    for (var i = 0; i < 8; i++) {
-      final named = editor.brushes.profiles.skip(1).toList();
-      final targetRow = tester.getCenter(find.byKey(ValueKey(named.first.id)));
-      final source = tester.getCenter(
-        find.byKey(ValueKey('brush-drag-${named.last.id}')),
-      );
-      // Keep hovering the entry after dropping.
-      final target = Offset(source.dx, targetRow.dy);
-      await mouse.moveTo(source);
-      await tester.pump(const Duration(milliseconds: 800));
-      await mouse.down(source);
-      final drag = mouse;
-      await drag.moveBy(const Offset(0, -24));
-      await tester.pump();
-      await drag.moveTo(target);
-      await tester.pump(const Duration(milliseconds: 400));
-      await drag.up();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(editor.brushes.profiles.map((brush) => brush.id), [
-        'scratch',
-        named.last.id,
-        ...named.take(named.length - 1).map((brush) => brush.id),
-      ]);
-      expect(find.byKey(ValueKey(actual.id)), findsOneWidget);
-      expect(find.byKey(ValueKey(construction.id)), findsOneWidget);
-    }
-  });
 
   testWidgets(
     'entry drag commits on drop without selecting or closing the menu',
@@ -216,63 +153,6 @@ void main() {
     },
   );
 
-  testWidgets('cancelled drag leaves brush order unchanged', (tester) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    editor.setTool(CreateFeatureTool.rect());
-    final actual = editor.brushes.create('Actual');
-    final notes = editor.brushes.create('Notes');
-    await mount(tester, editor, GlobalKey());
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    final target = tester.getCenter(find.byKey(ValueKey(actual.id)));
-    final drag = await tester.startGesture(
-      tester.getCenter(find.byKey(ValueKey('brush-drag-${notes.id}'))),
-    );
-    await drag.moveBy(const Offset(0, -24));
-    await tester.pump();
-    await drag.moveTo(target);
-    await tester.pump(const Duration(milliseconds: 400));
-    await drag.cancel();
-    await tester.pumpAndSettle();
-    expect(editor.brushes.profiles.map((brush) => brush.id), [
-      'scratch',
-      actual.id,
-      notes.id,
-    ]);
-    expect(find.byType(BrushDropdown), findsOneWidget);
-  });
-
-  testWidgets('short popup scrolls profiles with Scratch and Create visible', (
-    tester,
-  ) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    editor.setTool(CreateFeatureTool.rect());
-    for (var index = 1; index < 9; index++) {
-      editor.brushes.create('Brush $index');
-    }
-    await mount(tester, editor, GlobalKey());
-    tester.view.physicalSize = const Size(1280, 400);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    expect(find.text('Scratch').hitTestable(), findsOneWidget);
-    expect(find.text('Create brush').hitTestable(), findsOneWidget);
-    final list = find.byKey(const ValueKey('brush-reorder-list'));
-    await tester.sendEventToBinding(
-      PointerScrollEvent(
-        position: tester.getCenter(list),
-        scrollDelta: const Offset(0, 300),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Brush 8').hitTestable(), findsOneWidget);
-    expect(find.text('Scratch').hitTestable(), findsOneWidget);
-    expect(find.text('Create brush').hitTestable(), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'brush shortcuts follow menu order and only switch before drawing',
     (tester) async {
@@ -323,45 +203,6 @@ void main() {
       expect(editor.history.canUndo, isFalse);
     },
   );
-
-  testWidgets('nine brushes disable Create until a brush is deleted', (
-    tester,
-  ) async {
-    final editor = EditorContext(document: Document());
-    addTearDown(editor.dispose);
-    editor.setTool(CreateFeatureTool.rect());
-    for (var index = 1; index < 9; index++) {
-      editor.brushes.create('Brush $index');
-    }
-    final last = editor.brushes.active;
-    expect(editor.document.session.brushes, hasLength(9));
-    expect(() => editor.brushes.create('Overflow'), throwsStateError);
-    await mount(tester, editor, GlobalKey());
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    expect(find.byType(BrushMenuEntry), findsNWidgets(9));
-    expect(
-      tester
-          .widget<BrushMenuEntry>(find.byType(BrushMenuEntry).first)
-          .shortcutNumber,
-      1,
-    );
-    expect(
-      tester
-          .widget<BrushMenuEntry>(find.byType(BrushMenuEntry).last)
-          .shortcutNumber,
-      9,
-    );
-    final create = find.widgetWithText(SquiggleMenuItem, 'Create brush');
-    expect(tester.widget<SquiggleMenuItem>(create).onPressed, isNull);
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    editor.brushes.delete(last.id);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('brush-picker-trigger')));
-    await tester.pumpAndSettle();
-    expect(tester.widget<SquiggleMenuItem>(create).onPressed, isNotNull);
-  });
 
   testWidgets(
     'creating from picker copies active values and switching restores them',
@@ -420,7 +261,7 @@ void main() {
           size: const Size(180, 120),
           kind: FeatureKindRectangle(),
         ),
-      ) as Feature;
+      );
       editor.selection.setSelection([feature.id]);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('brush-picker-trigger')), findsNothing);

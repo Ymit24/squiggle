@@ -3,32 +3,29 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
-import 'package:squiggle_flutter/theme/squiggle_colors.dart';
+import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 class DocumentPreview extends StatelessWidget {
   const DocumentPreview({
     super.key,
     required this.nodes,
     required this.imageRepository,
-    this.backgroundColor = SquiggleColors.surface0,
-    this.dotColor = SquiggleColors.surface1,
   });
 
   final List<Node> nodes;
   final ImageRepository imageRepository;
-  final Color backgroundColor;
-  final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.squiggleTheme.colors;
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: CustomPaint(
         painter: _DocumentPreviewPainter(
           nodes: nodes,
           imageRepository: imageRepository,
-          backgroundColor: backgroundColor,
-          dotColor: dotColor,
+          backgroundColor: colors.canvasBackground,
+          dotColor: colors.canvasGridMajor,
         ),
         child: const SizedBox.expand(),
       ),
@@ -84,9 +81,9 @@ class _DocumentPreviewPainter extends CustomPainter {
   }
 
   Rect _contentBounds(List<Node> nodes) {
-    var bounds = nodes.first.localBounds();
+    var bounds = nodes.first.worldBounds();
     for (var i = 1; i < nodes.length; i++) {
-      bounds = bounds.expandToInclude(nodes[i].localBounds());
+      bounds = bounds.expandToInclude(nodes[i].worldBounds());
     }
     final w = math.max(bounds.width, 64.0);
     final h = math.max(bounds.height, 64.0);

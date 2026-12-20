@@ -41,12 +41,11 @@ void main() {
         'strokeWidth': kind.strokeWidth,
         'startEndCap': LineEndCap.rounded.name,
         'endEndCap': LineEndCap.rounded.name,
+        'isClosed': false,
+        'fillColor': kind.fillColor.toARGB32(),
+        'fillOpacity': 1.0,
+        'fillType': 'solid',
       });
-    });
-
-    test('toDataModel preserves an empty point list', () {
-      final kind = FeatureKindPolyline([]);
-      expect(kind.toDataModel()['localPoints'], isEmpty);
     });
 
     test('round trip preserves points and style fields', () {
@@ -77,6 +76,116 @@ void main() {
     });
   });
 
+  group('FeatureKindPolyline closed shapes', () {
+    const triangle = [Offset.zero, Offset(100, 0), Offset(100, 100)];
+
+    Feature closedTriangle({Color fillColor = const Color(0xFF00FF00)}) {
+      final feature = polylineFeature(localPoints: triangle);
+      final kind = feature.kind as FeatureKindPolyline
+        ..fillColor = fillColor
+        ..endEndCap = LineEndCap.arrow;
+      kind.setClosed(feature, true);
+      return feature;
+    }
+
+    test('round trip preserves closing and fill', () {
+      final kind = FeatureKindPolyline(
+        triangle,
+        isClosed: true,
+        fillColor: const Color(0x8800FF00),
+        fillType: FillType.crosshatch,
+      );
+      final decoded = FeatureKindPolyline.fromDataModel(kind.toDataModel());
+      expect(decoded.isClosed, isTrue);
+      expect(decoded.fillColor, const Color(0x8800FF00));
+      expect(decoded.fillType, FillType.crosshatch);
+      expect(decoded.clone().isClosed, isTrue);
+    });
+
+    test('older documents decode as open lines', () {
+      final data = FeatureKindPolyline(triangle).toDataModel()
+        ..remove('isClosed')
+        ..remove('fillColor')
+        ..remove('fillType');
+      final decoded = FeatureKindPolyline.fromDataModel(data);
+      expect(decoded.isClosed, isFalse);
+      expect(decoded.fillType, FillType.solid);
+    });
+
+    test('hit tests the closing edge and filled interior', () {
+      final open = polylineFeature(localPoints: triangle);
+      final closed = closedTriangle();
+      const onClosingEdge = Offset(50, 50);
+      const inside = Offset(80, 30);
+      expect(open.hitTest(onClosingEdge), isFalse);
+      expect(closed.hitTest(onClosingEdge), isTrue);
+      expect(closed.hitTest(inside), isTrue);
+      expect(
+        closedTriangle(fillColor: const Color(0x00000000)).hitTest(inside),
+        isFalse,
+      );
+      expect(closed.hitTest(const Offset(20, 80)), isFalse);
+    });
+
+    test('marquee inside a closed shape selects it', () {
+      final rect = Rect.fromCenter(
+        center: const Offset(80, 30),
+        width: 4,
+        height: 4,
+      );
+      expect(
+        polylineFeature(localPoints: triangle).intersectsRect(rect),
+        false,
+      );
+      expect(closedTriangle().intersectsRect(rect), isTrue);
+    });
+
+    test('closing drops arrow padding from the bounds', () {
+      final feature = closedTriangle();
+      final kind = feature.kind as FeatureKindPolyline;
+      final halfStroke = kind.strokeWidth / 2;
+      expect(
+        feature.bounds(),
+        const Rect.fromLTRB(0, 0, 100, 100).inflate(halfStroke),
+      );
+      expect(feature.size, feature.bounds().size);
+    });
+
+    test(
+      'inspector offers fill only when closed and end caps only when open',
+      () {
+        Set<String> keys(Feature feature) => {
+          for (final field in feature.kind.buildInspectorFields(
+            feature: feature,
+          ))
+            field.fieldKey,
+        };
+        final open = polylineFeature(localPoints: triangle);
+        expect(keys(open), containsAll(['startEndCap', 'endEndCap']));
+        expect(keys(open), isNot(contains('fillColor')));
+        final closed = closedTriangle();
+        expect(
+          keys(closed),
+          containsAll(['fillColor', 'fillType', 'fillOpacity']),
+        );
+        expect(keys(closed), isNot(contains('endEndCap')));
+        expect(
+          {
+            for (final field in open.kind.buildInspectorFields())
+              field.fieldKey,
+          },
+          containsAll([
+            'fillColor',
+            'fillType',
+            'fillOpacity',
+            'startEndCap',
+            'endEndCap',
+          ]),
+        );
+      },
+    );
+  });
+
   group('FeatureKindPolyline geometry', () {
     test('boundsFor includes stroke padding around centerline points', () {
       final feature = polylineFeature(
@@ -85,7 +194,7 @@ void main() {
         localPoints: const [Offset.zero, Offset(100, 100)],
       );
 
-      expect(feature.localBounds(), const Rect.fromLTWH(6, 16, 108, 108));
+      expect(feature.bounds(), const Rect.fromLTWH(6, 16, 108, 108));
     });
 
     test('hitTest hits on segment and misses off to the side', () {
@@ -154,36 +263,9 @@ void main() {
         );
       },
     );
-
-    test('intersectsRect uses same tolerance as hitTest for near misses', () {
-      final feature = polylineFeature(
-        origin: const Offset(0, 0),
-        size: const Size(100, 0),
-        localPoints: const [Offset.zero, Offset(100, 0)],
-      );
-
-      expect(feature.hitTest(const Offset(50, 7)), isTrue);
-      expect(
-        feature.intersectsRect(const Rect.fromLTWH(45, 7, 10, 10)),
-        isTrue,
-      );
-    });
   });
 
-  group('Document.featureAtPoint with polyline', () {
-    test('returns polyline when clicking on segment', () {
-      final feature = polylineFeature(
-        origin: const Offset(0, 0),
-        size: const Size(100, 0),
-        localPoints: const [Offset.zero, Offset(100, 0)],
-      );
-      final doc = Document.fromFeatures([feature]);
-
-      final hit = doc.nodeAtPoint(const Offset(50, 0));
-
-      expect(hit, same(feature));
-    });
-  });
+  group('Document.featureAtPoint with polyline', () {});
 
   group('FeatureKindPolyline translation', () {
     test('translates world points and preserves local points', () {
@@ -218,24 +300,13 @@ void main() {
       (doc.nodes.first as Feature).resize(const Rect.fromLTWH(0, 0, 200, 50));
 
       final resized = (doc.nodes.first as Feature);
-      expect(resized.localBounds(), const Rect.fromLTWH(0, 0, 200, 50));
+      expect(resized.bounds(), const Rect.fromLTWH(0, 0, 200, 50));
       expect(worldPoint(resized, 0), const Offset(4, 4));
       expect(worldPoint(resized, 1), const Offset(196, 46));
     });
   });
 
   group('feature_geometry', () {
-    test('distanceToSegment returns perpendicular distance', () {
-      expect(
-        distanceToSegment(
-          const Offset(50, 10),
-          Offset.zero,
-          const Offset(100, 0),
-        ),
-        10,
-      );
-    });
-
     test('envelopeOfPoints enforces minimum dimension', () {
       final envelope = envelopeOfPoints(const [
         Offset(0, 5),

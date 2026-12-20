@@ -66,19 +66,56 @@ void main() {
     context.dispose();
   });
 
-  test('nested siblings reorder without moving their parent', () {
+  test('members of a group reorder within the group', () {
     final context = makeContext();
-    final children = context.document.nodes.toList();
-    context.document.removeAll(children.map((node) => node.id));
-    final group = context.document.addNode(
-      Group(origin: Offset.zero, children: children),
-    ) as Group;
-    context.selection.setSelection([children.first.id]);
+    final nodes = context.document.nodes.toList();
+    final group = context.document.addGroup(Group());
+    for (final node in nodes.skip(1)) {
+      node.groupId = group.id;
+    }
+    context.selection.setSelection([nodes[1].id]);
     reorderSelectedNodes(context, LayerOrder.front);
-    expect(group.children.last.id, children.first.id);
-    expect(context.document.nodes, [group]);
+    expect(order(context), [
+      nodes[0].id,
+      nodes[2].id,
+      nodes[3].id,
+      nodes[1].id,
+    ]);
+    reorderSelectedNodes(context, LayerOrder.back);
+    expect(order(context), [
+      nodes[0].id,
+      nodes[1].id,
+      nodes[2].id,
+      nodes[3].id,
+    ]);
+    expect(canReorderSelectedNodes(context, LayerOrder.back), isFalse);
+    context.dispose();
+  });
+
+  test('a selected group moves as one block', () {
+    final context = makeContext();
+    final nodes = context.document.nodes.toList();
+    final group = context.document.addGroup(Group());
+    nodes[0].groupId = group.id;
+    nodes[1].groupId = group.id;
+    context.selection.setSelection([group.id]);
+    reorderSelectedNodes(context, LayerOrder.forward);
+    expect(order(context), [
+      nodes[2].id,
+      nodes[0].id,
+      nodes[1].id,
+      nodes[3].id,
+    ]);
+    reorderSelectedNodes(context, LayerOrder.front);
+    expect(order(context), [
+      nodes[2].id,
+      nodes[3].id,
+      nodes[0].id,
+      nodes[1].id,
+    ]);
     context.undo();
-    expect(group.children, children);
+    context.undo();
+    expect(order(context), [for (final node in nodes) node.id]);
     context.dispose();
   });
 
@@ -91,7 +128,7 @@ void main() {
     expect(context.history.canUndo, isFalse);
     context.selection.setSelection(original);
     expect(canReorderSelectedNodes(context, LayerOrder.front), isFalse);
-    context.selection.setSelection([original[1], NodeId.newId(999)]);
+    context.selection.setSelection([NodeId.newId(999)]);
     expect(canReorderSelectedNodes(context, LayerOrder.front), isFalse);
     context.dispose();
   });

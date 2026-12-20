@@ -52,6 +52,9 @@ abstract class EditorInteraction {
     required PointerModifiers modifiers,
   }) => false;
 
+  /// The pointer left the canvas.
+  void onPointerExit(EditorContext context) {}
+
   bool onDoubleClick(
     EditorContext context,
     Offset worldPosition,

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
@@ -39,9 +40,16 @@ class BoxSelectionState extends SelectInteractionState {
     _current = worldPosition;
 
     final selectionBounds = Rect.fromPoints(_start, _current);
-    final selectedNodeIds = context.document.nodes
-        .where((node) => node.intersectsRect(selectionBounds))
-        .map((node) => node.id)
+    final document = context.document;
+    // Units inside the entered group, or on the canvas.
+    final scope = ResolvedSelection.of(context).enteredGroup?.id;
+    final selectedNodeIds = document
+        .membersOf(scope)
+        .where(
+          (id) => document
+              .nodesIn(id)
+              .any((node) => node.intersectsRect(selectionBounds)),
+        )
         .toList();
 
     if (modifiers.shift) {
@@ -60,6 +68,9 @@ class BoxSelectionState extends SelectInteractionState {
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
+    // A marquee that caught nothing is a click-out: leave the entered group
+    // rather than stranding the user inside it with nothing selected.
+    if (context.selection.isEmpty) context.selection.enterGroup(null);
     parent.transition(IdleInteractionState(parent: parent), context);
   }
 
@@ -75,6 +86,6 @@ class BoxSelectionState extends SelectInteractionState {
       camera.worldToScreen(_current),
     );
     final worldBounds = camera.screenToWorldBounds(screenBounds);
-    SelectionPainter.paintMarquee(canvas, worldBounds);
+    SelectionPainter.paintMarquee(canvas, camera, worldBounds);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -12,7 +13,10 @@ enum SelectionEdge { top, right, bottom, left }
 class SelectToolTestHarness {
   SelectToolTestHarness({EditorContext? context})
     : context = context ?? defaultContext(),
-      camera = Camera();
+      camera = Camera() {
+    // The select tool reads held modifier keys from the hardware keyboard.
+    TestWidgetsFlutterBinding.ensureInitialized();
+  }
 
   EditorContext context;
   final Camera camera;
@@ -87,9 +91,14 @@ class SelectToolTestHarness {
     );
   }
 
-  void click(Offset world, {bool shift = false, bool alt = false}) {
-    pointerDown(world, shift: shift, alt: alt);
-    pointerUp(world, shift: shift, alt: alt);
+  void click(
+    Offset world, {
+    bool shift = false,
+    bool alt = false,
+    bool command = false,
+  }) {
+    pointerDown(world, shift: shift, alt: alt, command: command);
+    pointerUp(world, shift: shift, alt: alt, command: command);
   }
 
   void doubleClick(Offset world) {
@@ -107,11 +116,11 @@ class SelectToolTestHarness {
   );
 
   Offset cornerHitWorldPoint(Rect bounds) {
-    final selectionBounds = bounds.inflate(kSelectionBoxPadding);
-    final hitRadius = camera.screenLengthToWorldLength(
-      kSelectionHandleHitSize / 2,
-    );
-    return selectionBounds.bottomRight + Offset(hitRadius, hitRadius);
+    final padding = kSelectionBoxPadding + kSelectionHandleHitSize / 2;
+    final screenPoint =
+        camera.worldToScreenBounds(bounds).bottomRight +
+        Offset(padding, padding);
+    return camera.screenToWorld(screenPoint);
   }
 
   Offset edgeHitWorldPoint(Rect bounds, SelectionEdge edge) {

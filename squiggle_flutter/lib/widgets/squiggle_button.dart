@@ -13,7 +13,7 @@ export 'package:squiggle_flutter/theme/squiggle_button_style.dart'
 /// SquiggleButton(
 ///   onPressed: onCreate,
 ///   icon: Icons.add_rounded,
-///   label: 'New canvas',
+///   label: 'New',
 /// )
 /// ```
 class SquiggleButton extends StatelessWidget {

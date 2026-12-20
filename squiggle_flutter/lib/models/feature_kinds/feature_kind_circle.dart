@@ -11,6 +11,7 @@ final class FeatureKindCircle extends FeatureKind
   FeatureKindCircle({
     this.strokeColor = defaultFeatureStrokeColor,
     this.fillColor = defaultFeatureFillColor,
+    this.fillOpacity = defaultFillOpacity,
     this.fillType = FillType.solid,
     this.strokeWidth = defaultStrokeWidth,
     this.strokeType = StrokeType.solid,
@@ -24,6 +25,7 @@ final class FeatureKindCircle extends FeatureKind
       FeatureKindCircle(
         strokeColor: _colorFromDataModel(content, 'strokeColor'),
         fillColor: _colorFromDataModel(content, 'fillColor'),
+        fillOpacity: _fillOpacityFromDataModel(content),
         fillType: _fillTypeFromDataModel(content),
         strokeWidth: _doubleFromDataModel(content, 'strokeWidth'),
         strokeType: _strokeTypeFromDataModel(content),
@@ -44,6 +46,9 @@ final class FeatureKindCircle extends FeatureKind
 
   @override
   Color fillColor;
+
+  @override
+  double fillOpacity;
 
   @override
   FillType fillType;
@@ -67,6 +72,7 @@ final class FeatureKindCircle extends FeatureKind
     'type': 'circle',
     'strokeColor': strokeColor.toARGB32(),
     'fillColor': fillColor.toARGB32(),
+    'fillOpacity': fillOpacity,
     'fillType': fillType.name,
     'strokeWidth': strokeWidth,
     'strokeType': strokeType.name,
@@ -77,13 +83,10 @@ final class FeatureKindCircle extends FeatureKind
   };
 
   @override
-  Offset outlinePointToward(Feature feature, Offset globalPoint) =>
-      ellipseOutlinePointToward(feature.globalBounds(), globalPoint);
-
-  @override
   FeatureKindCircle clone() => FeatureKindCircle(
     strokeColor: strokeColor,
     fillColor: fillColor,
+    fillOpacity: fillOpacity,
     fillType: fillType,
     strokeWidth: strokeWidth,
     strokeType: strokeType,
@@ -99,21 +102,31 @@ final class FeatureKindCircle extends FeatureKind
     _growHeightToFitLabel(
       feature,
       value,
-      _inscribedLabelBounds(feature.localBounds()),
+      _inscribedLabelBounds(feature.bounds()),
       outerHeightScale: math.sqrt2,
     );
   }
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
-    final bounds = feature.localBounds();
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
+    final bounds = feature.bounds();
     final path = Path()..addOval(bounds);
-    paintFill(canvas, path, Paint()..color = fillColor, fillType);
+    paintFill(
+      canvas,
+      path,
+      Paint()..color = resolveDocumentFillColor(fillPaintColor, brightness),
+      fillType,
+    );
     paintStroke(
       canvas,
       path,
       Paint()
-        ..color = strokeColor
+        ..color = resolveDocumentStrokeColor(strokeColor, brightness)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth,
       strokeType,
@@ -124,7 +137,7 @@ final class FeatureKindCircle extends FeatureKind
 
   @override
   LabelLayout labelLayout(Feature feature) => LabelLayout(
-    bounds: _inscribedLabelBounds(feature.localBounds()),
+    bounds: _inscribedLabelBounds(feature.bounds()),
     fontSize: labelFontSize,
     color: _labelColor,
     horizontalAlignment: labelHorizontalAlignment,
@@ -146,6 +159,7 @@ final class FeatureKindCircle extends FeatureKind
         fieldKey: 'fillColor',
         label: 'Fill Color',
         value: fillColor,
+        preset: InspectorColorPreset.fill,
         onColorChanged: (color) {
           fillColor = color;
         },
@@ -156,6 +170,7 @@ final class FeatureKindCircle extends FeatureKind
         value: fillType,
         onTypeChanged: (type) => fillType = type,
       ),
+      _fillOpacityField(this),
       InspectorStrokeTypeField(
         fieldKey: 'strokeType',
         label: 'Stroke Type',

@@ -20,10 +20,9 @@ class PolylineHandleUtil {
     final polyline = feature.kind as FeatureKindPolyline;
 
     final screenPoint = camera.worldToScreen(worldPoint);
-    final points = polyline.resolvedPoints(feature);
-    for (final (pointIndex, point) in points.indexed) {
+    for (final (pointIndex, vertex) in polyline.vertices(feature).indexed) {
       final hitRect = Rect.fromCenter(
-        center: camera.worldToScreen(point),
+        center: camera.worldToScreen(vertex),
         width: kSelectionHandleHitSize,
         height: kSelectionHandleHitSize,
       );

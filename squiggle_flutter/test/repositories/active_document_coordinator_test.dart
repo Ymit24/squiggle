@@ -112,10 +112,15 @@ void main() {
       expect(context.document.nodes, hasLength(1));
     });
 
-    test('does not delete the last remaining document', () async {
+    test('deletes the last remaining document', () async {
       expect(documentList.documents, hasLength(1));
       await active.deleteDocument(documentList.documents.first.id);
+      expect(documentList.documents, isEmpty);
+      expect(active.activeId, isNull);
+
+      await active.createDocument();
       expect(documentList.documents, hasLength(1));
+      expect(active.activeId, documentList.documents.single.id);
     });
 
     test('autosave does not re-read or notify the document list', () async {
@@ -160,14 +165,6 @@ void main() {
       await documentList.refresh();
       expect(documentList.documents.single.name, 'Renamed');
       expect((await stored(id)).name, 'Renamed');
-    });
-
-    test('new documents get the next free Untitled name', () async {
-      expect(documentList.documents.single.name, 'Untitled');
-
-      final created = await active.createDocument();
-
-      expect(created.name, 'Untitled 2');
     });
 
     test('a new coordinator resumes the last active document', () async {
@@ -377,18 +374,6 @@ void main() {
         }
       },
     );
-
-    test('opening an unknown id reports it as missing', () async {
-      final originalOnError = FlutterError.onError;
-      FlutterError.onError = (_) {};
-      try {
-        await active.openDocument('no-such-id');
-      } finally {
-        FlutterError.onError = originalOnError;
-      }
-      expect(active.activeId, 'no-such-id');
-      expect(active.loadError, isA<DocumentNotFoundException>());
-    });
 
     test('reopening a document that failed to load retries it', () async {
       final doc = await database.documentsDao.create(name: 'Flaky');

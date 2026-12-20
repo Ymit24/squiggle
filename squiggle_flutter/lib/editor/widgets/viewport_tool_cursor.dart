@@ -95,6 +95,7 @@ class _ViewportToolCursorState extends State<ViewportToolCursor> {
         onHover: _trackPointer,
         onExit: (_) {
           if (_pointerDown) return;
+          widget.context.tool.onPointerExit(widget.context);
           _lastPointerGlobal = null;
           if (_cursor == SystemMouseCursors.basic) return;
           setState(() => _cursor = SystemMouseCursors.basic);

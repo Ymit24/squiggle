@@ -37,8 +37,13 @@ final class FeatureKindImage extends FeatureKind
   );
 
   @override
-  void paint(Feature feature, Canvas canvas, ImageRepository imageRepository) {
-    final bounds = feature.localBounds();
+  void paint(
+    Feature feature,
+    Canvas canvas,
+    ImageRepository imageRepository, {
+    Brightness brightness = Brightness.dark,
+  }) {
+    final bounds = feature.bounds();
     final image = imageRepository.getCached(imageId);
     if (image != null) {
       canvas.drawImageRect(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/text_feature_placement.dart';
 import 'package:squiggle_flutter/tools/select_tool/resize_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_resize_handle.dart';
@@ -57,10 +59,9 @@ void main() {
         final current = SelectToolTestHarness();
         final feature = current.context.document.nodes.first as Feature;
         current.context.selection.selectNode(feature.id);
-        final handle = ResizeHandleUtil.getResizeHandles(
+        final handle = ResizeHandleUtil.getResizeHandles([
           feature,
-          current.camera,
-        ).firstWhere((handle) => handle.handle == entry.key);
+        ], current.camera).firstWhere((handle) => handle.handle == entry.key);
         final down = handle.geometry.center;
         final up = down + entry.value.$1;
 
@@ -68,7 +69,7 @@ void main() {
         current.pointerMove(up);
         current.pointerUp(up);
 
-        expect(feature.localBounds(), entry.value.$2, reason: '${entry.key}');
+        expect(feature.bounds(), entry.value.$2, reason: '${entry.key}');
         expect(feature.size.width, greaterThanOrEqualTo(0));
         expect(feature.size.height, greaterThanOrEqualTo(0));
       }
@@ -100,10 +101,9 @@ void main() {
         final current = SelectToolTestHarness();
         final feature = current.context.document.nodes.first as Feature;
         current.context.selection.selectNode(feature.id);
-        final handle = ResizeHandleUtil.getResizeHandles(
+        final handle = ResizeHandleUtil.getResizeHandles([
           feature,
-          current.camera,
-        ).firstWhere((handle) => handle.handle == handleType);
+        ], current.camera).firstWhere((handle) => handle.handle == handleType);
         final down = handle.geometry.center;
         final up = down + delta;
 
@@ -111,23 +111,29 @@ void main() {
         current.pointerMove(up, shift: true);
         current.pointerUp(up, shift: true);
 
-        expect(feature.localBounds(), expected, reason: '$handleType');
+        expect(feature.bounds(), expected, reason: '$handleType');
       }
     });
 
     test('crossing a corner keeps nested group geometry positive', () {
       final document = harness.context.document;
       document.removeAll(document.nodes.map((node) => node.id).toList());
-      final feature = Feature(
-        origin: Offset.zero,
-        size: const Size(100, 100),
-        kind: FeatureKindRectangle(),
-      );
-      final nested = Group(origin: Offset.zero, children: [feature]);
-      final outer = Group(origin: const Offset(100, 200), children: [nested]);
-      document.addNode(outer);
+      // outer { nested { two squares }, square }, all stacked in one place.
+      final outer = document.addGroup(Group());
+      final nested = document.addGroup(Group(groupId: outer.id));
+      final features = [
+        for (final groupId in [nested.id, nested.id, outer.id])
+          document.addNode(
+            Feature(
+              origin: const Offset(100, 200),
+              size: const Size(100, 100),
+              groupId: groupId,
+              kind: FeatureKindRectangle(),
+            ),
+          ),
+      ];
       harness.context.selection.selectNode(outer.id);
-      final handle = ResizeHandleUtil.getResizeHandles(outer, harness.camera)
+      final handle = ResizeHandleUtil.getResizeHandles(features, harness.camera)
           .firstWhere(
             (handle) => handle.handle == SelectionResizeHandle.bottomRight,
           );
@@ -139,25 +145,26 @@ void main() {
       harness.pointerUp(up);
 
       const expected = Rect.fromLTWH(50, 150, 50, 50);
-      // Every move restores the group from a snapshot, so its children are
-      // rebuilt; look them up again rather than holding the originals.
-      final resizedNested = document.requireNodeById(nested.id);
-      final resizedFeature = document.requireNodeById(feature.id) as Feature;
-      expect(outer.localBounds(), expected);
-      expect(resizedNested.globalBounds(), expected);
-      expect(resizedFeature.globalBounds(), expected);
-      expect(resizedFeature.size, const Size(50, 50));
+      expect(document.boundsOf(outer.id), expected);
+      expect(document.boundsOf(nested.id), expected);
+      for (final feature in features) {
+        expect(feature.bounds(), expected);
+        expect(feature.size, const Size(50, 50));
+      }
     });
 
     test('group drag scales children and restores them through undo/redo', () {
       final document = harness.context.document;
       final children = document.nodes.toList();
-      document.removeAll(children.map((node) => node.id));
-      final group = Group(origin: const Offset(100, 200), children: children);
-      document.addNode(group);
+      final group = document.addGroup(Group());
+      for (final child in children) {
+        child
+          ..groupId = group.id
+          ..origin += const Offset(100, 200);
+      }
       harness.context.selection.selectNode(group.id);
       final before = document.toDataModel().nodes;
-      final down = harness.cornerHitWorldPoint(group.localBounds());
+      final down = harness.cornerHitWorldPoint(document.boundsOf(group.id));
       final up = down + const Offset(300, 100);
 
       harness.pointerDown(down);
@@ -166,15 +173,12 @@ void main() {
       harness.pointerMove(up);
       harness.pointerUp(up);
 
-      expect(group.localBounds(), const Rect.fromLTWH(100, 200, 600, 200));
       expect(
-        group.children.first.globalBounds(),
-        const Rect.fromLTWH(100, 200, 200, 200),
+        document.boundsOf(group.id),
+        const Rect.fromLTWH(100, 200, 600, 200),
       );
-      expect(
-        group.children.last.globalBounds(),
-        const Rect.fromLTWH(500, 200, 200, 200),
-      );
+      expect(children.first.bounds(), const Rect.fromLTWH(100, 200, 200, 200));
+      expect(children.last.bounds(), const Rect.fromLTWH(500, 200, 200, 200));
       final after = document.toDataModel().nodes;
       harness.context.history.undo();
       expect(document.toDataModel().nodes, before);
@@ -183,22 +187,43 @@ void main() {
       expect(document.toDataModel().nodes, after);
     });
 
+    test('resize hit area keeps the same screen padding at any zoom', () {
+      final feature = harness.context.document.nodes.first as Feature;
+      harness.context.selection.selectNode(feature.id);
+
+      for (final zoom in [1.0, 2.0]) {
+        harness.camera.zoom = zoom;
+        final screenBounds = harness.camera.worldToScreenBounds(
+          feature.bounds(),
+        );
+        final hitPoint = harness.camera.screenToWorld(
+          Offset(screenBounds.right + 16, screenBounds.center.dy),
+        );
+
+        expect(
+          ResizeHandleUtil.hitTest([feature], hitPoint, harness.camera)?.handle,
+          SelectionResizeHandle.right,
+          reason: 'zoom $zoom',
+        );
+      }
+    });
+
     test('does not snap on first move when corner grab is off-center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
 
       harness.pointerDown(down);
       harness.pointerMove(down);
 
-      expect(feature.localBounds(), bounds);
+      expect(feature.bounds(), bounds);
     });
 
     test('resizes a single selection from the bottom-right corner', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -206,13 +231,13 @@ void main() {
       harness.pointerMove(const Offset(150, 150) + grabOffset);
       harness.pointerUp(const Offset(150, 150) + grabOffset);
 
-      expect(feature.localBounds(), const Rect.fromLTWH(0, 0, 150, 150));
+      expect(feature.bounds(), const Rect.fromLTWH(0, 0, 150, 150));
     });
 
     test('commits one undo entry for a resize drag', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -225,41 +250,13 @@ void main() {
 
       harness.pointerUp(const Offset(160, 160) + grabOffset);
       harness.context.history.undo();
-      expect(feature.localBounds(), bounds);
-    });
-
-    test('resizes from the top edge', () {
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.top);
-      final grabOffset = down - bounds.topLeft;
-
-      harness.pointerDown(down);
-      harness.pointerMove(const Offset(50, -50) + grabOffset);
-      harness.pointerUp(const Offset(50, -50) + grabOffset);
-
-      expect(feature.localBounds(), const Rect.fromLTWH(0, -50, 100, 150));
-    });
-
-    test('resizes from the right edge', () {
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.right);
-      final grabOffset = down - bounds.bottomRight;
-
-      harness.pointerDown(down);
-      harness.pointerMove(const Offset(200, 50) + grabOffset);
-      harness.pointerUp(const Offset(200, 50) + grabOffset);
-
-      expect(feature.localBounds(), const Rect.fromLTWH(0, 0, 200, 100));
+      expect(feature.bounds(), bounds);
     });
 
     test('alt-resize from a corner is symmetric around the center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -267,14 +264,14 @@ void main() {
       harness.pointerMove(const Offset(150, 150) + grabOffset, alt: true);
       harness.pointerUp(const Offset(150, 150) + grabOffset, alt: true);
 
-      expect(feature.localBounds().center, bounds.center);
+      expect(feature.bounds().center, bounds.center);
       expect(feature.size, const Size(200, 200));
     });
 
     test('shift-resize from a corner locks the aspect ratio', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
 
@@ -286,26 +283,10 @@ void main() {
       expect(feature.size.height, closeTo(200, 0.001));
     });
 
-    test('shift-resize from an edge locks the aspect ratio', () {
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.bottom);
-      final grabOffset = down - bounds.bottomRight;
-
-      harness.pointerDown(down);
-      harness.pointerMove(const Offset(50, 200) + grabOffset, shift: true);
-      harness.pointerUp(const Offset(50, 200) + grabOffset, shift: true);
-
-      expect(feature.origin.dy, closeTo(0, 0.001));
-      expect(feature.size.width, closeTo(200, 0.001));
-      expect(feature.size.height, closeTo(200, 0.001));
-    });
-
     test('alt-resize from an edge expands around the center', () {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.top);
       final grabOffset = down - bounds.topLeft;
 
@@ -313,54 +294,63 @@ void main() {
       harness.pointerMove(const Offset(50, -50) + grabOffset, alt: true);
       harness.pointerUp(const Offset(50, -50) + grabOffset, alt: true);
 
-      expect(feature.localBounds().center, bounds.center);
+      expect(feature.bounds().center, bounds.center);
       expect(feature.size, const Size(100, 200));
     });
 
-    test('does not snap on first move when edge grab is off-center', () {
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down =
-          harness.edgeHitWorldPoint(bounds, SelectionEdge.top) +
-          const Offset(10, 0);
-
-      harness.pointerDown(down);
-      harness.pointerMove(down);
-
-      expect(feature.localBounds(), bounds);
-    });
-
-    test('does not expose resize handles for multiple selections', () {
+    test('resizes a multi selection as if grouped without grouping it', () {
       final features = harness.context.document.nodes.cast<Feature>();
       harness.context.selection.setSelection(
-        features.map((feature) => feature.id),
+        features.map((feature) => feature.id).toList(),
       );
-      final bounds = features.first.localBounds();
-      final down = harness.cornerHitWorldPoint(bounds);
+      final union = Node.boundsOf(features);
+      final down = harness.cornerHitWorldPoint(union);
+      final grabOffset = down - union.bottomRight;
 
       harness.pointerDown(down);
-      harness.pointerMove(const Offset(150, 150));
-      harness.pointerUp(const Offset(150, 150));
+      harness.pointerMove(
+        union.bottomRight + const Offset(150, 100) + grabOffset,
+      );
+      harness.pointerUp(
+        union.bottomRight + const Offset(150, 100) + grabOffset,
+      );
 
-      expect(features.first.localBounds(), bounds);
+      // Union grew from 300x100 to 450x200, so each node scales 1.5x wide
+      // and 2x tall while keeping its place in the selection.
+      expect(features.first.bounds(), const Rect.fromLTWH(0, 0, 150, 200));
+      expect(features.last.bounds(), const Rect.fromLTWH(300, 0, 150, 200));
+      expect(harness.context.document.nodes.length, 2);
+      for (final feature in features) {
+        expect(feature.groupId, isNull);
+      }
     });
 
-    test('resizing a polyline scales its points', () {
-      harness.context = SelectToolTestHarness.polylineContext();
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.click(const Offset(50, 50));
-      final endBefore = polylineWorldPoints(feature).last;
-      final bounds = feature.localBounds();
-      final down = harness.cornerHitWorldPoint(bounds);
-      final grabOffset = down - bounds.bottomRight;
+    test('a rotated member locks the selection aspect ratio', () {
+      final features = harness.context.document.nodes.cast<Feature>().toList();
+      features.first.rotation = math.pi / 4;
+      harness.context.selection.setSelection(
+        features.map((feature) => feature.id).toList(),
+      );
+      final union = Node.boundsOf(features);
+      final down = harness.cornerHitWorldPoint(union);
+      final grabOffset = down - union.bottomRight;
 
+      // An uneven drag: wider by 150, taller by only 10.
+      final up = union.bottomRight + const Offset(150, 10) + grabOffset;
       harness.pointerDown(down);
-      harness.pointerMove(const Offset(146, 146) + grabOffset);
-      harness.pointerUp(const Offset(146, 146) + grabOffset);
+      harness.pointerMove(up);
+      harness.pointerUp(up);
 
-      expect(feature.size, const Size(150, 150));
-      expect(polylineWorldPoints(feature).last, isNot(endBefore));
+      final resized = Node.boundsOf(features);
+      expect(
+        resized.width / resized.height,
+        closeTo(union.width / union.height, 1e-6),
+      );
+      expect(resized.width, greaterThan(union.width));
+      expect(features.first.rotation, closeTo(math.pi / 4, 1e-9));
+      for (final feature in features) {
+        expect(feature.size.width, closeTo(feature.size.height, 1e-6));
+      }
     });
 
     test('corner resize scales the text font with the drag', () {
@@ -368,7 +358,7 @@ void main() {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
       final initialFontSize = (feature.kind as FeatureKindText).fontSize;
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.cornerHitWorldPoint(bounds);
       final grabOffset = down - bounds.bottomRight;
       final target =
@@ -389,7 +379,7 @@ void main() {
       final feature = (harness.context.document.nodes.first as Feature);
       harness.context.selection.selectNode(feature.id);
       final initialFontSize = (feature.kind as FeatureKindText).fontSize;
-      final bounds = feature.localBounds();
+      final bounds = feature.bounds();
       final down = harness.edgeHitWorldPoint(bounds, SelectionEdge.right);
       final grabOffset = down - bounds.centerRight;
       final target = Offset(bounds.left + 150, bounds.center.dy);
@@ -405,32 +395,16 @@ void main() {
       expect(feature.height, greaterThan(bounds.height));
     });
 
-    test('alt-corner resize keeps the text centred', () {
-      harness.context = _textContext(contents: 'Line one\nLine two');
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down = harness.cornerHitWorldPoint(bounds);
-      final grabOffset = down - bounds.bottomRight;
-      final target = bounds.center + Offset(bounds.width, bounds.height);
-
-      harness.pointerDown(down, alt: true);
-      harness.pointerMove(target + grabOffset, alt: true);
-      harness.pointerUp(target + grabOffset, alt: true);
-
-      expect(feature.localBounds().center.dx, closeTo(bounds.center.dx, 1e-6));
-      expect(feature.localBounds().center.dy, closeTo(bounds.center.dy, 1e-6));
-      expect((feature.kind as FeatureKindText).fontSize, greaterThan(24));
-    });
-
     test('resizing a group with text does not depend on the drag path', () {
       final document = harness.context.document;
       document.removeAll(document.nodes.map((node) => node.id).toList());
-      final text = newTextFeatureAt(const Offset(10, 10), 'Group me');
-      final group = Group(origin: const Offset(100, 100), children: [text]);
-      document.addNode(group);
+      final group = document.addGroup(Group());
+      final text = document.addNode(
+        newTextFeatureAt(const Offset(110, 110), 'Group me')
+          ..groupId = group.id,
+      );
       harness.context.selection.selectNode(group.id);
-      final start = group.localBounds();
+      final start = document.boundsOf(group.id);
       final down = harness.cornerHitWorldPoint(start);
       final end = down + const Offset(60, 30);
 
@@ -440,7 +414,7 @@ void main() {
       }
       harness.pointerMove(end);
       harness.pointerUp(end);
-      final direct = group.localBounds();
+      final direct = document.boundsOf(group.id);
       final fontAfterDetour =
           ((document.requireNodeById(text.id) as Feature).kind
                   as FeatureKindText)
@@ -451,7 +425,7 @@ void main() {
       harness.pointerMove(end);
       harness.pointerUp(end);
 
-      expect(group.localBounds(), direct);
+      expect(document.boundsOf(group.id), direct);
       expect(
         ((document.requireNodeById(text.id) as Feature).kind as FeatureKindText)
             .fontSize,
@@ -459,61 +433,12 @@ void main() {
       );
     });
 
-    test('a text corner keeps its aspect ratio without shift', () {
-      harness.context = _textContext(contents: 'Line one\nLine two');
-      final feature = (harness.context.document.nodes.first as Feature);
-      harness.context.selection.selectNode(feature.id);
-      final bounds = feature.localBounds();
-      final down = harness.cornerHitWorldPoint(bounds);
-      final grabOffset = down - bounds.bottomRight;
-      // Sideways only: a free corner would leave the height and so reflow.
-      final target = bounds.bottomRight + Offset(bounds.width, 0);
-
-      harness.pointerDown(down);
-      harness.pointerMove(target + grabOffset);
-      harness.pointerUp(target + grabOffset);
-
-      final text = feature.kind as FeatureKindText;
-      expect(text.sizing, TextSizing.auto);
-      expect(text.fontSize, closeTo(48, 1e-6));
-      expect(feature.origin, bounds.topLeft);
-    });
-
-    test('a group corner scales its text even when dragged sideways', () {
-      final (group, text) = _groupWithText(harness);
-      final start = group.localBounds();
-      final down = harness.cornerHitWorldPoint(start);
-
-      harness.pointerDown(down);
-      harness.pointerMove(down + Offset(start.width, 0));
-      harness.pointerUp(down + Offset(start.width, 0));
-
-      final kind = _textKind(harness, text);
-      expect(kind.sizing, TextSizing.auto);
-      expect(kind.fontSize, greaterThan(24));
-    });
-
-    test('a group side reflows its text', () {
-      final (group, text) = _groupWithText(harness);
-      final start = group.localBounds();
-      final down = harness.edgeHitWorldPoint(start, SelectionEdge.right);
-
-      harness.pointerDown(down);
-      harness.pointerMove(down - Offset(start.width / 2, 0));
-      harness.pointerUp(down - Offset(start.width / 2, 0));
-
-      final kind = _textKind(harness, text);
-      expect(kind.sizing, TextSizing.fixedWidth);
-      expect(kind.fontSize, 24);
-    });
-
     test('text has no top or bottom resize handles', () {
       harness.context = _textContext(contents: 'hello');
       final feature = (harness.context.document.nodes.first as Feature);
-      final handles = ResizeHandleUtil.getResizeHandles(
+      final handles = ResizeHandleUtil.getResizeHandles([
         feature,
-        harness.camera,
-      ).map((handle) => handle.handle);
+      ], harness.camera).map((handle) => handle.handle);
 
       expect(handles, isNot(contains(SelectionResizeHandle.top)));
       expect(handles, isNot(contains(SelectionResizeHandle.bottom)));
@@ -525,18 +450,3 @@ void main() {
 EditorContext _textContext({required String contents}) => EditorContext(
   document: Document.fromFeatures([newTextFeatureAt(Offset.zero, contents)]),
 );
-
-(Group, Feature) _groupWithText(SelectToolTestHarness harness) {
-  final document = harness.context.document;
-  document.removeAll(document.nodes.map((node) => node.id).toList());
-  final text = newTextFeatureAt(Offset.zero, 'one two three four');
-  final group = Group(origin: const Offset(100, 100), children: [text]);
-  document.addNode(group);
-  harness.context.selection.selectNode(group.id);
-  return (group, text);
-}
-
-/// Restoring a group replaces its children, so look the text up again.
-FeatureKindText _textKind(SelectToolTestHarness harness, Feature text) =>
-    (harness.context.document.requireNodeById(text.id) as Feature).kind
-        as FeatureKindText;

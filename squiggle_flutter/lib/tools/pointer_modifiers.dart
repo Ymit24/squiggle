@@ -17,6 +17,7 @@ class PointerModifiers {
   /// Alternate gesture: duplicate while dragging, resize symmetrically.
   final bool alt;
 
-  /// Ctrl or Cmd: place freely instead of snapping to other nodes.
+  /// Ctrl or Cmd: reach nodes inside groups, or place a line end freely instead
+  /// of snapping it to other nodes.
   final bool command;
 }

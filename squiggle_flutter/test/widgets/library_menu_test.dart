@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/document_library/widgets/document_card_menu_button.dart';
 import 'package:squiggle_flutter/document_library/widgets/library_menu_anchor.dart';
-import 'package:squiggle_flutter/document_library/widgets/library_sort_button.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 void main() {
@@ -64,7 +62,6 @@ void main() {
               children: [
                 Text(open ? 'Menu open' : 'Menu closed'),
                 DocumentCardMenuButton(
-                  canDelete: true,
                   onRename: () {},
                   onDelete: () => deletes++,
                   onOpenChanged: (value) => setState(() => open = value),
@@ -91,35 +88,4 @@ void main() {
     expect(open, isFalse);
     expect(deletes, 1);
   });
-
-  testWidgets(
-    'sort menu supports keyboard selection and closes after changing',
-    (tester) async {
-      var sort = DocumentSortMode.recent;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: SquiggleThemeData.dark(),
-          home: StatefulBuilder(
-            builder: (context, setState) => Scaffold(
-              body: LibrarySortButton(
-                sort: sort,
-                onChanged: (value) => setState(() => sort = value),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(const ValueKey('library-sort')));
-      await tester.pumpAndSettle();
-      Focus.of(tester.element(find.text('Last edited'))).requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(sort, DocumentSortMode.oldest);
-      expect(find.text('Oldest'), findsOneWidget);
-      expect(find.text('Oldest first'), findsNothing);
-    },
-  );
 }

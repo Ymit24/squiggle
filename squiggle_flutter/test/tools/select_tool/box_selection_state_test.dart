@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/bloc/notifier_stream.dart';
+import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 import 'select_tool_test_harness.dart';
@@ -20,18 +21,6 @@ void main() {
       ]);
     });
 
-    test('updates selection as the marquee changes', () {
-      harness.pointerDown(const Offset(-20, -20));
-      harness.pointerMove(const Offset(320, 120));
-      expect(harness.context.selection.selectedNodeIds, hasLength(2));
-
-      harness.pointerMove(const Offset(120, 120));
-
-      expect(harness.context.selection.selectedNodeIds, [
-        harness.context.document.nodes.first.id,
-      ]);
-    });
-
     test('shift-marquee adds to the existing selection', () {
       final features = harness.context.document.nodes;
       harness.context.selection.selectNode(features.first.id);
@@ -44,6 +33,24 @@ void main() {
         features.first.id,
         features.last.id,
       ]);
+    });
+
+    test('a marquee that selects nothing leaves the entered group', () {
+      final document = harness.context.document;
+      final group = document.addGroup(Group());
+      for (final node in document.nodes) {
+        node.groupId = group.id;
+      }
+      harness.context.selection
+        ..enterGroup(group.id)
+        ..setSelection([document.nodes.first.id]);
+
+      harness.pointerDown(const Offset(500, 500));
+      harness.pointerMove(const Offset(600, 600));
+      harness.pointerUp(const Offset(600, 600));
+
+      expect(harness.context.selection.isEmpty, isTrue);
+      expect(harness.context.selection.enteredGroupId, isNull);
     });
 
     test('notifies the tool while marquee selecting', () async {

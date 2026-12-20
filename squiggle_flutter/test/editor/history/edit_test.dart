@@ -99,42 +99,70 @@ void main() {
       expect(feature.origin, Offset.zero);
     });
 
-    test('captures and restores groups through Node data models', () {
-      final group = Group(
-        id: NodeId.newId(1),
-        origin: const Offset(10, 20),
-        children: [_rectangle(2, Offset.zero)],
-      );
-      final document = Document()..addNode(group);
-      final edit = DocumentTransaction(document: document, label: 'Move group');
+    test('captures and restores group records and membership', () {
+      final group = Group(id: NodeId.newId(1));
+      final member = _rectangle(2, Offset.zero)..groupId = group.id;
+      final document = Document()
+        ..addGroup(group)
+        ..addNode(member);
+      final edit = DocumentTransaction(document: document, label: 'Edit');
 
-      edit.update(group, (node) => node.origin = const Offset(40, 50));
+      edit.update(member, (node) => node.groupId = null);
       final change = edit.commit()!;
+      // The group lost its only member, so committing dropped it.
+      expect(document.groupById(group.id), isNull);
       change.undo(document);
 
-      expect(group.origin, const Offset(10, 20));
-      expect(group.children.single, isA<Feature>());
-      expect(group.children.single.id, NodeId.newId(2));
+      expect(document.groupById(group.id), isNotNull);
+      expect(member.groupId, group.id);
 
       change.redo(document);
-      expect(group.origin, const Offset(40, 50));
+      expect(document.groupById(group.id), isNull);
+      expect(member.groupId, isNull);
     });
 
     test('adds and replays groups', () {
       final document = Document();
       final edit = DocumentTransaction(document: document, label: 'Add group');
-      final group = Group(
-        origin: Offset.zero,
-        children: [_rectangle(2, Offset.zero)],
-      );
 
-      edit.add(group);
+      final group = edit.addGroup(Group());
+      for (final id in [2, 3]) {
+        edit.add(_rectangle(id, Offset.zero)..groupId = group.id);
+      }
       final change = edit.commit()!;
       change.undo(document);
       expect(document.nodes, isEmpty);
+      expect(document.groups, isEmpty);
 
       change.redo(document);
-      expect(document.nodeById(group.id), isA<Group>());
+      expect(document.groupById(group.id), isNotNull);
+      expect(document.nodes.map((node) => node.groupId), [group.id, group.id]);
+    });
+
+    test('committing dissolves a group left with one member, undoably', () {
+      final document = Document.fromFeatures([
+        _rectangle(1, Offset.zero),
+        _rectangle(2, Offset.zero),
+      ]);
+      final group = document.addGroup(Group());
+      final [kept, removed] = document.nodes;
+      for (final node in document.nodes) {
+        node.groupId = group.id;
+      }
+      final edit = DocumentTransaction(document: document, label: 'Delete');
+
+      edit.removeAll([removed.id]);
+      final change = edit.commit()!;
+      expect(document.groups, isEmpty);
+      expect(kept.groupId, isNull);
+
+      change.undo(document);
+      expect(document.groupById(group.id), isNotNull);
+      expect(document.nodes.map((node) => node.groupId), [group.id, group.id]);
+
+      change.redo(document);
+      expect(document.groups, isEmpty);
+      expect(kept.groupId, isNull);
     });
 
     test('closed edits reject further use', () {
