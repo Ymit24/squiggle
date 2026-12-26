@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:squiggle_flutter/editor/bloc/notifier_stream.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
@@ -53,18 +52,15 @@ void main() {
       expect(harness.context.selection.enteredGroupId, isNull);
     });
 
-    test('notifies the tool while marquee selecting', () async {
-      final repaints = <void>[];
-      final subscription = notifierChangesStream(harness.context.tool)
-          .listen((_) => repaints.add(null));
+    test('notifies the tool while marquee selecting', () {
+      var repaints = 0;
+      harness.context.tool.addListener(() => repaints++);
 
       harness.pointerDown(const Offset(500, 500));
       harness.pointerMove(const Offset(600, 600));
-      await Future<void>.delayed(Duration.zero);
 
-      expect(repaints, isNotEmpty);
+      expect(repaints, isPositive);
       expect(harness.context.tool.activeTool, isA<SelectTool>());
-      await subscription.cancel();
     });
   });
 }
