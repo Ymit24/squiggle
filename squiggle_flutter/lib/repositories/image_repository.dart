@@ -64,7 +64,8 @@ class ImageRepository {
 
   /// Stores [bytes] and caches the decoded image under the content-hash id.
   ///
-  /// Importing bytes that are already stored returns the same id.
+  /// Importing bytes that are already stored returns the same id. Returns null
+  /// when [bytes] cannot be decoded.
   Future<ImportedImage?> importPngBytes(Uint8List bytes) async {
     final decoded = await _decodeImage(bytes);
     if (decoded == null) {
@@ -109,14 +110,19 @@ class ImageRepository {
     return decoded?.image;
   }
 
+  /// Returns null when [bytes] are not an image the engine can decode.
   Future<({ui.Image image, Size size})?> _decodeImage(Uint8List bytes) async {
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
-    return (
-      image: image,
-      size: Size(image.width.toDouble(), image.height.toDouble()),
-    );
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      return (
+        image: image,
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+      );
+    } on Exception {
+      return null;
+    }
   }
 }
 

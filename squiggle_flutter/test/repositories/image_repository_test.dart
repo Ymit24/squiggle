@@ -67,6 +67,16 @@ void main() {
       expect(repository.getCached(imported.imageId), isNotNull);
     });
 
+    test('importPngBytes rejects bytes that are not an image', () async {
+      for (final bytes in [
+        Uint8List(0),
+        Uint8List.fromList([1, 2, 3]),
+      ]) {
+        expect(await repository.importPngBytes(bytes), isNull);
+      }
+      expect(await database.select(database.images).get(), isEmpty);
+    });
+
     test('importing the same bytes twice returns one id and one row', () async {
       final bytes = await _createTestPngBytes();
 
