@@ -47,7 +47,10 @@ class CreateTextTool extends Tool implements DrawingTool {
   }
 
   @override
-  void deactivate(EditorContext context) => _reset();
+  void deactivate(EditorContext context) => cancelInteraction(context);
+
+  @override
+  void cancelInteraction(EditorContext context) => _reset();
 
   @override
   bool onPointerDown(
