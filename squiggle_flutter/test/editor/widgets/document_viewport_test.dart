@@ -64,6 +64,7 @@ class _PaintCountingTool extends PanTool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) => paints++;
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) => paints++;
 }

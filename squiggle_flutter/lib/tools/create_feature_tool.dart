@@ -46,10 +46,11 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) {
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) {
     if (_state case _Dragging(:final feature)) {
-      feature.paint(canvas, imageRepository);
+      feature.paint(canvas, imageRepository, brightness: brightness);
     }
   }
 

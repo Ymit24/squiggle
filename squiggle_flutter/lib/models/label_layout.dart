@@ -12,28 +12,30 @@ class LabelLayout {
   const LabelLayout({
     required this.bounds,
     required this.fontSize,
-    required this.color,
     required this.horizontalAlignment,
     required this.verticalAlignment,
   });
 
   final Rect bounds;
   final double fontSize;
-  final Color color;
   final TextHorizontalAlignment horizontalAlignment;
   final TextVerticalAlignment verticalAlignment;
 
-  void paint(Canvas canvas, String text, {bool clipToBounds = true}) =>
-      text_painter.paintText(
-        canvas,
-        text,
-        bounds,
-        fontSize: fontSize,
-        fillColor: color,
-        horizontalAlignment: horizontalAlignment,
-        verticalAlignment: verticalAlignment,
-        clipToBounds: clipToBounds,
-      );
+  void paint(
+    Canvas canvas,
+    String text, {
+    required Color color,
+    bool clipToBounds = true,
+  }) => text_painter.paintText(
+    canvas,
+    text,
+    bounds,
+    fontSize: fontSize,
+    fillColor: color,
+    horizontalAlignment: horizontalAlignment,
+    verticalAlignment: verticalAlignment,
+    clipToBounds: clipToBounds,
+  );
 
   /// Top-left of the text block for [text], honoring vertical alignment.
   Offset textOrigin(String text) => textOriginInBounds(

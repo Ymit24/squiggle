@@ -73,6 +73,11 @@ class RenderDocumentCanvas extends RenderBox {
     markNeedsPaint();
   }
 
+  Brightness get _brightness =>
+      _colors.canvasBackground.computeLuminance() < 0.5
+      ? Brightness.dark
+      : Brightness.light;
+
   GridStyle get gridStyle => _gridStyle;
   set gridStyle(GridStyle value) {
     if (_gridStyle == value) return;
@@ -146,7 +151,13 @@ class RenderDocumentCanvas extends RenderBox {
       );
     }
     _paintNodes(canvas, document);
-    _context.tool.activeTool.paint(canvas, camera, _context, _imageRepository);
+    _context.tool.activeTool.paint(
+      canvas,
+      camera,
+      _context,
+      _imageRepository,
+      brightness: _brightness,
+    );
     canvas.restore();
 
     canvas.restore();
@@ -190,15 +201,12 @@ class RenderDocumentCanvas extends RenderBox {
   void _paintNodes(Canvas canvas, Document document) {
     if (_context.camera.zoom <= 0) return;
 
-    final brightness = _colors.canvasBackground.computeLuminance() < 0.5
-        ? Brightness.dark
-        : Brightness.light;
     paintNodesIn(
       canvas,
       _context.camera.visibleWorld(size),
       document.nodes,
       _imageRepository,
-      brightness,
+      _brightness,
     );
   }
 }

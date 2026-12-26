@@ -23,15 +23,20 @@ class BrushPreview extends StatelessWidget {
     height: brushPreviewHeight,
     width: double.infinity,
     child: CustomPaint(
-      painter: _BrushPainter(Map.of(brush.values), imageRepository),
+      painter: _BrushPainter(
+        Map.of(brush.values),
+        imageRepository,
+        Theme.of(context).brightness,
+      ),
     ),
   );
 }
 
 class _BrushPainter extends CustomPainter {
-  _BrushPainter(this.values, this.imageRepository);
+  _BrushPainter(this.values, this.imageRepository, this.brightness);
   final Map<String, Object?> values;
   final ImageRepository imageRepository;
+  final Brightness brightness;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -66,12 +71,13 @@ class _BrushPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     for (final sample in samples) {
-      sample.paint(canvas, imageRepository);
+      sample.paint(canvas, imageRepository, brightness: brightness);
     }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BrushPainter oldDelegate) =>
-      !mapEquals(values, oldDelegate.values);
+      !mapEquals(values, oldDelegate.values) ||
+      brightness != oldDelegate.brightness;
 }
