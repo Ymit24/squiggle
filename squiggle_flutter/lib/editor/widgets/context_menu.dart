@@ -263,7 +263,7 @@ class ContextMenu extends StatelessWidget {
       ..._buildGroupingItems(context),
       const SquiggleMenuDivider(),
       SquiggleMenuItem(
-        label: 'Bring backward',
+        label: 'Send backward',
         icon: LucideIcons.layers,
         shortcut: '⌘[',
         onPressed: canReorderSelectedNodes(editorContext, LayerOrder.backward)
