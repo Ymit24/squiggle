@@ -34,6 +34,7 @@ class CreateTextTool extends Tool implements DrawingTool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
     final rect = _dragRect;
     if (rect == null) return;

@@ -14,7 +14,7 @@ void paintNodesIn(
 ) {
   for (final node in nodes) {
     if (!node.worldBounds().overlaps(area)) continue;
-    node.paint(canvas, images, brightness: brightness);
+    node.paint(canvas, images, brightness);
   }
 }
 

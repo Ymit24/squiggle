@@ -6,6 +6,7 @@ import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/theme/document_colors.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 void main() {
@@ -46,6 +47,36 @@ void main() {
       tester.getTopLeft(find.byType(TextField)) - before,
       const Offset(150, 40),
     );
+  });
+
+  testWidgets('new text is typed in the color a light canvas paints it', (
+    tester,
+  ) async {
+    final editor = EditorContext(document: Document())
+      ..startCreateText(const Offset(100, 100));
+    addTearDown(editor.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SquiggleThemeData.light(),
+        home: Stack(
+          children: [
+            TextEditOverlay(
+              session: editor.textEdit.session!,
+              pointerClaims: PointerClaims(),
+              editorContext: editor,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      field.style!.color,
+      resolveDocumentStrokeColor(defaultNewTextFillColor, Brightness.light),
+    );
+    expect(field.cursorColor, field.style!.color);
   });
 
   testWidgets('typing keeps the draft current for outside commits', (
