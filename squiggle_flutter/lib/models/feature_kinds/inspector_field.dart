@@ -1,16 +1,21 @@
-import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_shell.dart';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/style_value_serialization.dart';
 
-export 'inspector_color_field.dart';
-export 'inspector_end_cap_field.dart';
-export 'inspector_fill_type_field.dart';
-export 'inspector_numeric_field.dart';
-export 'inspector_opacity_field.dart';
-export 'inspector_stroke_type_field.dart';
-export 'inspector_text_alignment_field.dart';
+part 'inspector_color_field.dart';
+part 'inspector_end_cap_field.dart';
+part 'inspector_fill_type_field.dart';
+part 'inspector_numeric_field.dart';
+part 'inspector_opacity_field.dart';
+part 'inspector_stroke_type_field.dart';
+part 'inspector_text_alignment_field.dart';
 
-abstract class InspectorField<T> {
+/// One style value of a feature kind that the inspector and brushes can edit.
+///
+/// Fields only describe the value; the inspector picks the control for each.
+sealed class InspectorField<T> {
   InspectorField({
     required this.fieldKey,
     required this.label,
@@ -47,8 +52,6 @@ abstract class InspectorField<T> {
     values.addAll(other.values);
     callbacks.addAll(other.callbacks);
   }
-
-  InspectorFieldShell build(BuildContext context, void Function(T) onUpdate);
 
   void apply(T value) {
     for (final callback in callbacks) {

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/database/daos/images_dao.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 
 /// Result of importing a clipboard image into app storage.
 class ImportedImage {
@@ -21,7 +22,7 @@ class ImportedImage {
 /// same image twice yields one id and one stored row. Bytes live in the
 /// database ([ImagesDao]); without one the repository can still decode and
 /// cache, but cannot store or load images.
-class ImageRepository {
+class ImageRepository implements ImageSource {
   ImageRepository({ImagesDao? images})
     : _images = images; // ignore: prefer_initializing_formals
 
@@ -42,8 +43,10 @@ class ImageRepository {
       loading.then((_) {}, onError: (_) {}),
   ]);
 
+  @override
   ui.Image? getCached(String imageId) => _cache[imageId];
 
+  @override
   void requestImage(String imageId) {
     if (_cache.containsKey(imageId) || _loading.containsKey(imageId)) {
       return;

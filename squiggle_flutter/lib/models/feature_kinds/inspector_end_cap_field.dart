@@ -1,11 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_shell.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/line_end_cap_selector.dart';
-import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
-import 'package:squiggle_flutter/models/style_value_serialization.dart';
+part of 'inspector_field.dart';
 
-class InspectorEndCapField extends InspectorField<LineEndCap> {
+final class InspectorEndCapField extends InspectorField<LineEndCap> {
   InspectorEndCapField({
     required super.fieldKey,
     required super.label,
@@ -20,17 +15,4 @@ class InspectorEndCapField extends InspectorField<LineEndCap> {
   @override
   LineEndCap decodeValue(Object? raw) =>
       decodeStyleEnum(raw, LineEndCap.values);
-  @override
-  InspectorFieldShell build(
-    BuildContext context,
-    void Function(LineEndCap) onUpdate,
-  ) => InspectorFieldShell(
-    label: label,
-    child: LineEndCapSelector(
-      activeEndCap: activeValue,
-      isMixed: isMixed,
-      isStart: isStart,
-      onEndCapSelected: onUpdate,
-    ),
-  );
 }
