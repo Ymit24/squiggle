@@ -22,6 +22,12 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
     with _$DocumentsDaoMixin {
   DocumentsDao(super.attachedDatabase);
 
+  final Map<String, int> _revisions = {};
+
+  /// Changes whenever the body or camera of [id] is written. Read it before
+  /// reading a document to draw, and pass it to [saveThumbnail].
+  int revisionOf(String id) => _revisions[id] ?? 0;
+
   /// Document metadata, most recently updated first. Never reads bodies.
   Future<List<DocumentInfo>> list() async {
     final rows = await (select(
@@ -96,14 +102,16 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Stores the thumbnail of [id] as drawn from [camera], which becomes the
-  /// document's camera if it has none. Does nothing if [id] no longer exists.
+  /// document's camera if it has none. Does nothing if [id] no longer exists,
+  /// or has changed since [revision], which makes [png] outdated.
   Future<void> saveThumbnail(
     String id,
     data.CameraView camera,
     Brightness brightness,
-    Uint8List png,
-  ) => transaction(() async {
-    if (!await _exists(id)) return;
+    Uint8List png, {
+    required int revision,
+  }) => transaction(() async {
+    if (!await _exists(id) || revisionOf(id) != revision) return;
     final drawn = RawValuesInsertable<DocumentViewRow>({
       _thumbnailFor(brightness).name: Variable(png),
     });
@@ -120,6 +128,9 @@ class DocumentsDao extends DatabaseAccessor<AppDatabase>
   Future<void> saveCamera(String id, data.CameraView camera) =>
       transaction(() async {
         if (!await _exists(id)) return;
+        // Inside the transaction, so whoever reads the new revision can no
+        // longer read the old content.
+        _revisions[id] = revisionOf(id) + 1;
         await into(documentViews).insertOnConflictUpdate(
           _viewAt(
             id,

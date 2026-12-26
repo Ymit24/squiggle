@@ -28,16 +28,23 @@ class DocumentThumbnails {
 
   /// The thumbnail of document [id], or null if it is empty or missing.
   Future<Uint8List?> load(String id, Brightness brightness) async {
+    final revision = documentsDao.revisionOf(id);
     final stored = await documentsDao.loadThumbnail(id, brightness);
     if (stored != null) return stored;
     // The document last edited is still in memory, with its real viewport.
     if (activeDocument.activeId == id && activeDocument.loadError == null) {
       final open = activeDocument.context;
-      return _draw(id, open.document, brightness, open.viewportSize);
+      return _draw(id, open.document, brightness, open.viewportSize, revision);
     }
     final body = await documentsDao.load(id);
     if (body == null) return null;
-    return _draw(id, Document.fromDataModel(body), brightness, Size.zero);
+    return _draw(
+      id,
+      Document.fromDataModel(body),
+      brightness,
+      Size.zero,
+      revision,
+    );
   }
 
   /// [view] grown about its center to the thumbnail's shape, so nothing the
@@ -48,13 +55,14 @@ class DocumentThumbnails {
     height: math.max(view.height, view.width / size.aspectRatio),
   );
 
-  /// Draws and stores [document] as seen in [viewport], or in an assumed one
-  /// if that is empty.
+  /// Draws [document] as seen in [viewport], or in an assumed one if that is
+  /// empty, and stores the result unless [id] changed since [revision].
   Future<Uint8List?> _draw(
     String id,
     Document document,
     Brightness brightness,
     Size viewport,
+    int revision,
   ) async {
     if (document.nodes.isEmpty) return null;
     // Copied because an open document can be swapped for another one while
@@ -73,7 +81,13 @@ class DocumentThumbnails {
       picture = _record(nodes, frame, brightness);
     }
     final png = await _encode(picture);
-    await documentsDao.saveThumbnail(id, camera.toDataModel(), brightness, png);
+    await documentsDao.saveThumbnail(
+      id,
+      camera.toDataModel(),
+      brightness,
+      png,
+      revision: revision,
+    );
     return png;
   }
 

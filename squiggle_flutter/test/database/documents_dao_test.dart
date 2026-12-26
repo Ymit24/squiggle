@@ -154,8 +154,13 @@ void main() {
       final info = await dao().create(name: 'Doc');
       const camera = data.CameraView(x: 1);
       final png = Uint8List.fromList([1, 2, 3]);
-      Future<void> draw() =>
-          dao().saveThumbnail(info.id, camera, Brightness.dark, png);
+      Future<void> draw() => dao().saveThumbnail(
+        info.id,
+        camera,
+        Brightness.dark,
+        png,
+        revision: dao().revisionOf(info.id),
+      );
       Future<Uint8List?> stored(Brightness brightness) =>
           dao().loadThumbnail(info.id, brightness);
 
@@ -181,6 +186,7 @@ void main() {
           data.CameraView(x: x),
           Brightness.light,
           Uint8List(1),
+          revision: dao().revisionOf(info.id),
         );
 
         await drawAt(9);
@@ -234,6 +240,7 @@ void main() {
         const data.CameraView(),
         Brightness.dark,
         Uint8List(1),
+        revision: dao().revisionOf(info.id),
       );
 
       expect(await database.select(database.documentBodies).get(), isEmpty);

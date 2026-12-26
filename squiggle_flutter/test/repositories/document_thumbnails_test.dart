@@ -125,6 +125,30 @@ void main() {
     expect(await thumbnails.load(id, Brightness.dark), isNot(first));
   });
 
+  test('a drawing that an edit overtakes is not stored', () async {
+    final id = await store(
+      Document.fromFeatures([
+        for (var i = 0; i < 3000; i++) _box(Offset(i % 50 * 5, 0)),
+      ]),
+    );
+    await active.initialize();
+    final other = await database.documentsDao.create(name: 'Other');
+    await active.openDocument(other.id);
+
+    final drawing = thumbnails.load(id, Brightness.dark);
+    await active.openDocument(id);
+    context.history.run('Add', (transaction) {
+      transaction.add(_box(const Offset(600, 0)));
+    });
+    await active.flush();
+
+    expect(await drawing, isNotNull);
+    expect(
+      await database.documentsDao.loadThumbnail(id, Brightness.dark),
+      isNull,
+    );
+  });
+
   test('draws the open document from memory, in its own viewport', () async {
     final id = await store(
       Document.fromFeatures([_box(const Offset(600, 450))]),
