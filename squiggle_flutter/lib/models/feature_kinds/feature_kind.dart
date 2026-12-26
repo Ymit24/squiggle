@@ -27,12 +27,10 @@ part 'feature_kind_text.dart';
 sealed class FeatureKind {
   Map<String, dynamic> toDataModel();
 
-  /// Style fields for the inspector and brushes. With [feature], edits also
-  /// keep that feature's geometry consistent with the new style.
-  // TODO: port this to reflection
-  Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
-    return [];
-  }
+  /// Style fields for the inspector and brushes, in the order they are shown.
+  /// With [feature], edits also keep that feature's geometry consistent with
+  /// the new style.
+  Iterable<InspectorField> buildInspectorFields({Feature? feature}) => const [];
 
   /// One-off commands for [feature], offered when every selected feature
   /// shares them.
@@ -76,14 +74,6 @@ double _fillOpacityFromDataModel(Map<String, dynamic> content) {
   if (!content.containsKey('fillOpacity')) return defaultFillOpacity;
   return decodeStyleNumber(content['fillOpacity']).clamp(0.0, 1.0).toDouble();
 }
-
-InspectorField _fillOpacityField(FillColorCapable kind) =>
-    InspectorFillOpacityField(
-      fieldKey: 'fillOpacity',
-      label: 'Fill Opacity',
-      value: kind.fillOpacity,
-      onOpacityChanged: (opacity) => kind.fillOpacity = opacity,
-    );
 
 StrokeType _strokeTypeFromDataModel(Map<String, dynamic> content) =>
     decodeStyleEnum(

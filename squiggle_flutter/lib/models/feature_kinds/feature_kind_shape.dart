@@ -142,44 +142,12 @@ sealed class FeatureKindShape extends FeatureKind
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
     return [
-      InspectorColorField(
-        fieldKey: 'strokeColor',
-        label: 'Stroke Color',
-        value: strokeColor,
-        onColorChanged: (color) {
-          strokeColor = color;
-        },
-      ),
-      InspectorColorField(
-        fieldKey: 'fillColor',
-        label: 'Fill Color',
-        value: fillColor,
-        preset: InspectorColorPreset.fill,
-        onColorChanged: (color) {
-          fillColor = color;
-        },
-      ),
-      InspectorFillTypeField(
-        fieldKey: 'fillType',
-        label: 'Fill Type',
-        value: fillType,
-        onTypeChanged: (type) => fillType = type,
-      ),
-      _fillOpacityField(this),
-      InspectorStrokeTypeField(
-        fieldKey: 'strokeType',
-        label: 'Stroke Type',
-        value: strokeType,
-        onTypeChanged: (type) => strokeType = type,
-      ),
-      InspectorWidthField(
-        fieldKey: 'strokeWidth',
-        label: 'Stroke Width',
-        value: strokeWidth,
-        onWidthChanged: (width) {
-          strokeWidth = width;
-        },
-      ),
+      strokeColorField,
+      fillColorField,
+      fillTypeField,
+      fillOpacityField,
+      strokeTypeField,
+      strokeWidthField,
       InspectorFontSizeField(
         fieldKey: 'fontSize',
         label: 'Font Size',
