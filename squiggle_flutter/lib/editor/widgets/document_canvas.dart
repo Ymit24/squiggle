@@ -7,6 +7,7 @@ import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/theme.dart';
 import 'package:squiggle_flutter/utils/grid.dart';
+import 'package:squiggle_flutter/utils/painting.dart';
 
 /// Paints a [Document]'s nodes on an infinite world-space grid.
 class DocumentCanvas extends LeafRenderObjectWidget {
@@ -187,23 +188,17 @@ class RenderDocumentCanvas extends RenderBox {
   }
 
   void _paintNodes(Canvas canvas, Document document) {
-    final zoom = _context.camera.zoom;
-    if (zoom <= 0) return;
-
-    final visibleWorld = Rect.fromLTWH(
-      _context.camera.location.dx,
-      _context.camera.location.dy,
-      size.width * zoom,
-      size.height * zoom,
-    );
+    if (_context.camera.zoom <= 0) return;
 
     final brightness = _colors.canvasBackground.computeLuminance() < 0.5
         ? Brightness.dark
         : Brightness.light;
-    for (final node in document.nodes) {
-      if (!node.worldBounds().overlaps(visibleWorld)) continue;
-
-      node.paint(canvas, _imageRepository, brightness: brightness);
-    }
+    paintNodesIn(
+      canvas,
+      _context.camera.visibleWorld(size),
+      document.nodes,
+      _imageRepository,
+      brightness,
+    );
   }
 }

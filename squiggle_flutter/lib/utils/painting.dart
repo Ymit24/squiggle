@@ -1,6 +1,22 @@
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/models/camera.dart';
+import 'package:squiggle_flutter/models/node.dart';
+import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
+
+/// Paints those of [nodes] that reach into the world-space [area], in order.
+void paintNodesIn(
+  Canvas canvas,
+  Rect area,
+  Iterable<Node> nodes,
+  ImageRepository images,
+  Brightness brightness,
+) {
+  for (final node in nodes) {
+    if (!node.worldBounds().overlaps(area)) continue;
+    node.paint(canvas, images, brightness: brightness);
+  }
+}
 
 /// Paints a dashed rectangle in world space with screen-constant styling.
 void paintDashedRect(Canvas canvas, Rect bounds, Camera camera) {

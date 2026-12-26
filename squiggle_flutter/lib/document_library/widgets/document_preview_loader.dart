@@ -1,13 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:squiggle_flutter/database/daos/documents_dao.dart';
 import 'package:squiggle_flutter/document_library/widgets/document_preview.dart';
 import 'package:squiggle_flutter/document_library/widgets/document_preview_placeholder.dart';
-import 'package:squiggle_flutter/document_library/widgets/empty_document_preview_glyph.dart';
-import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/document_info.dart';
-import 'package:squiggle_flutter/models/node.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
+import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 
 class DocumentPreviewLoader extends StatefulWidget {
   const DocumentPreviewLoader({super.key, required this.document});
@@ -19,12 +17,16 @@ class DocumentPreviewLoader extends StatefulWidget {
 }
 
 class _DocumentPreviewLoaderState extends State<DocumentPreviewLoader> {
-  late Future<List<Node>> _future;
+  late Future<Uint8List?> _thumbnail;
+  Brightness? _brightness;
 
   @override
-  void initState() {
-    super.initState();
-    _future = _load(widget.document.id);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (brightness == _brightness) return;
+    _brightness = brightness;
+    _thumbnail = _load(brightness);
   }
 
   @override
@@ -32,52 +34,24 @@ class _DocumentPreviewLoaderState extends State<DocumentPreviewLoader> {
     super.didUpdateWidget(oldWidget);
     if (widget.document.id != oldWidget.document.id ||
         widget.document.updatedAt != oldWidget.document.updatedAt) {
-      _future = _load(widget.document.id);
+      _thumbnail = _load(_brightness!);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final imageRepository = context.read<ImageRepository>();
-
-    return FutureBuilder<List<Node>>(
-      future: _future,
+    return FutureBuilder(
+      future: _thumbnail,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const DocumentPreviewPlaceholder();
         }
-        final nodes = snapshot.data ?? const [];
-        if (nodes.isEmpty) {
-          return Stack(
-            children: [
-              DocumentPreview(
-                nodes: const [],
-                imageRepository: imageRepository,
-              ),
-              const Center(child: EmptyDocumentPreviewGlyph()),
-            ],
-          );
-        }
-        return DocumentPreview(nodes: nodes, imageRepository: imageRepository);
+        // No data also covers a document that cannot be read.
+        return DocumentPreview(thumbnail: snapshot.data);
       },
     );
   }
 
-  Future<List<Node>> _load(String documentId) {
-    final documents = context.read<DocumentsDao>();
-    return _loadPreviewNodes(documents, documentId);
-  }
-}
-
-/// The nodes to draw as a preview; empty if the document cannot be read.
-Future<List<Node>> _loadPreviewNodes(
-  DocumentsDao documents,
-  String documentId,
-) async {
-  try {
-    final stored = await documents.load(documentId);
-    return stored == null ? const [] : Document.fromDataModel(stored).nodes;
-  } on Object {
-    return const [];
-  }
+  Future<Uint8List?> _load(Brightness brightness) =>
+      context.read<DocumentThumbnails>().load(widget.document.id, brightness);
 }

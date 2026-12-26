@@ -7,6 +7,7 @@ mixin _$DocumentsDaoMixin on DatabaseAccessor<AppDatabase> {
   $DocumentMetadatasTable get documentMetadatas =>
       attachedDatabase.documentMetadatas;
   $DocumentBodiesTable get documentBodies => attachedDatabase.documentBodies;
+  $DocumentViewsTable get documentViews => attachedDatabase.documentViews;
   $ImagesTable get images => attachedDatabase.images;
   $ImageRefsTable get imageRefs => attachedDatabase.imageRefs;
   DocumentsDaoManager get managers => DocumentsDaoManager(this);
@@ -25,6 +26,8 @@ class DocumentsDaoManager {
         _db.attachedDatabase,
         _db.documentBodies,
       );
+  $$DocumentViewsTableTableManager get documentViews =>
+      $$DocumentViewsTableTableManager(_db.attachedDatabase, _db.documentViews);
   $$ImagesTableTableManager get images =>
       $$ImagesTableTableManager(_db.attachedDatabase, _db.images);
   $$ImageRefsTableTableManager get imageRefs =>

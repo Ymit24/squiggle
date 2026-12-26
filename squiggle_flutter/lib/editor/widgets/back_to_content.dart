@@ -1,25 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 
 void jumpBackToContent(EditorContext context) {
   final nodes = context.document.nodes;
   if (nodes.isEmpty || context.viewportSize == Size.zero) return;
 
-  final cameraOrigin = context.camera.location;
-  var closest = nodes.first;
-  var closestDistance = (closest.origin - cameraOrigin).distanceSquared;
-  for (final node in nodes.skip(1)) {
-    final distance = (node.origin - cameraOrigin).distanceSquared;
-    if (distance < closestDistance) {
-      closest = node;
-      closestDistance = distance;
-    }
-  }
+  final camera = context.camera;
+  final closest = Node.closestTo(camera.location, nodes);
 
   context.cancelViewportMotion();
-  context.camera.location = closest.center();
-  context.camera.panByScreenDelta(context.viewportSize.center(Offset.zero));
+  camera.centerOn(closest.center(), context.viewportSize);
   context.notifyViewportChanged();
 }
 

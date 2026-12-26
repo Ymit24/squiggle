@@ -33,6 +33,15 @@ class ImageRepository {
 
   Stream<void> get repaintStream => _repaintController.stream;
 
+  /// Whether a requested image is not yet available.
+  bool get isLoading => _loading.isNotEmpty;
+
+  /// Completes once every image requested so far has loaded or failed.
+  Future<void> get settled => Future.wait([
+    for (final loading in _loading.values)
+      loading.then((_) {}, onError: (_) {}),
+  ]);
+
   ui.Image? getCached(String imageId) => _cache[imageId];
 
   void requestImage(String imageId) {
