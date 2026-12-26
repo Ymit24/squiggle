@@ -5,6 +5,7 @@ import 'package:squiggle_flutter/document_library/widgets/document_preview_loade
 import 'package:squiggle_flutter/document_library/widgets/library_menu_anchor.dart';
 import 'package:squiggle_flutter/document_library/widgets/library_time.dart';
 import 'package:squiggle_flutter/models/document_info.dart';
+import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 import 'package:squiggle_flutter/theme/squiggle_color_scheme.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
@@ -18,11 +19,22 @@ class DocumentCard extends StatefulWidget {
     required this.onDelete,
   });
 
+  // Padding and border around the preview.
+  static const _previewInset = 11.0;
+  static const _footerHeight = 60.0;
+
   final DocumentInfo document;
   final bool isCurrent;
   final VoidCallback onOpen;
   final VoidCallback onRename;
   final VoidCallback onDelete;
+
+  /// Height at which the preview in a card this wide has the shape of a
+  /// thumbnail.
+  static double heightFor(double width) =>
+      (width - 2 * _previewInset) / DocumentThumbnails.size.aspectRatio +
+      _previewInset +
+      _footerHeight;
 
   @override
   State<DocumentCard> createState() => _DocumentCardState();

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
@@ -35,6 +36,10 @@ abstract class Node {
     }
     return rect ?? Rect.zero;
   }
+
+  /// The one of [nodes] whose center is closest to [point].
+  static Node closestTo(Offset point, Iterable<Node> nodes) =>
+      minBy(nodes, (node) => (node.center() - point).distanceSquared)!;
 
   /// The frame selection chrome wraps around [nodes]: a lone node's own
   /// rotated frame, otherwise the unrotated union of their world bounds.

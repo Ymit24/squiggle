@@ -45,7 +45,7 @@ class DocumentSaveException implements Exception {
 ///
 /// Camera moves are saved too, but they are not edits: they wait for the
 /// camera to settle for [cameraSaveDelay], are written by [flush] if still
-/// pending, and never bump `updatedAt`.
+/// pending, and never rewrite the body or bump `updatedAt`.
 class ActiveDocumentCoordinator extends ChangeNotifier {
   ActiveDocumentCoordinator({
     required this.documentsDao,
@@ -78,8 +78,8 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
   bool _saveRequested = false;
   Future<void>? _saving;
 
-  /// Bumped on every edit; a write bumps `updatedAt` only while the stored
-  /// body is behind it, so camera-only writes leave recency alone.
+  /// Bumped on every edit; a write includes the body only while the stored one
+  /// is behind it.
   int _editVersion = 0;
   int _savedEditVersion = 0;
 
@@ -288,19 +288,23 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
     }
   }
 
-  /// Writes the active document if it has unsaved edits or a moved camera;
-  /// only edits bump `updatedAt`.
+  /// Writes the active document if it has unsaved edits, or only its camera
+  /// if just that moved.
   Future<void> _write(String id) async {
     final editVersion = _editVersion;
-    final touch = editVersion != _savedEditVersion;
-    if (!touch && !_cameraMoved) {
+    final edited = editVersion != _savedEditVersion;
+    if (!edited && !_cameraMoved) {
       // Nothing is unsaved, so an earlier failure no longer loses anything.
       _saveError = null;
       return;
     }
     final camera = context.camera.copy();
     try {
-      await documentsDao.save(id, context.document.toDataModel(), touch: touch);
+      if (edited) {
+        await documentsDao.save(id, context.document.toDataModel());
+      } else {
+        await documentsDao.saveCamera(id, camera.toDataModel());
+      }
       if (_activeId != id) return;
       _saveError = null;
       _savedEditVersion = editVersion;

@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
+import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document_session.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
@@ -37,7 +38,9 @@ class Document {
     );
     raw.groups.map(Group.fromDataModel).forEach(document.addGroup);
     document.addNodes(raw.nodes.map(Node.fromDataModel));
-    return document..repair();
+    document.repair();
+    if (raw.session.camera == null) document._showContent();
+    return document;
   }
 
   String name;
@@ -288,6 +291,19 @@ class Document {
     addNodes(other.nodes.map((node) => node.copyWith()));
     name = other.name;
     session = DocumentSession.fromDataModel(other.session.toDataModel());
+  }
+
+  /// Points the camera at the node nearest the middle of the content. The
+  /// middle itself may be empty, for example between two clusters.
+  void _showContent() {
+    if (_nodes.isEmpty) return;
+    final middle =
+        _nodes.map((node) => node.center()).reduce((a, b) => a + b) /
+        _nodes.length.toDouble();
+    session.camera.centerOn(
+      Node.closestTo(middle, _nodes).center(),
+      Camera.defaultViewport,
+    );
   }
 
   NodeId _randomId() {

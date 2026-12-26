@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
 import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
+import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/preference_builder.dart';
@@ -41,7 +42,11 @@ class SquiggleApp extends StatelessWidget {
           create: (context) => database,
           dispose: (database) => database.close(),
           child: RepositoryProvider(
-            create: (context) => database.documentsDao,
+            create: (context) => DocumentThumbnails(
+              documentsDao: database.documentsDao,
+              activeDocument: activeDocument,
+              images: imageRepository,
+            ),
             child: ChangeNotifierProvider(
               create: (context) => documentList,
               child: ChangeNotifierProvider(
