@@ -289,44 +289,10 @@ final class FeatureKindPolyline extends FeatureKind
     final showsFill = feature == null || isClosed;
     final showsEndCaps = feature == null || !isClosed;
     return [
-      InspectorColorField(
-        fieldKey: 'strokeColor',
-        label: 'Stroke Color',
-        value: strokeColor,
-        onColorChanged: (color) {
-          strokeColor = color;
-        },
-      ),
-      InspectorStrokeTypeField(
-        fieldKey: 'strokeType',
-        label: 'Stroke Type',
-        value: strokeType,
-        onTypeChanged: (type) => strokeType = type,
-      ),
-      InspectorWidthField(
-        fieldKey: 'strokeWidth',
-        label: 'Stroke Width',
-        value: strokeWidth,
-        onWidthChanged: (width) {
-          strokeWidth = width;
-        },
-      ),
-      if (showsFill) ...[
-        InspectorColorField(
-          fieldKey: 'fillColor',
-          label: 'Fill Color',
-          value: fillColor,
-          preset: InspectorColorPreset.fill,
-          onColorChanged: (color) => fillColor = color,
-        ),
-        InspectorFillTypeField(
-          fieldKey: 'fillType',
-          label: 'Fill Type',
-          value: fillType,
-          onTypeChanged: (type) => fillType = type,
-        ),
-        _fillOpacityField(this),
-      ],
+      strokeColorField,
+      strokeTypeField,
+      strokeWidthField,
+      if (showsFill) ...[fillColorField, fillTypeField, fillOpacityField],
       if (showsEndCaps) ...[
         InspectorEndCapField(
           fieldKey: 'startEndCap',
