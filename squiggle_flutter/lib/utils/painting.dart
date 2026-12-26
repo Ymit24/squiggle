@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/models/camera.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/node.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 
 /// Paints those of [nodes] that reach into the world-space [area], in order.
@@ -9,7 +9,7 @@ void paintNodesIn(
   Canvas canvas,
   Rect area,
   Iterable<Node> nodes,
-  ImageRepository images,
+  ImageSource images,
   Brightness brightness,
 ) {
   for (final node in nodes) {

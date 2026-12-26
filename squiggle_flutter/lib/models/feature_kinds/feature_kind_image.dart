@@ -40,11 +40,11 @@ final class FeatureKindImage extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
+    ImageSource images, {
     required Brightness brightness,
   }) {
     final bounds = feature.bounds();
-    final image = imageRepository.getCached(imageId);
+    final image = images.getCached(imageId);
     if (image != null) {
       canvas.drawImageRect(
         image,
@@ -53,7 +53,7 @@ final class FeatureKindImage extends FeatureKind
         Paint()..filterQuality = FilterQuality.medium,
       );
     } else {
-      imageRepository.requestImage(imageId);
+      images.requestImage(imageId);
       canvas.drawRect(bounds, Paint()..color = SquiggleColors.surface1);
     }
 

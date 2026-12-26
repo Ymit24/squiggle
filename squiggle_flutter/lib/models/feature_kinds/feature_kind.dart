@@ -6,12 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
 import 'package:squiggle_flutter/painting/fill_painter.dart';
 import 'package:squiggle_flutter/painting/stroke_painter.dart';
 import 'package:squiggle_flutter/painting/text_painter.dart' as text_painter;
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 
@@ -60,7 +60,7 @@ sealed class FeatureKind {
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
+    ImageSource images, {
     required Brightness brightness,
   });
 }

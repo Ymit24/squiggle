@@ -249,7 +249,7 @@ final class FeatureKindPolyline extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
+    ImageSource images, {
     required Brightness brightness,
   }) {
     if (localPoints.length < 2) {
