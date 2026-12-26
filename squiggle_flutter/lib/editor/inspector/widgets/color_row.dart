@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
+import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 /// `#RRGGBB` for [color], ignoring alpha.
 String hexColor(Color color) =>
     '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
+/// The palette. The first preset is "none".
 class ColorRow extends StatelessWidget {
   const ColorRow({
     super.key,
     required this.presets,
     required this.names,
     required this.activePresetIndex,
-    required this.noneEnabled,
     required this.onPresetSelected,
   });
 
@@ -20,30 +20,25 @@ class ColorRow extends StatelessWidget {
 
   /// Display name for each entry of [presets].
   final List<String> names;
-  final int? activePresetIndex;
 
-  final bool noneEnabled;
+  /// The current color, or null when it is mixed or not in the palette.
+  final int? activePresetIndex;
   final ValueChanged<int> onPresetSelected;
 
   @override
   Widget build(BuildContext context) {
+    final gap = context.squiggleTheme.spacing.swatchGap;
     return Wrap(
-      spacing: swatchGap,
-      runSpacing: swatchGap,
+      spacing: gap,
+      runSpacing: gap,
       children: [
-        StyleColorSwatch.none(
-          tooltip: names[0],
-          isActive: activePresetIndex == 0,
-          enabled: noneEnabled,
-          onPressed: () => onPresetSelected(0),
-        ),
-        for (var i = 1; i < presets.length; i++)
+        for (final (index, color) in presets.indexed)
           StyleColorSwatch(
-            color: presets[i],
-            tooltip: names[i],
-            tooltipDetail: hexColor(presets[i]),
-            isActive: activePresetIndex == i,
-            onPressed: () => onPresetSelected(i),
+            color: index == 0 ? null : color,
+            tooltip: names[index],
+            tooltipDetail: index == 0 ? null : hexColor(color),
+            isActive: activePresetIndex == index,
+            onPressed: () => onPresetSelected(index),
           ),
       ],
     );

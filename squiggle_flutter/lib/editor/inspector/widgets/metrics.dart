@@ -1,12 +1,16 @@
-import 'package:squiggle_flutter/theme/squiggle_radii.dart';
-import 'package:squiggle_flutter/theme/squiggle_spacing.dart';
+/// Width of the docked inspector panel: its padding around six columns of
+/// swatches. Every control spans a whole number of those columns.
+const inspectorWidth = 188.0;
+const inspectorTitleHeight = 16.0;
+const inspectorControlHeight = 26.0;
 
-const panelPadding = kPanelPadding;
-const sectionSpacing = kPanelSectionSpacing;
-const labelSpacing = kPanelLabelSpacing;
-const swatchSize = kSwatchSize;
-const swatchGap = kSwatchGap;
-const swatchRadius = kSwatchRadius;
+/// Between controls side by side; the same as between swatches.
+const inspectorColumnGap = 4.0;
+
+/// Between the rows of a group.
+const inspectorRowGap = 8.0;
+const inspectorGroupPadding = 12.0;
+const inspectorMotion = Duration(milliseconds: 100);
 
 const brushEntryHeight = 56.0;
 const brushPreviewHeight = 24.0;

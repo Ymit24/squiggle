@@ -183,18 +183,10 @@ final class FeatureKindText extends FeatureKind
       InspectorColorField(
         fieldKey: 'strokeColor',
         label: 'Stroke Color',
+        group: InspectorGroup.text,
         value: strokeColor,
         onColorChanged: (color) {
           strokeColor = color;
-        },
-      ),
-      InspectorHorizontalTextAlignmentField(
-        fieldKey: 'horizontalAlignment',
-        label: 'Horizontal Alignment',
-        value: horizontalAlignment,
-        onTextAlignChanged: (value) {
-          horizontalAlignment = value;
-          _refit(feature);
         },
       ),
       InspectorFontSizeField(
@@ -203,6 +195,15 @@ final class FeatureKindText extends FeatureKind
         value: fontSize,
         onFontSizeChanged: (value) {
           fontSize = value;
+          _refit(feature);
+        },
+      ),
+      InspectorHorizontalTextAlignmentField(
+        fieldKey: 'horizontalAlignment',
+        label: 'Horizontal Alignment',
+        value: horizontalAlignment,
+        onTextAlignChanged: (value) {
+          horizontalAlignment = value;
           _refit(feature);
         },
       ),

@@ -16,6 +16,9 @@ class SquiggleTypography {
     letterSpacing: 0.2,
   );
 
+  TextStyle get groupLabel =>
+      TextStyle(color: colors.subtext0, fontSize: 12, height: 1.2);
+
   TextStyle get hotkey => TextStyle(
     color: colors.subtext0,
     fontSize: 10,

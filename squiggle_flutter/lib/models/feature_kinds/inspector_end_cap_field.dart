@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_shell.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/line_end_cap_selector.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
@@ -12,8 +11,17 @@ class InspectorEndCapField extends InspectorField<LineEndCap> {
     required this.isStart,
     required LineEndCap value,
     required ValueChanged<LineEndCap> onEndCapChanged,
-  }) : super(values: [value], callbacks: [onEndCapChanged]);
+  }) : super(
+         group: InspectorGroup.ends,
+         values: [value],
+         callbacks: [onEndCapChanged],
+       );
+
   final bool isStart;
+
+  @override
+  bool get isHalfWidth => true;
+
   @override
   Object? encodeValue(LineEndCap value) => value.name;
 
@@ -21,16 +29,11 @@ class InspectorEndCapField extends InspectorField<LineEndCap> {
   LineEndCap decodeValue(Object? raw) =>
       decodeStyleEnum(raw, LineEndCap.values);
   @override
-  InspectorFieldShell build(
-    BuildContext context,
-    void Function(LineEndCap) onUpdate,
-  ) => InspectorFieldShell(
-    label: label,
-    child: LineEndCapSelector(
-      activeEndCap: activeValue,
-      isMixed: isMixed,
-      isStart: isStart,
-      onEndCapSelected: onUpdate,
-    ),
-  );
+  Widget build(BuildContext context, void Function(LineEndCap) onUpdate) =>
+      LineEndCapSelector(
+        activeEndCap: activeValue,
+        isMixed: isMixed,
+        isStart: isStart,
+        onEndCapSelected: onUpdate,
+      );
 }
