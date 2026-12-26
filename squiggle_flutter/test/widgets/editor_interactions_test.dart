@@ -119,6 +119,79 @@ void main() {
     expect(find.byType(ContextMenu), findsOneWidget);
   });
 
+  testWidgets('a cancelled right press neither pans nor opens the menu', (
+    tester,
+  ) async {
+    final editor = await _pumpEditor(tester);
+    final right = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await right.cancel();
+
+    final middle = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+      buttons: kMiddleMouseButton,
+    );
+    await middle.moveBy(const Offset(60, 0));
+    await middle.up();
+    await tester.pumpAndSettle();
+    expect(editor.camera.location, Offset.zero);
+    expect(find.byType(ContextMenu), findsNothing);
+  });
+
+  testWidgets('a cancelled left drag stops moving the node under it', (
+    tester,
+  ) async {
+    final node = _rectangle(const Offset(100, 100));
+    final editor = await _pumpEditor(
+      tester,
+      document: Document.fromFeatures([node]),
+    );
+    final left = await tester.startGesture(const Offset(150, 150));
+    await left.moveBy(const Offset(40, 0));
+    expect(node.origin, const Offset(140, 100));
+    await left.cancel();
+    expect(editor.document.nodes.single.origin, const Offset(100, 100));
+    expect(editor.history.canUndo, isFalse);
+  });
+
+  for (final (name, button) in [
+    ('right', kSecondaryButton),
+    ('middle', kMiddleMouseButton),
+  ]) {
+    testWidgets('a $name click between two clicks breaks the double-click', (
+      tester,
+    ) async {
+      const position = Offset(300, 300);
+      final editor = await _pumpEditor(tester);
+      Future<void> click([int buttons = kPrimaryButton]) async {
+        final gesture = await tester.startGesture(
+          position,
+          kind: PointerDeviceKind.mouse,
+          buttons: buttons,
+        );
+        await gesture.up();
+      }
+
+      await click();
+      await click(button);
+      if (button == kSecondaryButton) {
+        // Dismiss the menu so the next click reaches the canvas.
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(find.byType(ContextMenu))).pop();
+        await tester.pumpAndSettle();
+      }
+      await click();
+      expect(editor.textEdit.session, isNull);
+
+      await click();
+      expect(editor.textEdit.session, isA<CreateTextEditSession>());
+    });
+  }
+
   testWidgets('right-click selects the topmost node at the world position', (
     tester,
   ) async {
