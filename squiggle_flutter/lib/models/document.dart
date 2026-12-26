@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
@@ -36,14 +37,15 @@ class Document {
     );
     raw.groups.map(Group.fromDataModel).forEach(document.addGroup);
     document.addNodes(raw.nodes.map(Node.fromDataModel));
-    document
-      .._repairGroups()
-      ..normalize();
-    return document;
+    return document..repair();
   }
 
   String name;
   DocumentSession session;
+
+  /// Draws new ids at random instead of counting up, so that people editing
+  /// copies of this document at once don't create the same id.
+  bool randomIds = false;
 
   final List<Node> _nodes = [];
   final Map<NodeId, Node> _nodesById = {};
@@ -66,6 +68,7 @@ class Document {
   );
 
   NodeId generateId() {
+    if (randomIds) return _randomId();
     final id = _nextId;
     _nextId = NodeId.newId(_nextId.value + 1);
     return id;
@@ -153,6 +156,23 @@ class Document {
     _nodes
       ..clear()
       ..addAll(order.map((id) => _nodesById[id]!));
+  }
+
+  /// Puts the nodes named in [ids] in that order. Ids no longer here are
+  /// skipped, and nodes it doesn't name stay on top.
+  void restoreOrder(Iterable<NodeId> ids) {
+    final listed = {for (final id in ids) ?_nodesById[id]};
+    final rest = _nodes.where((node) => !listed.contains(node)).toList();
+    _nodes
+      ..clear()
+      ..addAll(listed)
+      ..addAll(rest);
+  }
+
+  /// Restores the grouping rules after records were set one by one.
+  void repair() {
+    _repairGroups();
+    normalize();
   }
 
   /// The group directly containing node or group [id], if any.
@@ -268,6 +288,15 @@ class Document {
     addNodes(other.nodes.map((node) => node.copyWith()));
     name = other.name;
     session = DocumentSession.fromDataModel(other.session.toDataModel());
+  }
+
+  NodeId _randomId() {
+    final random = Random();
+    var id = NodeId.newId(1 + random.nextInt(0x7ffffffe));
+    while (contains(id)) {
+      id = NodeId.newId(1 + random.nextInt(0x7ffffffe));
+    }
+    return id;
   }
 
   NodeId _claimId(NodeId id) {

@@ -195,6 +195,20 @@ class EditorContext extends ChangeNotifier {
     refreshSelection();
   }
 
+  /// Applies a change someone else made to this document.
+  void applyExternalChange(DocumentChange change, {VoidCallback? onApplied}) =>
+      history.applyExternal(
+        change,
+        onApplied: () {
+          if (textEdit.session case EditTextEditSession(:final feature)
+              when !identical(document.nodeById(feature.id), feature)) {
+            endTextEdit();
+          }
+          refreshSelection();
+          onApplied?.call();
+        },
+      );
+
   void setTool(Tool tool) => _tool.setTool(tool, this);
 
   void resetToSelectTool() => _tool.resetToSelectTool(this);

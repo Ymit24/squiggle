@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:data_models/data_models.dart' as data;
 import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/database/daos/app_state_dao.dart';
 import 'package:squiggle_flutter/database/daos/documents_dao.dart';
@@ -120,11 +121,16 @@ class ActiveDocumentCoordinator extends ChangeNotifier {
     _autosaveSubscribed = true;
   }
 
-  Future<DocumentInfo> createDocument({String? name}) async {
+  /// Creates a document, filled with [content] if given, and opens it.
+  Future<DocumentInfo> createDocument({
+    String? name,
+    data.Document? content,
+  }) async {
     await flush();
     final created = await documentsDao.create(
       name: name ?? documentList.nextUntitledName(),
     );
+    if (content != null) await documentsDao.save(created.id, content);
     await documentList.refresh();
     await _activate(created.id);
     return created;
