@@ -4,6 +4,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/tool.dart';
 
 /// Drags the viewport. Used by the hand tool and by the hold-space override.
@@ -22,8 +23,7 @@ class PanTool extends Tool {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     context.cancelViewportMotion();
     _lastScreen = camera.worldToScreen(worldPosition);
@@ -35,8 +35,7 @@ class PanTool extends Tool {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     final lastScreen = _lastScreen;
     if (lastScreen == null) return false;
@@ -52,8 +51,7 @@ class PanTool extends Tool {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     _lastScreen = null;
     return true;

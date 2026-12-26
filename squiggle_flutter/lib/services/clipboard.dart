@@ -72,11 +72,13 @@ Future<void> pasteFromClipboard({
   final scope = ResolvedSelection.of(context).enteredGroup?.id;
   late final List<NodeId> pasted;
   context.history.run('Paste', (transaction) {
-    pasted = fragment.insertInto(
+    final copies = fragment.insertInto(
       transaction,
       index: context.document.insertionIndexIn(scope),
       parent: scope,
     );
+    retargetCopies(context.document, copies.copiesById);
+    pasted = copies.topLevel;
   });
   context.selection.setSelection(pasted);
 }

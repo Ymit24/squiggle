@@ -35,6 +35,10 @@ abstract interface class Transaction {
   /// Sets the paint order of every node.
   void reorder(Iterable<NodeId> ids);
 
+  /// Brings nodes that follow other nodes up to date with them. [commit] does
+  /// this too; call it to keep a gesture live while the edit is open.
+  void settle();
+
   /// Closes the edit and returns its change, or null when nothing changed.
   Commit? commit();
 
@@ -129,8 +133,18 @@ final class DocumentTransaction implements Transaction {
   }
 
   @override
+  void settle() {
+    _ensureOpen();
+    for (final node in document.nodes) {
+      if (node.references.isEmpty) continue;
+      update(node, (node) => node.followReferences(document));
+    }
+  }
+
+  @override
   Commit? commit() {
     _ensureOpen();
+    settle();
     document.normalize(beforeRegroup: (node) => watch([node]));
 
     final nodes = _changes(_nodesBefore, (id) {

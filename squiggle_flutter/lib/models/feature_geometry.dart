@@ -1,4 +1,4 @@
-import 'dart:math' show atan2, cos, max, min, pi, sin;
+import 'dart:math' show atan2, cos, max, min, pi, sin, sqrt;
 import 'dart:ui';
 
 /// Extra world-space tolerance when hit-testing polyline segments.
@@ -53,10 +53,19 @@ Rect envelopeOfPoints(
 }
 
 double distanceToSegment(Offset point, Offset segmentStart, Offset segmentEnd) {
+  return (point - closestPointOnSegment(point, segmentStart, segmentEnd))
+      .distance;
+}
+
+Offset closestPointOnSegment(
+  Offset point,
+  Offset segmentStart,
+  Offset segmentEnd,
+) {
   final ab = segmentEnd - segmentStart;
   final abLengthSquared = ab.dx * ab.dx + ab.dy * ab.dy;
   if (abLengthSquared == 0) {
-    return (point - segmentStart).distance;
+    return segmentStart;
   }
 
   final t =
@@ -64,11 +73,7 @@ double distanceToSegment(Offset point, Offset segmentStart, Offset segmentEnd) {
           (point.dy - segmentStart.dy) * ab.dy) /
       abLengthSquared;
   final clamped = t.clamp(0.0, 1.0);
-  final closest = Offset(
-    segmentStart.dx + ab.dx * clamped,
-    segmentStart.dy + ab.dy * clamped,
-  );
-  return (point - closest).distance;
+  return segmentStart + ab * clamped;
 }
 
 bool segmentIntersectsRect(Offset segmentStart, Offset segmentEnd, Rect rect) {
@@ -312,3 +317,58 @@ Rect _symmetricCornerBounds(Offset center, Offset dragged, double aspectRatio) {
     height: height,
   );
 }
+
+/// Where a ray from [bounds]' center toward [point] leaves the rectangle.
+Offset rectOutlinePointToward(Rect bounds, Offset point) {
+  final center = bounds.center;
+  final delta = point - center;
+  if (delta == Offset.zero) return center;
+  final scaleX = delta.dx == 0
+      ? double.infinity
+      : bounds.width / 2 / delta.dx.abs();
+  final scaleY = delta.dy == 0
+      ? double.infinity
+      : bounds.height / 2 / delta.dy.abs();
+  return center + delta * min(scaleX, scaleY);
+}
+
+/// Where a ray from [bounds]' center toward [point] leaves the inscribed
+/// ellipse.
+Offset ellipseOutlinePointToward(Rect bounds, Offset point) {
+  final center = bounds.center;
+  final delta = point - center;
+  final radiusX = bounds.width / 2;
+  final radiusY = bounds.height / 2;
+  if (delta == Offset.zero || radiusX == 0 || radiusY == 0) return center;
+  final nx = delta.dx / radiusX;
+  final ny = delta.dy / radiusY;
+  return center + delta / sqrt(nx * nx + ny * ny);
+}
+
+/// Where a ray from [center] toward [point] leaves the polygon made of
+/// [edges]. A concave polygon can lie clear of the ray; then it is the spot on
+/// the polygon closest to [point].
+Offset polygonOutlinePointToward(
+  Iterable<(Offset, Offset)> edges,
+  Offset center,
+  Offset point,
+) {
+  final delta = point - center;
+  double? farthest;
+  for (final (start, end) in edges) {
+    final edge = end - start;
+    final cross = _cross(delta, edge);
+    if (cross == 0) continue;
+    final alongRay = _cross(start - center, edge) / cross;
+    final alongEdge = _cross(start - center, delta) / cross;
+    if (alongRay < 0 || alongEdge < 0 || alongEdge > 1) continue;
+    farthest = max(farthest ?? 0, alongRay);
+  }
+  if (farthest != null) return center + delta * farthest;
+
+  return edges
+      .map((edge) => closestPointOnSegment(point, edge.$1, edge.$2))
+      .reduce((a, b) => (point - a).distance <= (point - b).distance ? a : b);
+}
+
+double _cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;

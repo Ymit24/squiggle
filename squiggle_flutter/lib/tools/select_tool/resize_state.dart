@@ -7,6 +7,7 @@ import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/helpers.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
@@ -84,17 +85,16 @@ class ResizeState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     _applyResize(
       getNewBounds(
         _frame.toLocal(worldPosition) - _resizeOffset,
         lockAspectRatio:
-            isShiftPressed ||
+            modifiers.shift ||
             _hasRotatedMember ||
             (_policy.lockCornerAspect && _handle.handle.isCorner),
-        symmetric: isAltPressed,
+        symmetric: modifiers.alt,
       ),
     );
   }
@@ -115,8 +115,7 @@ class ResizeState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     parent.transition(IdleInteractionState(parent: parent), context);
   }

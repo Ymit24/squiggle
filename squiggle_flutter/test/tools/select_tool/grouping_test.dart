@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 import 'select_tool_test_harness.dart';
@@ -188,9 +189,7 @@ void main() {
     expect(selection.selectedNodeIds, isEmpty);
   });
 
-  testWidgets('Ctrl/Cmd click selects a node inside nested groups', (
-    tester,
-  ) async {
+  test('Ctrl/Cmd click selects a node inside nested groups', () {
     final harness = SelectToolTestHarness();
     final document = harness.context.document;
     final selection = harness.context.selection;
@@ -201,9 +200,7 @@ void main() {
     harness.click(const Offset(250, 50));
     expect(selection.selectedNodeIds, [outer.id]);
 
-    await _withKeys(tester, [LogicalKeyboardKey.metaLeft], () {
-      harness.click(const Offset(250, 50));
-    });
+    harness.click(const Offset(250, 50), command: true);
     expect(selection.selectedNodeIds, [second.id]);
     expect(selection.enteredGroupId, inner.id);
 
@@ -270,8 +267,7 @@ void main() {
       harness.context,
       world,
       harness.camera,
-      isShiftPressed: false,
-      isAltPressed: false,
+      modifiers: PointerModifiers.none,
     );
 
     hover(const Offset(50, 50));

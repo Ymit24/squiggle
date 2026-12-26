@@ -1,5 +1,6 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter/widgets.dart';
+import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature_kinds/feature_kind.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
@@ -64,6 +65,9 @@ class Feature extends Node {
   double get height => size.height;
 
   @override
+  Iterable<NodeId> get references => kind.references;
+
+  @override
   data.Feature toDataModel() {
     return data.Feature(
       id: id.value,
@@ -104,6 +108,23 @@ class Feature extends Node {
   @override
   bool hitTest(Offset worldPoint) =>
       kind.hitTest(this, frame().toLocal(worldPoint));
+
+  /// Where a ray from the center toward [worldPoint] crosses the outline as
+  /// drawn, rotation included.
+  Offset outlinePointToward(Offset worldPoint) {
+    final frame = this.frame();
+    return frame.toWorld(
+      kind.outlinePointToward(this, frame.toLocal(worldPoint)),
+    );
+  }
+
+  @override
+  void remapReferences(NodeId? Function(NodeId id) remap) =>
+      kind.remapReferences(remap);
+
+  @override
+  void followReferences(Document document) =>
+      kind.followReferences(this, document);
 
   @override
   bool intersectsRect(Rect rect) => kind.intersectsRect(this, rect);

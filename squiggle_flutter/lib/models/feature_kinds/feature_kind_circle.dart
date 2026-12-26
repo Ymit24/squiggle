@@ -97,6 +97,10 @@ final class FeatureKindCircle extends FeatureKind
   );
 
   @override
+  Offset outlinePointToward(Feature feature, Offset localPoint) =>
+      ellipseOutlinePointToward(boundsFor(feature), localPoint);
+
+  @override
   void setLabel(Feature feature, String value) {
     label = value;
     _growHeightToFitLabel(

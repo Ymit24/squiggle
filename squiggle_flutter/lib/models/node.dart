@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
+import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
@@ -26,6 +27,9 @@ abstract class Node {
 
   /// Clockwise rotation in radians about the center of [bounds].
   double rotation;
+
+  /// Other nodes this node refers to by id.
+  Iterable<NodeId> get references => const [];
 
   /// Returns the union of [nodes] world bounds.
   static Rect boundsOf(Iterable<Node> nodes) {
@@ -77,6 +81,14 @@ abstract class Node {
   void resize(Rect bounds);
 
   Offset center() => bounds().center;
+
+  /// Replaces each of [references] with what [remap] gives for it, forgetting
+  /// those it maps to null.
+  void remapReferences(NodeId? Function(NodeId id) remap) {}
+
+  /// Updates whatever this node derives from its [references], and forgets
+  /// those that no longer hold in [document].
+  void followReferences(Document document) {}
 
   /// Runs [edit], which reshapes the unrotated frame, then restores where the
   /// unchanged parts of the node appear. Turning about the frame's center
