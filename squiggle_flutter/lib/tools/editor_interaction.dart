@@ -16,54 +16,55 @@ abstract interface class PaintableEditorInteraction {
 }
 
 /// A focused piece of editor input behavior.
-///
-/// Returning `true` means that the interaction handled the event. Pointer
-/// routers can use a `true` result from pointer-down to capture the rest of
-/// the gesture for this interaction.
 abstract class EditorInteraction {
   const EditorInteraction();
 
-  bool onPointerDown(
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required bool isShiftPressed,
     required bool isAltPressed,
-  }) => false;
+  }) {}
 
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required bool isShiftPressed,
     required bool isAltPressed,
-  }) => false;
+  }) {}
 
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required bool isShiftPressed,
     required bool isAltPressed,
-  }) => false;
+  }) {}
 
-  bool onPointerHover(
+  /// The pointer moved with no button pressed.
+  ///
+  /// This runs on every mouse move, so nothing repaints afterwards unless the
+  /// interaction calls [EditorContext.notifyOverlayChanged].
+  void onPointerHover(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required bool isShiftPressed,
     required bool isAltPressed,
-  }) => false;
+  }) {}
 
   /// The pointer left the canvas.
   void onPointerExit(EditorContext context) {}
 
-  bool onDoubleClick(
+  void onDoubleClick(
     EditorContext context,
     Offset worldPosition,
     Camera camera,
-  ) => false;
+  ) {}
 
+  /// Returns whether the interaction handled [event].
   bool onKeyEvent(EditorContext context, KeyDownEvent event) => false;
 
   void deactivate(EditorContext context) {}

@@ -18,7 +18,7 @@ class PanTool extends Tool {
   ) => _lastScreen == null ? EditorCursor.grab : EditorCursor.grabbing;
 
   @override
-  bool onPointerDown(
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -27,11 +27,10 @@ class PanTool extends Tool {
   }) {
     context.cancelViewportMotion();
     _lastScreen = camera.worldToScreen(worldPosition);
-    return true;
   }
 
   @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -39,16 +38,15 @@ class PanTool extends Tool {
     required bool isAltPressed,
   }) {
     final lastScreen = _lastScreen;
-    if (lastScreen == null) return false;
+    if (lastScreen == null) return;
 
     final screen = camera.worldToScreen(worldPosition);
     context.panByScreenDelta(screen - lastScreen);
     _lastScreen = screen;
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -56,7 +54,6 @@ class PanTool extends Tool {
     required bool isAltPressed,
   }) {
     _lastScreen = null;
-    return true;
   }
 
   @override
