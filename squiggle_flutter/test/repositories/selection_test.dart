@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:squiggle_flutter/editor/bloc/notifier_stream.dart';
 import 'package:squiggle_flutter/editor/selection_model.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 
@@ -19,23 +18,17 @@ void main() {
       expect(selection.selectedNodeIds.length, 0);
     });
 
-    test('emits on each mutation', () async {
+    test('emits on each mutation', () {
       final selection = SelectionModel();
       final id0 = NodeId.newId(0);
       final id1 = NodeId.newId(1);
       final events = <List<NodeId>>[];
-      final subscription = notifierChangesStream(selection).listen((_) {
-        events.add(selection.selectedNodeIds);
-      });
+      selection.addListener(() => events.add(selection.selectedNodeIds));
 
       selection.selectNode(id0);
-      await Future<void>.delayed(Duration.zero);
       selection.selectNode(id1);
-      await Future<void>.delayed(Duration.zero);
       selection.deselectNode(id0);
-      await Future<void>.delayed(Duration.zero);
       selection.clearSelection();
-      await Future<void>.delayed(Duration.zero);
 
       expect(events, [
         [id0],
@@ -43,7 +36,6 @@ void main() {
         [id1],
         <NodeId>[],
       ]);
-      await subscription.cancel();
     });
   });
 }

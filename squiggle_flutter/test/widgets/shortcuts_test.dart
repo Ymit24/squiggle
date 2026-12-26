@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:squiggle_flutter/editor/bloc/bloc.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/toolbar/toolbar.dart';
 import 'package:squiggle_flutter/editor/toolbar/widgets/toolbar/button.dart';
@@ -49,14 +48,9 @@ void main() {
                     value: ImageRepository(),
                   ),
                 ],
-                child: MultiBlocProvider(
-                  providers: [
-                    BlocProvider(create: (_) => EditorBloc(context: context)),
-                  ],
-                  child: ToolShortcuts(
-                    textEditOpen: textEditOpen,
-                    child: const SizedBox.expand(),
-                  ),
+                child: ToolShortcuts(
+                  textEditOpen: textEditOpen,
+                  child: const SizedBox.expand(),
                 ),
               ),
             ),
@@ -149,14 +143,9 @@ void main() {
                   value: ImageRepository(),
                 ),
               ],
-              child: MultiBlocProvider(
-                providers: [
-                  BlocProvider(create: (_) => EditorBloc(context: context)),
-                ],
-                child: ToolShortcuts(
-                  textEditOpen: textEditOpen,
-                  child: const SizedBox.expand(),
-                ),
+              child: ToolShortcuts(
+                textEditOpen: textEditOpen,
+                child: const SizedBox.expand(),
               ),
             ),
           ),
@@ -212,12 +201,7 @@ void main() {
                 value: ImageRepository(),
               ),
             ],
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => EditorBloc(context: context)),
-              ],
-              child: ToolShortcuts(child: const SizedBox.expand()),
-            ),
+            child: ToolShortcuts(child: const SizedBox.expand()),
           ),
         ),
       ),
@@ -370,12 +354,7 @@ void main() {
                 value: ImageRepository(),
               ),
             ],
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => EditorBloc(context: context)),
-              ],
-              child: ToolShortcuts(child: const SizedBox.expand()),
-            ),
+            child: ToolShortcuts(child: const SizedBox.expand()),
           ),
         ),
       ),
@@ -414,12 +393,7 @@ void main() {
                 value: ImageRepository(),
               ),
             ],
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => EditorBloc(context: context)),
-              ],
-              child: ToolShortcuts(child: const SizedBox.expand()),
-            ),
+            child: ToolShortcuts(child: const SizedBox.expand()),
           ),
         ),
       ),
@@ -470,12 +444,7 @@ void main() {
                 value: ImageRepository(),
               ),
             ],
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => EditorBloc(context: context)),
-              ],
-              child: ToolShortcuts(child: const SizedBox.expand()),
-            ),
+            child: ToolShortcuts(child: const SizedBox.expand()),
           ),
         ),
       ),
@@ -516,16 +485,11 @@ void main() {
                   value: ImageRepository(),
                 ),
               ],
-              child: MultiBlocProvider(
-                providers: [
-                  BlocProvider(create: (_) => EditorBloc(context: context)),
-                ],
-                child: ToolShortcuts(
-                  textEditOpen: textEditOpen,
-                  child: textEditOpen
-                      ? TextField(focusNode: textFocusNode)
-                      : const SizedBox.expand(),
-                ),
+              child: ToolShortcuts(
+                textEditOpen: textEditOpen,
+                child: textEditOpen
+                    ? TextField(focusNode: textFocusNode)
+                    : const SizedBox.expand(),
               ),
             ),
           ),
