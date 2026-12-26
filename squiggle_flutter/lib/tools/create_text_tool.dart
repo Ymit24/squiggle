@@ -33,8 +33,9 @@ class CreateTextTool extends Tool implements DrawingTool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) {
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) {
     final rect = _dragRect;
     if (rect == null) return;
     canvas.drawRect(

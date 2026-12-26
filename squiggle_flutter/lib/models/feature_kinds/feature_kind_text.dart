@@ -163,11 +163,17 @@ final class FeatureKindText extends FeatureKind
     Feature feature,
     Canvas canvas,
     ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
+    required Brightness brightness,
   }) {
     if (feature.hideLabel) return;
-    labelLayout(feature).paint(canvas, label, clipToBounds: false);
+    labelLayout(
+      feature,
+    ).paint(canvas, label, color: labelColor(brightness), clipToBounds: false);
   }
+
+  @override
+  Color labelColor(Brightness brightness) =>
+      resolveDocumentStrokeColor(strokeColor, brightness);
 
   @override
   LabelLayout labelLayout(Feature feature) => _layoutIn(feature.bounds());
@@ -271,7 +277,6 @@ final class FeatureKindText extends FeatureKind
   LabelLayout _layoutIn(Rect bounds) => LabelLayout(
     bounds: bounds,
     fontSize: fontSize,
-    color: strokeColor,
     horizontalAlignment: horizontalAlignment,
     verticalAlignment: TextVerticalAlignment.top,
   );

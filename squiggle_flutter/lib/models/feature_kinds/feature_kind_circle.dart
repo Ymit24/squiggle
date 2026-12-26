@@ -112,7 +112,7 @@ final class FeatureKindCircle extends FeatureKind
     Feature feature,
     Canvas canvas,
     ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
+    required Brightness brightness,
   }) {
     final bounds = feature.bounds();
     final path = Path()..addOval(bounds);
@@ -132,14 +132,18 @@ final class FeatureKindCircle extends FeatureKind
       strokeType,
     );
 
-    if (!feature.hideLabel) labelLayout(feature).paint(canvas, label);
+    if (!feature.hideLabel) {
+      labelLayout(feature).paint(canvas, label, color: labelColor(brightness));
+    }
   }
+
+  @override
+  Color labelColor(Brightness brightness) => _labelColor;
 
   @override
   LabelLayout labelLayout(Feature feature) => LabelLayout(
     bounds: _inscribedLabelBounds(feature.bounds()),
     fontSize: labelFontSize,
-    color: _labelColor,
     horizontalAlignment: labelHorizontalAlignment,
     verticalAlignment: labelVerticalAlignment,
   );

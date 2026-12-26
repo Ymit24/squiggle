@@ -127,7 +127,7 @@ class Feature extends Node {
   void paint(
     Canvas canvas,
     ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
+    required Brightness brightness,
   }) {
     if (rotation == 0) {
       return kind.paint(this, canvas, imageRepository, brightness: brightness);

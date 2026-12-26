@@ -250,7 +250,7 @@ final class FeatureKindPolyline extends FeatureKind
     Feature feature,
     Canvas canvas,
     ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
+    required Brightness brightness,
   }) {
     if (localPoints.length < 2) {
       return;
@@ -278,7 +278,7 @@ final class FeatureKindPolyline extends FeatureKind
           ..strokeCap = StrokeCap.round,
         strokeType,
       );
-      if (_hasArrows) _paintArrowHeads(canvas, feature);
+      if (_hasArrows) _paintArrowHeads(canvas, feature, brightness);
     }
   }
 
@@ -445,10 +445,12 @@ final class FeatureKindPolyline extends FeatureKind
     return from + delta / delta.distance * math.min(distance, delta.distance);
   }
 
-  void _paintArrowHeads(Canvas canvas, Feature feature) {
+  void _paintArrowHeads(Canvas canvas, Feature feature, Brightness brightness) {
     final points = worldPoints(feature.origin, localPoints);
+    final paint = Paint()
+      ..color = resolveDocumentStrokeColor(strokeColor, brightness);
     for (final arrow in _arrowPaths(points)) {
-      canvas.drawPath(arrow, Paint()..color = strokeColor);
+      canvas.drawPath(arrow, paint);
     }
   }
 }

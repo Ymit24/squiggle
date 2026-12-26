@@ -26,17 +26,23 @@ class BrushSwatch extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _SwatchPainter(Map.of(brush.values), kind, imageRepository),
+      painter: _SwatchPainter(
+        Map.of(brush.values),
+        kind,
+        imageRepository,
+        Theme.of(context).brightness,
+      ),
     ),
   );
 }
 
 class _SwatchPainter extends CustomPainter {
-  _SwatchPainter(this.values, this.kind, this.imageRepository);
+  _SwatchPainter(this.values, this.kind, this.imageRepository, this.brightness);
 
   final Map<String, Object?> values;
   final FeatureKind kind;
   final ImageRepository imageRepository;
+  final Brightness brightness;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -49,13 +55,14 @@ class _SwatchPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    feature.paint(canvas, imageRepository);
+    feature.paint(canvas, imageRepository, brightness: brightness);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_SwatchPainter oldDelegate) =>
       !mapEquals(values, oldDelegate.values) ||
+      brightness != oldDelegate.brightness ||
       kind.runtimeType != oldDelegate.kind.runtimeType;
 
   /// Fits the sample into [size]. Widths and font sizes are compressed rather
