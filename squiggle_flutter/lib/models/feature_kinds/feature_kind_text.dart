@@ -186,14 +186,7 @@ final class FeatureKindText extends FeatureKind
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
     return [
-      InspectorColorField(
-        fieldKey: 'strokeColor',
-        label: 'Stroke Color',
-        value: strokeColor,
-        onColorChanged: (color) {
-          strokeColor = color;
-        },
-      ),
+      strokeColorField,
       InspectorHorizontalTextAlignmentField(
         fieldKey: 'horizontalAlignment',
         label: 'Horizontal Alignment',
