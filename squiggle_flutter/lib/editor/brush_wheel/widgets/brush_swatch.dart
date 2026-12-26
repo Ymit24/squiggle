@@ -74,7 +74,7 @@ class _SwatchPainter extends CustomPainter {
       capable.strokeWidth = (capable.strokeWidth / 3).clamp(1, 5);
     }
     switch (sample) {
-      case FeatureKindRectangle() || FeatureKindCircle():
+      case FeatureKindShape():
         return Feature(origin: box.topLeft, size: box.size, kind: sample);
       case FeatureKindPolyline():
         sample.localPoints = [
