@@ -39,7 +39,7 @@ void main() {
     final before = tester.getTopLeft(find.byType(TextField));
 
     rect.origin += const Offset(150, 40);
-    editor.notifyViewportChanged();
+    editor.notifyOverlayChanged();
     await tester.pump();
 
     expect(

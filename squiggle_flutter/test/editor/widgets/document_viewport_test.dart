@@ -49,7 +49,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tool.paints, 0);
 
-      context.panByScreenDelta(const Offset(10, 0));
+      context.viewport.panBy(const Offset(10, 0));
       await tester.pump();
       expect(tool.paints, 1);
     },

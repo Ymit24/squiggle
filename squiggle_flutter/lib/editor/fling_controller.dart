@@ -9,17 +9,11 @@ import 'package:flutter/scheduler.dart';
 /// delta through [onPan] so the caller decides how to apply it (e.g. pan the
 /// camera).
 class FlingController {
-  FlingController({
-    required TickerProvider vsync,
-    required this.onPan,
-    this.friction = 0.135,
-  }) {
-    _ticker = vsync.createTicker(_onTick);
-  }
+  FlingController({required this.onPan, this.friction = 0.135});
 
   final void Function(Offset delta) onPan;
   final double friction;
-  late final Ticker _ticker;
+  late final _ticker = Ticker(_onTick);
 
   FrictionSimulation? _simX;
   FrictionSimulation? _simY;

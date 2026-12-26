@@ -25,7 +25,7 @@ class PanTool extends Tool {
     required bool isShiftPressed,
     required bool isAltPressed,
   }) {
-    context.cancelViewportMotion();
+    context.viewport.stopMotion();
     _lastScreen = camera.worldToScreen(worldPosition);
     return true;
   }
@@ -42,7 +42,7 @@ class PanTool extends Tool {
     if (lastScreen == null) return false;
 
     final screen = camera.worldToScreen(worldPosition);
-    context.panByScreenDelta(screen - lastScreen);
+    context.viewport.panBy(screen - lastScreen);
     _lastScreen = screen;
     return true;
   }

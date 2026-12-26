@@ -119,6 +119,87 @@ void main() {
     expect(find.byType(ContextMenu), findsOneWidget);
   });
 
+  group('viewport motion', () {
+    const center = Offset(400, 300);
+
+    /// Releases a trackpad pan while it is still moving right.
+    Future<void> fling(WidgetTester tester) async {
+      await tester.trackpadFling(
+        find.byType(EditorInteractions),
+        const Offset(100, 0),
+        1000,
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a trackpad pan keeps moving after release until a press', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      await fling(tester);
+      final released = editor.camera.location.dx;
+      expect(released, closeTo(-100, 0.01));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location.dx, lessThan(released));
+
+      final press = await tester.startGesture(center);
+      final pressed = editor.camera.location;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location, pressed);
+      await press.up();
+    });
+
+    testWidgets('leaving the canvas ends the motion', (tester) async {
+      final editor = await _pumpEditor(tester);
+      await fling(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final left = editor.camera.location;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location, left);
+    });
+
+    testWidgets('a pinch zooms about the pointer and does not fling', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final pinch = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await pinch.panZoomStart(center);
+      await pinch.panZoomUpdate(center, scale: 2);
+      expect(editor.camera.zoom, closeTo(0.2973, 0.0001));
+      expect(
+        editor.camera.screenToWorld(center),
+        offsetMoreOrLessEquals(center, epsilon: 0.001),
+      );
+
+      final zoomed = editor.camera.copy();
+      await pinch.panZoomEnd();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera, zoomed);
+    });
+
+    testWidgets('the wheel zooms about the pointer and repaints', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      var changes = 0;
+      editor.addListener(() => changes++);
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.hover(center));
+      changes = 0;
+
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+      expect(editor.camera.zoom, closeTo(1.2214, 0.0001));
+      expect(
+        editor.camera.screenToWorld(center),
+        offsetMoreOrLessEquals(center, epsilon: 0.001),
+      );
+      expect(changes, 1);
+    });
+  });
+
   testWidgets('a cancelled right press neither pans nor opens the menu', (
     tester,
   ) async {
