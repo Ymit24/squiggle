@@ -5,9 +5,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
-import 'package:squiggle_flutter/editor/fling_controller.dart';
 import 'package:squiggle_flutter/editor/toolbar/toolbar.dart';
+import 'package:squiggle_flutter/editor/viewport_controller.dart';
 import 'package:squiggle_flutter/editor/widgets/canvas_gesture.dart';
+import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
@@ -37,10 +38,7 @@ class EditorInteractions extends StatefulWidget {
   State<EditorInteractions> createState() => _EditorInteractionsState();
 }
 
-class _EditorInteractionsState extends State<EditorInteractions>
-    with SingleTickerProviderStateMixin {
-  late final FlingController _flingController;
-
+class _EditorInteractionsState extends State<EditorInteractions> {
   CanvasGesture _gesture = const NoGesture();
 
   /// The last primary click, which the next one can turn into a double-click.
@@ -61,7 +59,9 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   PointerClaims get _claims => widget.pointerClaims;
 
-  Camera get _camera => widget.context.camera;
+  ViewportController get _viewport => widget.context.viewport;
+
+  Camera get _camera => _viewport.camera;
 
   bool get _isShiftPressed => HardwareKeyboard.instance.isShiftPressed;
 
@@ -72,16 +72,8 @@ class _EditorInteractionsState extends State<EditorInteractions>
       HardwareKeyboard.instance.isMetaPressed;
 
   @override
-  void initState() {
-    super.initState();
-    _flingController = FlingController(vsync: this, onPan: _onFlingPan);
-    widget.context.attachViewportMotionCanceller(_flingController.stop);
-  }
-
-  @override
   void dispose() {
-    widget.context.detachViewportMotionCanceller(_flingController.stop);
-    _flingController.dispose();
+    _viewport.stopMotion();
     super.dispose();
   }
 
@@ -95,7 +87,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
       onPointerUp: _onPointerUp,
       onPointerCancel: _onPointerCancel,
       onPointerPanZoomStart: (event) {
-        _flingController.stop();
+        _viewport.stopMotion();
         _panVelocityTracker = VelocityTracker.withKind(
           PointerDeviceKind.trackpad,
         );
@@ -108,7 +100,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
         if (_panZoomHadSignificantPinch) return;
         final velocity = _panVelocityTracker.getVelocity().pixelsPerSecond;
         if (velocity.distance < kMinFlingVelocity) return;
-        _flingController.fling(velocity);
+        _viewport.fling(velocity);
       },
       onPointerSignal: _onPointerSignal,
       onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
@@ -139,10 +131,10 @@ class _EditorInteractionsState extends State<EditorInteractions>
       case SecondaryPress(:final start):
         if (event.synthesized || !_isSecondaryDrag(start, event)) return;
         _gesture = const SecondaryPan();
-        widget.context.panByScreenDelta(event.delta);
+        _viewport.panBy(event.delta);
       case SecondaryPan():
         if (event.synthesized) return;
-        widget.context.panByScreenDelta(event.delta);
+        _viewport.panBy(event.delta);
     }
   }
 
@@ -206,10 +198,11 @@ class _EditorInteractionsState extends State<EditorInteractions>
       0.05,
       10.0,
     );
-    _camera.zoom = newZoom;
-    _camera.location =
-        _initialLocation + focal * (prevZoom - newZoom) - event.pan * newZoom;
-    widget.context.notifyViewportChanged();
+    _viewport.moveTo(
+      location:
+          _initialLocation + focal * (prevZoom - newZoom) - event.pan * newZoom,
+      zoom: newZoom,
+    );
   }
 
   /// Wheel scrolling zooms on desktop. Browsers can't reliably tell trackpads
@@ -218,23 +211,16 @@ class _EditorInteractionsState extends State<EditorInteractions>
   void _onPointerSignal(PointerSignalEvent event) {
     final focal = _canvasLocal(event);
     if (focal == null) return;
-    _flingController.stop();
+    _viewport.stopMotion();
     switch (event) {
       case PointerScaleEvent(:final scale):
-        _camera.zoomToward(focal, 1 / scale);
+        _viewport.zoomToward(focal, 1 / scale);
       case PointerScrollEvent(:final scrollDelta)
           when kIsWeb && !_isZoomModifierPressed:
-        _camera.panByScreenDelta(-scrollDelta);
+        _viewport.panBy(-scrollDelta);
       case PointerScrollEvent(:final scrollDelta):
-        _camera.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
-      default:
-        return;
+        _viewport.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
     }
-    widget.context.notifyViewportChanged();
-  }
-
-  void _onFlingPan(Offset delta) {
-    widget.context.panByScreenDelta(delta);
   }
 
   void _checkForDoubleClick(PointerUpEvent event) {
@@ -266,7 +252,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   void _onLeftPointerDown(PointerDownEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
     _gesture = const ToolGesture();
     _pointerInCanvas = _canvasLocal(event);
@@ -285,7 +271,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   void _onLeftPointerDouble(PointerUpEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
     final world = _screenToWorld(event);
     if (world == null) return;
@@ -323,7 +309,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   void _onRightPointerDown(PointerDownEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
     _gesture = SecondaryPress(event.position);
   }
@@ -331,10 +317,10 @@ class _EditorInteractionsState extends State<EditorInteractions>
   void _openContextMenu(PointerUpEvent event) {
     final local = _canvasLocal(event);
     if (local == null) return;
-    widget.context.openContextMenuAt(
+    showCanvasContextMenu(
       context,
-      local,
-      _camera.screenToWorld(local),
+      editorContext: widget.context,
+      localScreenPosition: local,
       imageRepository: widget.imageRepository,
     );
   }

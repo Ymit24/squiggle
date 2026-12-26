@@ -41,7 +41,7 @@ void main() {
 
     editor.loadDocument(viewed);
     expect(editor.camera.location, const Offset(30, 60));
-    editor.panByScreenDelta(const Offset(10, 0));
+    editor.viewport.panBy(const Offset(10, 0));
     expect(viewed.session.camera.location, const Offset(30, 60));
 
     editor.loadDocument(Document());

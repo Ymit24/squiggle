@@ -10,6 +10,7 @@ import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/services/clipboard.dart';
 import 'package:squiggle_flutter/services/duplicate_nodes.dart';
 import 'package:squiggle_flutter/tools/drawing_tool.dart';
+import 'package:squiggle_flutter/widgets/preferences_panel.dart';
 
 const _brushKeys = [
   LogicalKeyboardKey.digit1,
@@ -177,7 +178,7 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
               (editor, _) => editor.redo(),
             ),
             OpenPreferencesIntent: _action<OpenPreferencesIntent>(
-              (editor, _) => editor.openPreferences(context),
+              (editor, _) => showPreferences(context),
             ),
           },
           child: Focus(

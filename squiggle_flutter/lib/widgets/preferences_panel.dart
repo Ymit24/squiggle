@@ -3,6 +3,11 @@ import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 import 'package:squiggle_flutter/widgets/grid_visibility_preference.dart';
 import 'package:squiggle_flutter/widgets/theme_mode_preference.dart';
 
+Future<void> showPreferences(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => const PreferencesPanel(),
+);
+
 /// Settings dialog holding user preferences.
 class PreferencesPanel extends StatelessWidget {
   const PreferencesPanel({super.key});

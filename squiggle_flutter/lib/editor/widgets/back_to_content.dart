@@ -5,14 +5,11 @@ import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 
 void jumpBackToContent(EditorContext context) {
   final nodes = context.document.nodes;
-  if (nodes.isEmpty || context.viewportSize == Size.zero) return;
+  final viewport = context.viewport;
+  if (nodes.isEmpty || viewport.size == Size.zero) return;
 
-  final camera = context.camera;
-  final closest = Node.closestTo(camera.location, nodes);
-
-  context.cancelViewportMotion();
-  camera.centerOn(closest.center(), context.viewportSize);
-  context.notifyViewportChanged();
+  final closest = Node.closestTo(viewport.camera.location, nodes);
+  viewport.centerOn(closest.center());
 }
 
 class BackToContent extends StatelessWidget {
@@ -27,7 +24,7 @@ class BackToContent extends StatelessWidget {
       builder: (context, _) {
         final nodesOnScreen = editorContext.camera.getNodesInViewport(
           editorContext.document,
-          editorContext.viewportSize,
+          editorContext.viewport.size,
         );
 
         if (nodesOnScreen.isNotEmpty || editorContext.document.nodes.isEmpty) {

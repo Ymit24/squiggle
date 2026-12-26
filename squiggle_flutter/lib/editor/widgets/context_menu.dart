@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/grouping_commands.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
@@ -14,6 +15,35 @@ import 'package:squiggle_flutter/widgets/squiggle_context_menu.dart';
 import 'package:squiggle_flutter/widgets/squiggle_menu_divider.dart';
 import 'package:squiggle_flutter/widgets/squiggle_menu_group_label.dart';
 import 'package:squiggle_flutter/widgets/squiggle_menu_item.dart';
+
+/// Opens the canvas menu at [localScreenPosition], first selecting the node
+/// there unless it is already selected.
+void showCanvasContextMenu(
+  BuildContext context, {
+  required EditorContext editorContext,
+  required Offset localScreenPosition,
+  required ImageRepository imageRepository,
+}) {
+  final node = editorContext.document.nodeAtPoint(
+    editorContext.camera.screenToWorld(localScreenPosition),
+  );
+  if (node != null &&
+      !ResolvedSelection.of(editorContext).nodes.contains(node)) {
+    final (:target, :scope) = clickTarget(editorContext, node);
+    editorContext.selection
+      ..enterGroup(scope)
+      ..setSelection([target]);
+  }
+
+  showSquiggleContextMenu(
+    context: context,
+    builder: (_) => ContextMenu(
+      localScreenPosition: localScreenPosition,
+      editorContext: editorContext,
+      imageRepository: imageRepository,
+    ),
+  );
+}
 
 class ContextMenu extends StatelessWidget {
   const ContextMenu({
