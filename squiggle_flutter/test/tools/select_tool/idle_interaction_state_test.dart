@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:squiggle_flutter/editor/bloc/notifier_stream.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -25,55 +24,35 @@ void main() {
       (name: 'rectangle', kind: FeatureKindRectangle(label: 'hello world')),
       (name: 'circle', kind: FeatureKindCircle(label: 'hello world')),
     ]) {
-      test(
-        'double-clicking ${testCase.name} starts a label edit session',
-        () async {
-          harness.context = _labelContext(testCase.kind);
-          final feature = harness.context.document.nodes.first;
-          final sessions = <TextEditSession>[];
-          final subscription = notifierChangesStream(harness.context.textEdit)
-              .map((_) => harness.context.textEdit.session)
-              .where((session) => session != null)
-              .cast<TextEditSession>()
-              .listen(sessions.add);
+      test('double-clicking ${testCase.name} starts a label edit session', () {
+        harness.context = _labelContext(testCase.kind);
+        final feature = harness.context.document.nodes.first;
+        final sessions = _recordSessions(harness.context.textEdit);
 
-          harness.doubleClick(const Offset(50, 24));
-          await Future<void>.delayed(Duration.zero);
+        harness.doubleClick(const Offset(50, 24));
 
-          expect(harness.context.selection.selectedNodeIds, [feature.id]);
-          expect(sessions, hasLength(1));
-          final session = sessions.single as EditTextEditSession;
-          expect(session.featureId, feature.id);
-          expect(session.initialContents, 'hello world');
-          expect(
-            session.layout.bounds,
-            ((feature as Feature).kind as LabelCapable)
-                .labelLayout(feature)
-                .bounds,
-          );
-          await subscription.cancel();
-        },
-      );
+        expect(harness.context.selection.selectedNodeIds, [feature.id]);
+        expect(sessions, hasLength(1));
+        final session = sessions.single as EditTextEditSession;
+        expect(session.featureId, feature.id);
+        expect(session.initialContents, 'hello world');
+        expect(
+          session.layout.bounds,
+          ((feature as Feature).kind as LabelCapable)
+              .labelLayout(feature)
+              .bounds,
+        );
+      });
     }
 
-    test(
-      'double-clicking a non-label node does not start text editing',
-      () async {
-        harness.context = SelectToolTestHarness.polylineContext();
-        final sessions = <TextEditSession>[];
-        final subscription = notifierChangesStream(harness.context.textEdit)
-            .map((_) => harness.context.textEdit.session)
-            .where((session) => session != null)
-            .cast<TextEditSession>()
-            .listen(sessions.add);
+    test('double-clicking a non-label node does not start text editing', () {
+      harness.context = SelectToolTestHarness.polylineContext();
+      final sessions = _recordSessions(harness.context.textEdit);
 
-        harness.doubleClick(const Offset(50, 50));
-        await Future<void>.delayed(Duration.zero);
+      harness.doubleClick(const Offset(50, 50));
 
-        expect(sessions, isEmpty);
-        await subscription.cancel();
-      },
-    );
+      expect(sessions, isEmpty);
+    });
 
     test('double-clicking the canvas starts a create text edit session', () {
       const click = Offset(150, 75);
@@ -136,3 +115,12 @@ EditorContext _labelContext(FeatureKind kind) => EditorContext(
     Feature(origin: Offset.zero, size: const Size(200, 48), kind: kind),
   ]),
 );
+
+/// Collects every text edit session [textEdit] opens from here on.
+List<TextEditSession> _recordSessions(TextEditModel textEdit) {
+  final sessions = <TextEditSession>[];
+  textEdit.addListener(() {
+    if (textEdit.session case final session?) sessions.add(session);
+  });
+  return sessions;
+}
