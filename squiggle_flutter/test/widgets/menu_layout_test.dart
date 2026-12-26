@@ -16,7 +16,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final labels = ['Undo', 'Bring backward', 'Send to Back'];
+    final labels = ['Undo', 'Send backward', 'Send to Back'];
     final shortcuts = ['⌘Z', '⌘[', '⌘⌥['];
     await tester.pumpWidget(
       MaterialApp(
