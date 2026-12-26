@@ -7,7 +7,9 @@ import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
 void main() {
-  test('jumps to the closest node and cancels viewport motion', () {
+  testWidgets('jumps to the closest node and ends viewport motion', (
+    tester,
+  ) async {
     final nearby = Feature(
       origin: const Offset(300, 200),
       size: const Size(20, 20),
@@ -24,20 +26,21 @@ void main() {
               nearby,
             ]),
           )
-          ..viewportSize = const Size(200, 100)
+          ..viewport.size = const Size(200, 100)
           ..camera.location = const Offset(400, 300);
-    var motionCancelled = false;
-    context.attachViewportMotionCanceller(() => motionCancelled = true);
+    addTearDown(context.dispose);
+    context.viewport.fling(const Offset(1000, 0));
+    await tester.pump();
 
     jumpBackToContent(context);
+    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(motionCancelled, isTrue);
     expect(context.camera.location, const Offset(210, 160));
   });
 
   test('does nothing when the document is empty', () {
     final context = EditorContext(document: Document())
-      ..viewportSize = const Size(200, 100)
+      ..viewport.size = const Size(200, 100)
       ..camera.location = const Offset(10, 20);
 
     jumpBackToContent(context);

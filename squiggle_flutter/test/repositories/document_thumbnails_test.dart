@@ -154,7 +154,7 @@ void main() {
       Document.fromFeatures([_box(const Offset(600, 450))]),
     );
     await active.openDocument(id);
-    context.viewportSize = const Size(800, 600);
+    context.viewport.size = const Size(800, 600);
     // Reading the body back would now fail.
     await database
         .update(database.documentBodies)

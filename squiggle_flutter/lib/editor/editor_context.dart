@@ -1,22 +1,20 @@
-import 'package:flutter/material.dart';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/editor/brush_controller.dart';
-import 'package:squiggle_flutter/editor/click_target.dart';
 import 'package:squiggle_flutter/editor/history/history.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/editor/selection_model.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/editor/tool_model.dart';
-import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
+import 'package:squiggle_flutter/editor/viewport_controller.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/text_feature_placement.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/brush_preview_tool.dart';
 import 'package:squiggle_flutter/tools/drawing_tool.dart';
 import 'package:squiggle_flutter/tools/tool.dart';
-import 'package:squiggle_flutter/widgets/preferences_panel.dart';
-import 'package:squiggle_flutter/widgets/squiggle_context_menu.dart';
 
 /// Top-level editor state, owned by the document UI and passed around to
 /// tools, render objects, blocs, and services.
@@ -34,8 +32,10 @@ class EditorContext extends ChangeNotifier {
        _tool = tool ?? ToolModel(),
        _history = history ?? History(document: document),
        _textEdit = textEdit ?? TextEditModel(),
-       brushes = BrushController(document.session) {
+       brushes = BrushController(document.session),
+       viewport = ViewportController(document) {
     brushes.addListener(_onBrushChanged);
+    viewport.addListener(_forward);
     _selection.addListener(_forward);
     _tool.addListener(_forward);
     _history.addListener(_forward);
@@ -49,16 +49,9 @@ class EditorContext extends ChangeNotifier {
   final TextEditModel _textEdit;
 
   final BrushController brushes;
+  final ViewportController viewport;
 
-  /// Viewport size in screen pixels, written by the viewport widget.
-  Size viewportSize = Size.zero;
-
-  // TODO: Consider a better way to coordinate camera motion.
-  VoidCallback? _cancelViewportMotion;
-
-  /// World-space camera for the current document viewport. It belongs to the
-  /// document's session, so loading a document brings its own view along.
-  Camera get camera => document.session.camera;
+  Camera get camera => viewport.camera;
 
   SelectionModel get selection => _selection;
 
@@ -77,48 +70,6 @@ class EditorContext extends ChangeNotifier {
     }
     return null;
   }
-
-  Future<void> openPreferences(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (context) => const PreferencesPanel(),
-  );
-
-  void openContextMenuAt(
-    BuildContext context,
-    Offset localScreenPosition,
-    Offset worldPosition, {
-    required ImageRepository imageRepository,
-  }) {
-    final node = document.nodeAtPoint(worldPosition);
-    if (node != null && !ResolvedSelection.of(this).nodes.contains(node)) {
-      final (:target, :scope) = clickTarget(this, node);
-      selection
-        ..enterGroup(scope)
-        ..setSelection([target]);
-    }
-
-    showSquiggleContextMenu(
-      context: context,
-      builder: (_) => ContextMenu(
-        localScreenPosition: localScreenPosition,
-        editorContext: this,
-        imageRepository: imageRepository,
-      ),
-    );
-  }
-
-  void attachViewportMotionCanceller(VoidCallback cancel) {
-    _cancelViewportMotion = cancel;
-  }
-
-  void detachViewportMotionCanceller(VoidCallback cancel) {
-    if (_cancelViewportMotion == cancel) _cancelViewportMotion = null;
-  }
-
-  void cancelViewportMotion() => _cancelViewportMotion?.call();
-
-  /// Notifies observers that the camera or viewport changed.
-  void notifyViewportChanged() => notifyListeners();
 
   /// Notifies observers that tool overlays such as hover outlines changed.
   void notifyOverlayChanged() => notifyListeners();
@@ -164,17 +115,6 @@ class EditorContext extends ChangeNotifier {
     if (entered != null && !document.contains(entered)) {
       selection.enterGroup(null);
     }
-  }
-
-  void panByScreenDelta(Offset delta) {
-    camera.panByScreenDelta(delta);
-    notifyViewportChanged();
-  }
-
-  /// World point at the center of the current viewport, if known.
-  Offset? worldCenterAtViewportCenter() {
-    if (viewportSize == Size.zero) return null;
-    return camera.screenToWorld(viewportSize.center(Offset.zero));
   }
 
   void cancelInteraction() {
@@ -227,7 +167,7 @@ class EditorContext extends ChangeNotifier {
   /// Replaces the document contents and resets transient state.
   void loadDocument(Document newDocument) {
     cancelInteraction();
-    cancelViewportMotion();
+    viewport.stopMotion();
     document.replaceFrom(newDocument);
     history.clear();
 
@@ -246,6 +186,7 @@ class EditorContext extends ChangeNotifier {
     _textEdit.removeListener(_forward);
     brushes.removeListener(_onBrushChanged);
     brushes.dispose();
+    viewport.dispose();
     super.dispose();
   }
 

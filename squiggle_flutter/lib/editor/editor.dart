@@ -11,6 +11,7 @@ import 'package:squiggle_flutter/editor/widgets/back_to_content.dart';
 import 'package:squiggle_flutter/editor/widgets/document_viewport.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
+import 'package:squiggle_flutter/widgets/preferences_panel.dart';
 import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 
 @RoutePage(name: "EditorRoute")
@@ -75,7 +76,7 @@ class Editor extends StatelessWidget {
                     top: context.squiggleTheme.spacing.overlayTop,
                     right: context.squiggleTheme.spacing.overlaySide,
                     child: SquiggleButton(
-                      onPressed: () => editorContext.openPreferences(context),
+                      onPressed: () => showPreferences(context),
                       icon: Icons.settings_rounded,
                       label: 'Settings',
                       variant: SquiggleButtonVariant.secondary,

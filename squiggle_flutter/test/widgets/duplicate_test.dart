@@ -117,10 +117,10 @@ void main() {
         home: Builder(
           builder: (buildContext) => Scaffold(
             body: TextButton(
-              onPressed: () => context.openContextMenuAt(
+              onPressed: () => showCanvasContextMenu(
                 buildContext,
-                const Offset(30, 30),
-                const Offset(500, 500),
+                editorContext: context,
+                localScreenPosition: const Offset(30, 30),
                 imageRepository: ImageRepository(),
               ),
               child: const Text('Open menu'),

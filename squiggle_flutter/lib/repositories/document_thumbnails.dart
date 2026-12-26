@@ -34,7 +34,7 @@ class DocumentThumbnails {
     // The document last edited is still in memory, with its real viewport.
     if (activeDocument.activeId == id && activeDocument.loadError == null) {
       final open = activeDocument.context;
-      return _draw(id, open.document, brightness, open.viewportSize, revision);
+      return _draw(id, open.document, brightness, open.viewport.size, revision);
     }
     final body = await documentsDao.load(id);
     if (body == null) return null;

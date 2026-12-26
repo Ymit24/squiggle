@@ -183,10 +183,7 @@ void main() {
       await pump(tester);
       final before = tester.getRect(find.byType(TextField));
 
-      editorContext.camera
-        ..zoom = 0.5
-        ..location = const Offset(50, 0);
-      editorContext.notifyViewportChanged();
+      editorContext.viewport.moveTo(location: const Offset(50, 0), zoom: 0.5);
       await tester.pump();
 
       final after = tester.getRect(find.byType(TextField));
