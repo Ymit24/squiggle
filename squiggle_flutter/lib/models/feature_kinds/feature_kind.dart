@@ -21,6 +21,7 @@ part 'feature_kind_circle.dart';
 part 'feature_kind_image.dart';
 part 'feature_kind_polyline.dart';
 part 'feature_kind_rectangle.dart';
+part 'feature_kind_shape.dart';
 part 'feature_kind_text.dart';
 
 sealed class FeatureKind {
@@ -112,21 +113,6 @@ Rect _inscribedLabelBounds(Rect bounds) => _paddedLabelBounds(
 double _measuredLabelHeight(String label, double width) => text_painter
     .measureText(label, width: math.max(1, width), fontSize: _labelFontSize)
     .height;
-
-void _growHeightToFitLabel(
-  Feature feature,
-  String label,
-  Rect labelBounds, {
-  double outerHeightScale = 1,
-}) {
-  if (label.isEmpty) return;
-  final requiredHeight =
-      (_measuredLabelHeight(label, labelBounds.width) + 2 * _labelPadding) *
-      outerHeightScale;
-  if (requiredHeight > feature.height) {
-    feature.editFrame(() => feature.size = Size(feature.width, requiredHeight));
-  }
-}
 
 double _doubleFromDataModel(Map<String, dynamic> content, String key) {
   return decodeStyleNumber(content[key]);
