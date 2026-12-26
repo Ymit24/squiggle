@@ -24,6 +24,9 @@ final _png = base64Decode(
 
 /// Everything one running app holds.
 class _App {
+  _App({this.silenceLimit = const Duration(seconds: 30)});
+
+  final Duration silenceLimit;
   final AppDatabase database = createTestDatabase();
   final EditorContext context = EditorContext(document: Document());
   late final images = ImageRepository(images: database.imagesDao);
@@ -38,6 +41,7 @@ class _App {
     context: context,
     activeDocument: active,
     imageRepository: images,
+    silenceLimit: silenceLimit,
   );
 
   Document get document => context.document;
@@ -264,6 +268,32 @@ void main() {
 
       expect(host.collab.session, isNull);
       await _until(() => guest.collab.session == null);
+    });
+
+    test('a guest gives up on a host that goes quiet', () async {
+      // Stands in for a host whose machine slept or left the network.
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.transform(WebSocketTransformer()).listen((socket) {
+        socket.add(
+          jsonEncode({
+            'type': 'welcome',
+            'id': 1,
+            'name': 'Quiet',
+            'document': host.document.toDataModel().toJson(),
+            'images': <String>[],
+          }),
+        );
+      });
+      final app = _App(silenceLimit: const Duration(milliseconds: 200));
+      addTearDown(app.close);
+      await app.active.initialize();
+
+      await app.collab.join('ws://127.0.0.1:${server.port}/');
+      expect(app.collab.session, isNotNull);
+
+      await _until(() => app.collab.session == null);
+      expect(app.collab.error, isNotNull);
     });
 
     test('a link with the wrong secret is refused', () async {

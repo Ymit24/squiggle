@@ -1,19 +1,17 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/collab/collab.dart';
 import 'package:squiggle_flutter/collab/widgets/share_panel.dart';
 import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 
-/// Opens the sharing panel and shows whether a session is running. Absent on
-/// web, where browsers cannot listen for connections.
+/// Opens the sharing panel and shows whether a session is running.
 class ShareButton extends StatelessWidget {
   const ShareButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     final collab = context.watch<Collab?>();
-    if (collab == null || kIsWeb) return const SizedBox.shrink();
+    if (collab == null) return const SizedBox.shrink();
     final (icon, label, variant) = _appearance(collab);
 
     return SquiggleButton(

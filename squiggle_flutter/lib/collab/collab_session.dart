@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -10,6 +9,7 @@ import 'package:squiggle_flutter/database/image_references.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/history/history.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
+import 'package:web_socket/web_socket.dart';
 
 /// Keeps one open document in step with other people's copies of it.
 ///
@@ -31,9 +31,19 @@ class CollabSession extends ChangeNotifier {
     context.history.onLocalChange = _sendChange;
     context.selection.addListener(_schedulePresence);
     _server?.guests.listen(_welcome);
+    if (isHost) {
+      _heartbeat = Timer.periodic(
+        _heartbeatInterval,
+        (_) => _send({'type': 'ping'}),
+      );
+    }
   }
 
   static const hostId = 0;
+
+  /// The host is never silent for longer, so a guest that hears nothing for
+  /// much longer knows it is gone. Browsers can't ping a socket to find out.
+  static const _heartbeatInterval = Duration(seconds: 5);
   static const _presenceInterval = Duration(milliseconds: 33);
 
   final EditorContext context;
@@ -52,6 +62,7 @@ class CollabSession extends ChangeNotifier {
   int _lastGuestId = hostId;
   Offset? _cursor;
   Timer? _presenceTimer;
+  Timer? _heartbeat;
   bool _disposed = false;
 
   bool get isHost => id == hostId;
@@ -88,6 +99,7 @@ class CollabSession extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _presenceTimer?.cancel();
+    _heartbeat?.cancel();
     context.history.onLocalChange = null;
     context.selection.removeListener(_schedulePresence);
     context.document.randomIds = false;

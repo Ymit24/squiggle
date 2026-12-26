@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/collab/collab.dart';
@@ -6,6 +7,7 @@ import 'package:squiggle_flutter/widgets/squiggle_button.dart';
 import 'package:squiggle_flutter/widgets/squiggle_text_field.dart';
 
 /// Session settings, with buttons to host this canvas or join another.
+/// Browsers cannot listen for connections, so on web it only joins.
 class ShareStartForm extends StatefulWidget {
   const ShareStartForm({super.key});
 
@@ -40,14 +42,16 @@ class _ShareStartFormState extends State<ShareStartForm> {
       children: [
         Text('Your name', style: label),
         SquiggleTextField(controller: _name, hintText: 'Shown on your cursor'),
-        Text('Host this canvas on port', style: label),
-        SquiggleTextField(controller: _port, hintText: 'Port'),
-        SquiggleButton(
-          onPressed: collab.busy ? null : _host,
-          icon: Icons.wifi_tethering_rounded,
-          label: 'Start hosting',
-        ),
-        const Divider(),
+        if (!kIsWeb) ...[
+          Text('Host this canvas on port', style: label),
+          SquiggleTextField(controller: _port, hintText: 'Port'),
+          SquiggleButton(
+            onPressed: collab.busy ? null : _host,
+            icon: Icons.wifi_tethering_rounded,
+            label: 'Start hosting',
+          ),
+          const Divider(),
+        ],
         Text("Join someone else's canvas", style: label),
         SquiggleTextField(
           controller: _link,

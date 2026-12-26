@@ -1,6 +1,9 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' hide WebSocket;
 import 'dart:math';
+
+import 'package:web_socket/io_web_socket.dart';
+import 'package:web_socket/web_socket.dart';
 
 /// Listens for guests on every network interface. Only requests for the secret
 /// path in [links] are accepted, so having the link is the invitation.
@@ -38,7 +41,10 @@ class HostServer {
       return;
     }
     try {
-      yield await WebSocketTransformer.upgrade(request);
+      final socket = await WebSocketTransformer.upgrade(request);
+      // Notices guests that vanish without closing.
+      socket.pingInterval = const Duration(seconds: 5);
+      yield IOWebSocket.fromWebSocket(socket);
     } on Exception {
       // They hung up mid-handshake; keep listening for others.
     }
