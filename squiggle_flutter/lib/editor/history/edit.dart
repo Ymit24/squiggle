@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
+import 'package:squiggle_flutter/editor/history/document_change.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
@@ -47,6 +48,12 @@ abstract interface class Commit {
   String get label;
   int get affectedNodeCount;
   bool get changesOrder;
+
+  /// What [undo] applies.
+  DocumentChange get before;
+
+  /// What [redo] applies.
+  DocumentChange get after;
 
   void undo(Document document);
   void redo(Document document);
@@ -153,20 +160,23 @@ final class DocumentTransaction implements Transaction {
 
     return DocumentCommit._(
       label: label,
-      nodesBefore: nodes.before,
-      nodesAfter: nodes.after,
-      groupsBefore: groups.before,
-      groupsAfter: groups.after,
-      orderBefore: orderChanged ? _orderBefore : null,
-      orderAfter: orderChanged ? orderAfter : null,
+      before: DocumentChange(
+        nodes: Map.unmodifiable(nodes.before),
+        groups: Map.unmodifiable(groups.before),
+        order: orderChanged ? _orderBefore : null,
+      ),
+      after: DocumentChange(
+        nodes: Map.unmodifiable(nodes.after),
+        groups: Map.unmodifiable(groups.after),
+        order: orderChanged ? orderAfter : null,
+      ),
     );
   }
 
   @override
   void cancel() {
     _ensureOpen();
-    _apply(
-      document,
+    DocumentChange(
       nodes: _nodesBefore,
       groups: {
         ..._groupsBefore,
@@ -174,7 +184,7 @@ final class DocumentTransaction implements Transaction {
           if (!_groupsBefore.containsKey(group.id)) group.id: null,
       },
       order: _orderBefore,
-    );
+    ).applyTo(document);
     _isOpen = false;
   }
 
@@ -210,79 +220,28 @@ final class DocumentTransaction implements Transaction {
 final class DocumentCommit implements Commit {
   DocumentCommit._({
     required this.label,
-    required _NodeStates nodesBefore,
-    required _NodeStates nodesAfter,
-    required _GroupStates groupsBefore,
-    required _GroupStates groupsAfter,
-    required this._orderBefore,
-    required this._orderAfter,
-  }) : _nodesBefore = Map.unmodifiable(nodesBefore),
-       _nodesAfter = Map.unmodifiable(nodesAfter),
-       _groupsBefore = Map.unmodifiable(groupsBefore),
-       _groupsAfter = Map.unmodifiable(groupsAfter),
-       assert((_orderBefore == null) == (_orderAfter == null));
+    required this.before,
+    required this.after,
+  });
 
   @override
   final String label;
 
-  final _NodeStates _nodesBefore;
-  final _NodeStates _nodesAfter;
-  final _GroupStates _groupsBefore;
-  final _GroupStates _groupsAfter;
-  final List<NodeId>? _orderBefore;
-  final List<NodeId>? _orderAfter;
+  @override
+  final DocumentChange before;
 
   @override
-  int get affectedNodeCount => _nodesBefore.length;
+  final DocumentChange after;
 
   @override
-  bool get changesOrder => _orderBefore != null;
+  int get affectedNodeCount => before.nodes.length;
 
   @override
-  void undo(Document document) => _apply(
-    document,
-    nodes: _nodesBefore,
-    groups: _groupsBefore,
-    order: _orderBefore,
-  );
+  bool get changesOrder => before.order != null;
 
   @override
-  void redo(Document document) => _apply(
-    document,
-    nodes: _nodesAfter,
-    groups: _groupsAfter,
-    order: _orderAfter,
-  );
-}
+  void undo(Document document) => before.applyTo(document);
 
-/// Restores one saved side: null states remove records, and others restore
-/// them in place or recreate them. Adding or removing a node always changes
-/// the paint order, which is then reapplied.
-void _apply(
-  Document document, {
-  required _NodeStates nodes,
-  required _GroupStates groups,
-  required List<NodeId>? order,
-}) {
-  for (final MapEntry(key: id, value: state) in groups.entries) {
-    switch ((state, document.groupById(id))) {
-      case (null, _):
-        document.removeGroup(id);
-      case (final state?, final group?):
-        group.restoreFromDataModel(state);
-      case (final state?, null):
-        document.addGroup(Group.fromDataModel(state));
-    }
-  }
-  for (final MapEntry(key: id, value: state) in nodes.entries) {
-    switch ((state, document.nodeById(id))) {
-      case (null, _):
-        document.removeNode(id);
-      case (final state?, final node?):
-        node.restoreFromDataModel(state);
-      case (final state?, null):
-        document.addNode(Node.fromDataModel(state));
-    }
-  }
-  if (order != null) document.reorder(order);
+  @override
+  void redo(Document document) => after.applyTo(document);
 }

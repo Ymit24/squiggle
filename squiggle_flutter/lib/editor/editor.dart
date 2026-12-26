@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:squiggle_flutter/collab/widgets/presence_layer.dart';
+import 'package:squiggle_flutter/collab/widgets/share_button.dart';
 import 'package:squiggle_flutter/editor/bloc/bloc.dart';
 import 'package:squiggle_flutter/editor/bloc/event.dart';
 import 'package:squiggle_flutter/editor/brush_wheel/widgets/brush_wheel_host.dart';
@@ -46,9 +48,12 @@ class Editor extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  DocumentViewport(
+                  PresenceLayer(
                     editorContext: editorContext,
-                    imageRepository: imageRepository,
+                    child: DocumentViewport(
+                      editorContext: editorContext,
+                      imageRepository: imageRepository,
+                    ),
                   ),
                   Positioned(
                     top: context.squiggleTheme.spacing.overlayTop,
@@ -74,12 +79,19 @@ class Editor extends StatelessWidget {
                   Positioned(
                     top: context.squiggleTheme.spacing.overlayTop,
                     right: context.squiggleTheme.spacing.overlaySide,
-                    child: SquiggleButton(
-                      onPressed: () => editorContext.openPreferences(context),
-                      icon: Icons.settings_rounded,
-                      label: 'Settings',
-                      variant: SquiggleButtonVariant.secondary,
-                      compact: true,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        const ShareButton(),
+                        SquiggleButton(
+                          onPressed: () =>
+                              editorContext.openPreferences(context),
+                          icon: Icons.settings_rounded,
+                          label: 'Settings',
+                          variant: SquiggleButtonVariant.secondary,
+                          compact: true,
+                        ),
+                      ],
                     ),
                   ),
                   const EditorToolbar(),

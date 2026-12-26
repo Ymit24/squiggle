@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/app/app_router.dart';
+import 'package:squiggle_flutter/collab/collab.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
@@ -50,17 +51,24 @@ class SquiggleApp extends StatelessWidget {
               create: (context) => documentList,
               child: ChangeNotifierProvider(
                 create: (context) => activeDocument,
-                child: PreferenceBuilder(
-                  preferenceKey: 'themeMode',
-                  initialValue: 'system',
-                  builder: (context, value) => MaterialApp.router(
-                    title: 'Squiggle',
-                    theme: SquiggleThemeData.light(),
-                    darkTheme: SquiggleThemeData.dark(),
-                    themeMode: _themeMode(value),
-                    debugShowCheckedModeBanner: false,
-                    routerConfig: appRouter.config(
-                      deepLinkBuilder: _initialDeepLink,
+                child: ChangeNotifierProvider(
+                  create: (context) => Collab(
+                    context: this.context,
+                    activeDocument: activeDocument,
+                    imageRepository: imageRepository,
+                  ),
+                  child: PreferenceBuilder(
+                    preferenceKey: 'themeMode',
+                    initialValue: 'system',
+                    builder: (context, value) => MaterialApp.router(
+                      title: 'Squiggle',
+                      theme: SquiggleThemeData.light(),
+                      darkTheme: SquiggleThemeData.dark(),
+                      themeMode: _themeMode(value),
+                      debugShowCheckedModeBanner: false,
+                      routerConfig: appRouter.config(
+                        deepLinkBuilder: _initialDeepLink,
+                      ),
                     ),
                   ),
                 ),
