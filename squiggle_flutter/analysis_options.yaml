@@ -79,6 +79,9 @@ dart_code_linter:
           - paths: ['lib/theme/.*\.dart$']
             deny: ['^package:squiggle_flutter/(app|document_library|editor|repositories|services|tools|widgets)/']
             message: 'Theme code must not depend on application behavior or widgets.'
+          - paths: ['lib/(models|painting)/.*\.dart$']
+            deny: ['^package:squiggle_flutter/(app|database|document_library|editor|repositories|services|tools|widgets)/']
+            message: 'Models must not depend on the UI, the database or application behavior.'
           - paths: ['packages/data_models/lib/.*\.dart$']
             deny: ['^package:(flutter|squiggle_flutter)/']
             message: 'Persistence models must remain independent of Flutter and the application.'

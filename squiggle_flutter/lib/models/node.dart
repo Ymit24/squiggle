@@ -3,9 +3,9 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 
 /// Something drawn on the canvas. Every node is positioned in world space;
 /// [groupId] records membership only and never changes coordinates.
@@ -64,7 +64,7 @@ abstract class Node {
 
   void paint(
     Canvas canvas,
-    ImageRepository imageRepository, {
+    ImageSource images, {
     required Brightness brightness,
   });
 

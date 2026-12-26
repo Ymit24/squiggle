@@ -103,7 +103,7 @@ sealed class FeatureKindShape extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
+    ImageSource images, {
     required Brightness brightness,
   }) {
     final path = _outline(feature.bounds());
