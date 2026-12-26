@@ -9,6 +9,14 @@ import 'package:squiggle_flutter/tools/create_text_tool.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
+typedef PointerAction = void Function(
+  EditorContext context,
+  Offset worldPosition,
+  Camera camera, {
+  required bool isShiftPressed,
+  required bool isAltPressed,
+});
+
 void main() {
   group('CreateTextTool', () {
     late EditorContext context;
@@ -124,6 +132,28 @@ void main() {
       );
       expect(session.draft.origin, start);
       expect(session.draft.width, 200);
+    });
+
+    test('a cancelled drag does not shape the next click', () {
+      context.setTool(CreateTextTool());
+      void send(PointerAction action, Offset point) => action(
+        context,
+        point,
+        camera,
+        isShiftPressed: false,
+        isAltPressed: false,
+      );
+
+      send(context.tool.onPointerDown, const Offset(50, 75));
+      send(context.tool.onPointerMove, const Offset(250, 90));
+      context.cancelInteraction();
+      const click = Offset(500, 400);
+      send(context.tool.onPointerDown, click);
+      send(context.tool.onPointerUp, click);
+
+      final session = context.textEdit.session as CreateTextEditSession;
+      expect(session.draft.origin, click);
+      expect(session.kind.sizing, TextSizing.auto);
     });
 
     test(
