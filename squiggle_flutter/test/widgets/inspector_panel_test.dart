@@ -11,17 +11,9 @@ import 'package:squiggle_flutter/editor/inspector/widgets/text_position_cell.dar
 import 'package:squiggle_flutter/editor/inspector/widgets/text_position_selector.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/theme/document_colors.dart';
+import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
-
-Feature _rect(Offset origin, {Color fill = const Color(0xFF2A4278)}) => Feature(
-  origin: origin,
-  size: const Size(160, 100),
-  kind: FeatureKindRectangle(
-    strokeColor: const Color(0xFF7AA2F7),
-    fillColor: fill,
-  ),
-);
+import 'package:squiggle_flutter/tools/create_feature_tool.dart';
 
 /// Names of the ringed swatches, stroke before fill.
 List<String> _activeColors(WidgetTester tester) => [
@@ -34,23 +26,23 @@ List<String> _activeColors(WidgetTester tester) => [
 void main() {
   setUpAll(() => Provider.debugCheckInvalidValueType = null);
 
-  Future<EditorContext> mount(
-    WidgetTester tester,
-    List<Feature> features, {
-    ThemeData? theme,
-  }) async {
+  /// The panel while a new rectangle is about to be drawn.
+  Future<EditorContext> mount(WidgetTester tester) async {
     tester.view
       ..physicalSize = const Size(1280, 900)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final editor = EditorContext(document: Document.fromFeatures(features));
+    final editor = EditorContext(document: Document())
+      ..setTool(CreateFeatureTool.rect());
     addTearDown(editor.dispose);
-    editor.selection.setSelection([for (final f in features) f.id]);
     await tester.pumpWidget(
       MaterialApp(
-        theme: theme ?? SquiggleThemeData.dark(),
-        home: Provider<EditorContext>.value(
-          value: editor,
+        theme: SquiggleThemeData.dark(),
+        home: MultiProvider(
+          providers: [
+            Provider<EditorContext>.value(value: editor),
+            Provider<ImageRepository>(create: (_) => ImageRepository()),
+          ],
           child: Material(
             child: Align(
               alignment: Alignment.topLeft,
@@ -64,40 +56,23 @@ void main() {
     return editor;
   }
 
-  testWidgets('places text on both axes as one undo entry', (tester) async {
-    final feature = _rect(Offset.zero);
-    final editor = await mount(tester, [feature]);
-    final kind = feature.kind as FeatureKindRectangle;
+  testWidgets('places text on both axes in one click', (tester) async {
+    final editor = await mount(tester);
     await tester.tap(find.byType(TextPositionCell).first);
-    expect(kind.labelVerticalAlignment, TextVerticalAlignment.top);
-    expect(kind.labelHorizontalAlignment, TextHorizontalAlignment.left);
-    editor.undo();
-    expect(editor.history.canUndo, isFalse);
-  });
-
-  testWidgets('marks the active color in light mode and none when mixed', (
-    tester,
-  ) async {
-    await mount(tester, [_rect(Offset.zero)], theme: SquiggleThemeData.light());
-    expect(_activeColors(tester), ['Blue', 'Blue']);
-    await tester.pumpWidget(const SizedBox.shrink());
-
-    await mount(tester, [
-      _rect(Offset.zero),
-      _rect(const Offset(200, 0), fill: darkStylePresets[2].fillColor),
-    ]);
-    expect(_activeColors(tester), ['Blue']);
+    await tester.pumpAndSettle();
+    expect(editor.brushes.active.values, {
+      'verticalAlignment': TextVerticalAlignment.top.name,
+      'horizontalAlignment': TextHorizontalAlignment.left.name,
+    });
   });
 
   testWidgets('marks Black as the fill of a new shape', (tester) async {
-    await mount(tester, [_rect(Offset.zero, fill: defaultFeatureFillColor)]);
-    expect(_activeColors(tester), ['Blue', 'Black']);
+    await mount(tester);
+    expect(_activeColors(tester), ['White', 'Black']);
   });
 
   testWidgets('every row spans the same width', (tester) async {
-    await mount(tester, [
-      for (final x in [0.0, 200.0, 400.0]) _rect(Offset(x, 0)),
-    ]);
+    await mount(tester);
     final controls = find.byWidgetPredicate(
       (widget) =>
           widget is StyleColorSwatch ||

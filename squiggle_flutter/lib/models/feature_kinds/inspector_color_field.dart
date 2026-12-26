@@ -26,7 +26,14 @@ class InspectorColorField extends InspectorField<Color> {
   Color decodeValue(Object? raw) => decodeStyleColor(raw);
 
   @override
-  Widget build(BuildContext context, void Function(Color) onUpdate) {
+  Widget build(BuildContext context, void Function(Color) onUpdate) =>
+      buildPalette(context, onUpdate);
+
+  Widget buildPalette(
+    BuildContext context,
+    void Function(Color) onUpdate, {
+    bool singleLine = false,
+  }) {
     final brightness = Theme.of(context).brightness;
     final presets = stylePresetsFor(brightness);
     final colors = [for (final item in presets) _colorOf(item)];
@@ -35,11 +42,12 @@ class InspectorColorField extends InspectorField<Color> {
       names: [for (final item in presets) item.name],
       activePresetIndex: _activeIndex(colors, brightness),
       onPresetSelected: (index) => onUpdate(colors[index]),
+      singleLine: singleLine,
     );
   }
 
   /// The color as the canvas draws it, or null when the values are mixed.
-  Color? _shownColor(Brightness brightness) {
+  Color? shownColor(Brightness brightness) {
     if (isMixed) return null;
     return switch (preset) {
       InspectorColorPreset.stroke => resolveDocumentStrokeColor(
@@ -59,7 +67,7 @@ class InspectorColorField extends InspectorField<Color> {
   };
 
   int? _activeIndex(List<Color> colors, Brightness brightness) {
-    final shown = _shownColor(brightness);
+    final shown = shownColor(brightness);
     if (shown == null) return null;
     if (shown.a == 0) return 0;
     final opaque = shown.withValues(alpha: 1);
