@@ -11,6 +11,8 @@ import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
+import 'package:squiggle_flutter/tools/create_line_tool.dart';
+import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 Future<EditorContext> _pumpEditor(
   WidgetTester tester, {
@@ -95,6 +97,40 @@ void main() {
     expect(find.byType(ContextMenu), findsNothing);
     expect(editor.history.canUndo, isFalse);
   });
+
+  for (final (description, clicks, expected) in [
+    (
+      'ends a line on one point',
+      const [Offset(100, 100), Offset(200, 100), Offset(300, 200)],
+      const [Offset.zero, Offset(100, 0), Offset(200, 100)],
+    ),
+    ('on the first point draws nothing', const [Offset(100, 100)], null),
+  ]) {
+    testWidgets('double-clicking $description', (tester) async {
+      final editor = await _pumpEditor(tester);
+      editor.setTool(CreateLineTool());
+      var time = Duration.zero;
+      Future<void> click(Offset position) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.down(position, timeStamp: time);
+        await mouse.up(timeStamp: time);
+      }
+
+      for (final position in clicks) {
+        time += const Duration(seconds: 1);
+        await click(position);
+      }
+      time += kDoubleClickInterval ~/ 2;
+      await click(clicks.last);
+
+      final lines = editor.document.nodes.cast<Feature>();
+      expect(
+        lines.map((line) => (line.kind as FeatureKindPolyline).localPoints),
+        [?expected],
+      );
+      expect(editor.tool.activeTool, isA<SelectTool>());
+    });
+  }
 
   testWidgets('a right drag keeps panning back to its start without a menu', (
     tester,
