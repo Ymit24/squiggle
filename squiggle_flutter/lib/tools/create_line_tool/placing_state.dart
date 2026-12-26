@@ -80,6 +80,7 @@ class PlacingState extends InteractionState<CreateLineTool> {
     required bool isAltPressed,
   }) {
     _updateTip(context, worldPosition, camera, isShiftPressed: isShiftPressed);
+    context.notifyOverlayChanged();
   }
 
   @override
