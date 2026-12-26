@@ -60,7 +60,7 @@ sealed class FeatureKind {
     Feature feature,
     Canvas canvas,
     ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
+    required Brightness brightness,
   });
 }
 

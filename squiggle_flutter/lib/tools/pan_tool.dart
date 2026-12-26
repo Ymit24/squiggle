@@ -70,6 +70,7 @@ class PanTool extends Tool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) {}
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) {}
 }

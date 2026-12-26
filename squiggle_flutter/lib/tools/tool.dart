@@ -16,13 +16,15 @@ abstract class Tool extends EditorInteraction {
   /// Paints tool-specific overlays after the world transform is applied.
   ///
   /// Most overlays are world-space; selection and vertex handles use [camera]
-  /// for screen-constant sizing.
+  /// for screen-constant sizing. Document content, such as the shape being
+  /// drawn, adapts to the canvas [brightness] as it will once committed.
   void paint(
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  );
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  });
 
   /// Cancels the current gesture without committing it.
   void cancelInteraction(EditorContext context) {}

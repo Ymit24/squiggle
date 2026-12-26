@@ -5,8 +5,7 @@ import 'package:squiggle_flutter/editor/text_edit/widgets/inline_text_editor.dar
 import 'package:squiggle_flutter/editor/text_edit_commands.dart';
 import 'package:squiggle_flutter/editor/text_edit_model.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
-import 'package:squiggle_flutter/models/feature_kinds/feature_kind.dart';
-import 'package:squiggle_flutter/models/feature_kinds/label_capable.dart';
+import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
 
@@ -42,6 +41,11 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
     return session is EditTextEditSession &&
         session.feature.kind is FeatureKindText;
   }
+
+  Feature get _feature => switch (widget.session) {
+    CreateTextEditSession(:final draft) => draft,
+    EditTextEditSession(:final feature) => feature,
+  };
 
   @override
   void initState() {
@@ -101,6 +105,7 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
                   controller: _controller,
                   focusNode: _focusNode,
                   layout: _layout,
+                  color: _color,
                   frame: _frame,
                   outlined:
                       widget.session is! EditTextEditSession || _editsText,
@@ -122,19 +127,18 @@ class _TextEditOverlayState extends State<TextEditOverlay> {
   /// Edited text follows its feature, so anything that changes the feature
   /// mid-edit cannot leave the field behind.
   LabelLayout _layout() {
-    final session = widget.session;
-    final feature = switch (session) {
-      CreateTextEditSession(:final draft) => draft,
-      EditTextEditSession(:final feature) => feature,
-    };
+    final feature = _feature;
     final kind = feature.kind;
     if (kind is FeatureKindText) {
       return kind.labelLayoutFor(feature, _controller.text);
     }
     return kind is LabelCapable
         ? EditTextEditSession.forFeature(feature).layout
-        : session.layout;
+        : widget.session.layout;
   }
+
+  Color _color(Brightness brightness) =>
+      (_feature.kind as LabelCapable).labelColor(brightness);
 
   /// The frame of the edited feature, which a rotated feature turns the field
   /// to match. A feature still being created is never rotated.

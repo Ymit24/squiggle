@@ -47,7 +47,7 @@ Future<ByteData> _paintFeature(FeatureKind kind) async {
   final recorder = PictureRecorder();
   final canvas = Canvas(recorder);
   final imageRepository = ImageRepository();
-  feature.paint(canvas, imageRepository);
+  feature.paint(canvas, imageRepository, brightness: Brightness.dark);
   final picture = recorder.endRecording();
   final image = await picture.toImage(120, 80);
   final pixels = (await image.toByteData(format: ImageByteFormat.rawRgba))!;

@@ -47,9 +47,10 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) {
-    _previewFeature?.paint(canvas, imageRepository);
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) {
+    _previewFeature?.paint(canvas, imageRepository, brightness: brightness);
   }
 
   void transition(

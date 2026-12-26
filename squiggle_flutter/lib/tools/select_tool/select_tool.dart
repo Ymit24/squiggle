@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
@@ -169,8 +168,9 @@ class SelectTool extends Tool {
     Canvas canvas,
     Camera camera,
     EditorContext context,
-    ImageRepository imageRepository,
-  ) {
+    ImageRepository imageRepository, {
+    required Brightness brightness,
+  }) {
     _activeInteractionState.paint(canvas, camera, context, imageRepository);
 
     SelectionPainter.paintSelection(
