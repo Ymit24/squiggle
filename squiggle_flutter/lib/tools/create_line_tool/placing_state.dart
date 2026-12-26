@@ -88,6 +88,9 @@ class PlacingState extends InteractionState<CreateLineTool> {
     Offset worldPosition,
     Camera camera,
   ) {
+    // The double-click's second release already placed a point on top of the
+    // one its first release placed.
+    points.removeLast();
     parent.finish(context, points);
   }
 
