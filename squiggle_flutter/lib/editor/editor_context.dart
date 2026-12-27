@@ -179,6 +179,7 @@ class EditorContext extends ChangeNotifier {
 
   void cancelInteraction() {
     tool.activeTool.cancelInteraction(this);
+    notifyOverlayChanged();
   }
 
   void undo() {

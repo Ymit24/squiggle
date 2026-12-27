@@ -62,16 +62,7 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
   }
 
   @override
-  bool onPointerDown(
-    EditorContext context,
-    Offset worldPosition,
-    Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
-  }) => true;
-
-  @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -97,11 +88,10 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
           ),
         );
     }
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -116,7 +106,6 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
       _state = const _Idle();
       context.resetToSelectTool();
     }
-    return true;
   }
 
   Feature _buildFeature(EditorContext context, Rect bounds) {

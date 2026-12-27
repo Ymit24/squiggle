@@ -95,6 +95,7 @@ class ToolModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Leaves notifying to the tool, since most mouse moves change nothing.
   void onPointerHover(
     EditorContext context,
     Offset worldPosition,
@@ -109,7 +110,6 @@ class ToolModel extends ChangeNotifier {
       isShiftPressed: isShiftPressed,
       isAltPressed: isAltPressed,
     );
-    notifyListeners();
   }
 
   void onPointerExit(EditorContext context) =>
