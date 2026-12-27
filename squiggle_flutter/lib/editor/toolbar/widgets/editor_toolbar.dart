@@ -2,16 +2,10 @@ import 'package:flutter/material.dart' hide Divider;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/toolbar/tool_descriptor.dart';
 import 'package:squiggle_flutter/editor/toolbar/widgets/toolbar/button.dart';
 import 'package:squiggle_flutter/editor/toolbar/widgets/toolbar/divider.dart';
-import 'package:squiggle_flutter/editor/toolbar/widgets/toolbar/gap.dart';
-import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
-import 'package:squiggle_flutter/tools/create_feature_tool.dart';
-import 'package:squiggle_flutter/tools/create_line_tool.dart';
-import 'package:squiggle_flutter/tools/create_text_tool.dart';
-import 'package:squiggle_flutter/tools/pan_tool.dart';
-import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 /// Floating toolbar overlay, matching rust-version layout and styling.
 class EditorToolbar extends StatelessWidget {
@@ -40,6 +34,7 @@ class EditorToolbar extends StatelessWidget {
                   height: spacing.toolbarButtonSize,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    spacing: spacing.toolbarGap,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Button(
@@ -55,71 +50,19 @@ class EditorToolbar extends StatelessWidget {
                         isActive: editor.tool.isLocked,
                         onPressed: editor.tool.toggleLock,
                       ),
-                      const Gap(),
                       const Divider(),
-                      const Gap(),
-                      Button(
-                        icon: LucideIcons.hand,
-                        hotkey: 'H',
-                        tooltip: 'Pan',
-                        shortcuts: const ['H'],
-                        isActive: activeTool is PanTool,
-                        onPressed: () => editor.setTool(PanTool()),
-                      ),
-                      const Gap(),
-                      Button(
-                        iconAsset: 'assets/icons/arrow_selector_tool.svg',
-                        hotkey: '1',
-                        tooltip: 'Select',
-                        shortcuts: const ['V', '1'],
-                        isActive: activeTool is SelectTool,
-                        onPressed: () => editor.setTool(SelectTool()),
-                      ),
-                      const Gap(),
-                      Button(
-                        iconAsset: 'assets/icons/crop_square.svg',
-                        hotkey: '2',
-                        tooltip: 'Rectangle',
-                        shortcuts: const ['R', '2'],
-                        isActive:
-                            activeTool is CreateFeatureTool &&
-                            activeTool.kind is FeatureKindRectangle,
-                        onPressed: () =>
-                            editor.setTool(CreateFeatureTool.rect()),
-                      ),
-                      const Gap(),
-                      Button(
-                        iconAsset: 'assets/icons/circle.svg',
-                        hotkey: '3',
-                        tooltip: 'Ellipse',
-                        shortcuts: const ['C', '3'],
-                        isActive:
-                            activeTool is CreateFeatureTool &&
-                            activeTool.kind is FeatureKindCircle,
-                        onPressed: () =>
-                            editor.setTool(CreateFeatureTool.circle()),
-                      ),
-                      const Gap(),
-                      Button(
-                        iconAsset: 'assets/icons/line.svg',
-                        hotkey: '4',
-                        tooltip: 'Line',
-                        shortcuts: const ['L', '4'],
-                        isActive: activeTool is CreateLineTool,
-                        onPressed: () => editor.setTool(CreateLineTool()),
-                      ),
-                      const Gap(),
-                      Button(
-                        label: 'A',
-                        hotkey: '5',
-                        tooltip: 'Text',
-                        shortcuts: const ['T', '5'],
-                        isActive: activeTool is CreateTextTool,
-                        onPressed: () => editor.setTool(CreateTextTool()),
-                      ),
-                      const Gap(),
+                      for (final tool in toolDescriptors)
+                        Button(
+                          icon: tool.icon,
+                          iconAsset: tool.iconAsset,
+                          label: tool.glyph,
+                          hotkey: tool.keyLabels.last,
+                          tooltip: tool.name,
+                          shortcuts: tool.keyLabels,
+                          isActive: tool.matches(activeTool),
+                          onPressed: () => editor.setTool(tool.create()),
+                        ),
                       const Divider(),
-                      const Gap(),
                       Button(
                         icon: Icons.undo,
                         tooltip: 'Undo',
@@ -127,7 +70,6 @@ class EditorToolbar extends StatelessWidget {
                         isActive: false,
                         onPressed: editor.history.canUndo ? editor.undo : null,
                       ),
-                      const Gap(),
                       Button(
                         icon: Icons.redo,
                         tooltip: 'Redo',

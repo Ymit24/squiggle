@@ -4,16 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
 import 'package:squiggle_flutter/editor/toolbar/intents.dart';
+import 'package:squiggle_flutter/editor/toolbar/tool_descriptor.dart';
 import 'package:squiggle_flutter/editor/toolbar/widgets/shortcuts/shortcuts_scope.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/services/clipboard.dart';
 import 'package:squiggle_flutter/services/duplicate_nodes.dart';
-import 'package:squiggle_flutter/tools/create_feature_tool.dart';
-import 'package:squiggle_flutter/tools/create_line_tool.dart';
-import 'package:squiggle_flutter/tools/create_text_tool.dart';
 import 'package:squiggle_flutter/tools/drawing_tool.dart';
-import 'package:squiggle_flutter/tools/pan_tool.dart';
-import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 const _brushKeys = [
   LogicalKeyboardKey.digit1,
@@ -28,6 +24,8 @@ const _brushKeys = [
 ];
 
 final _toolShortcuts = <ShortcutActivator, Intent>{
+  for (final tool in toolDescriptors)
+    for (final key in tool.keys) SingleActivator(key): ActivateToolIntent(tool),
   for (final (index, key) in _brushKeys.indexed)
     SingleActivator(key, meta: true): ActivateBrushIntent(index),
   for (final (index, key) in _brushKeys.indexed)
@@ -52,18 +50,7 @@ final _toolShortcuts = <ShortcutActivator, Intent>{
       DuplicateSelectedFeaturesIntent(),
   SingleActivator(LogicalKeyboardKey.keyD, control: true):
       DuplicateSelectedFeaturesIntent(),
-  SingleActivator(LogicalKeyboardKey.keyV): ActivateSelectToolIntent(),
-  SingleActivator(LogicalKeyboardKey.keyH): ActivatePanToolIntent(),
   SingleActivator(LogicalKeyboardKey.keyQ): ToggleToolLockIntent(),
-  SingleActivator(LogicalKeyboardKey.keyR): ActivateCreateRectToolIntent(),
-  SingleActivator(LogicalKeyboardKey.keyC): ActivateCreateCircleToolIntent(),
-  SingleActivator(LogicalKeyboardKey.keyL): ActivateCreateLineToolIntent(),
-  SingleActivator(LogicalKeyboardKey.keyT): ActivateCreateTextToolIntent(),
-  SingleActivator(LogicalKeyboardKey.digit1): ActivateSelectToolIntent(),
-  SingleActivator(LogicalKeyboardKey.digit2): ActivateCreateRectToolIntent(),
-  SingleActivator(LogicalKeyboardKey.digit3): ActivateCreateCircleToolIntent(),
-  SingleActivator(LogicalKeyboardKey.digit4): ActivateCreateLineToolIntent(),
-  SingleActivator(LogicalKeyboardKey.digit5): ActivateCreateTextToolIntent(),
   SingleActivator(LogicalKeyboardKey.backspace): DeleteSelectedFeaturesIntent(),
   SingleActivator(LogicalKeyboardKey.delete): DeleteSelectedFeaturesIntent(),
   SingleActivator(LogicalKeyboardKey.escape): ClearSelectionIntent(),
@@ -143,163 +130,54 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
           ..shortcuts = textEditOpen ? const {} : _toolShortcuts,
         child: Actions(
           actions: {
-            ClearSelectionIntent: CallbackAction<ClearSelectionIntent>(
-              onInvoke: (_) {
-                if (!textEditOpen) {
-                  context.read<EditorContext>().escapeSelection();
-                }
-                return null;
-              },
+            ActivateToolIntent: _action<ActivateToolIntent>(
+              (editor, intent) => editor.setTool(intent.tool.create()),
             ),
-            SelectAllIntent: CallbackAction<SelectAllIntent>(
-              onInvoke: (_) {
-                if (!textEditOpen) {
-                  context.read<EditorContext>().selectAll();
-                }
-                return null;
-              },
+            ToggleToolLockIntent: _action<ToggleToolLockIntent>(
+              (editor, _) => editor.tool.toggleLock(),
             ),
-            OpenPreferencesIntent: CallbackAction<OpenPreferencesIntent>(
-              onInvoke: (_) {
-                if (!textEditOpen) {
-                  context.read<EditorContext>().openPreferences(context);
-                }
-                return null;
-              },
+            ActivateBrushIntent: _action<ActivateBrushIntent>(
+              (editor, intent) => _activateBrush(editor, intent.index),
             ),
-            ActivateBrushIntent: CallbackAction<ActivateBrushIntent>(
-              onInvoke: (intent) {
-                final editor = context.read<EditorContext>();
-                if (!textEditOpen &&
-                    editor.selection.selectedNodeIds.isEmpty &&
-                    editor.tool.activeTool is DrawingTool &&
-                    intent.index < editor.brushes.profiles.length) {
-                  editor.brushes.activate(
-                    editor.brushes.profiles[intent.index].id,
-                  );
-                }
-                return null;
-              },
+            ClearSelectionIntent: _action<ClearSelectionIntent>(
+              (editor, _) => editor.escapeSelection(),
             ),
-            ToggleToolLockIntent: CallbackAction<ToggleToolLockIntent>(
-              onInvoke: (_) {
-                if (!textEditOpen) {
-                  context.read<EditorContext>().tool.toggleLock();
-                }
-                return null;
-              },
+            SelectAllIntent: _action<SelectAllIntent>(
+              (editor, _) => editor.selectAll(),
             ),
-            ReorderSelectedNodesIntent:
-                CallbackAction<ReorderSelectedNodesIntent>(
-                  onInvoke: (intent) {
-                    if (!textEditOpen) {
-                      reorderSelectedNodes(
-                        context.read<EditorContext>(),
-                        intent.action,
-                      );
-                    }
-                    return null;
-                  },
-                ),
-            ActivateSelectToolIntent: CallbackAction<ActivateSelectToolIntent>(
-              onInvoke: (_) {
-                context.read<EditorContext>().setTool(SelectTool());
-                return null;
-              },
+            ReorderSelectedNodesIntent: _action<ReorderSelectedNodesIntent>(
+              (editor, intent) => reorderSelectedNodes(editor, intent.action),
             ),
-            ActivatePanToolIntent: CallbackAction<ActivatePanToolIntent>(
-              onInvoke: (_) {
-                context.read<EditorContext>().setTool(PanTool());
-                return null;
-              },
+            CopySelectedFeaturesIntent: _action<CopySelectedFeaturesIntent>(
+              (editor, _) => copySelectedNodesToClipboard(
+                context: editor,
+                imageRepository: context.read<ImageRepository>(),
+              ),
             ),
-            ActivateCreateRectToolIntent:
-                CallbackAction<ActivateCreateRectToolIntent>(
-                  onInvoke: (_) {
-                    context.read<EditorContext>().setTool(
-                      CreateFeatureTool.rect(),
-                    );
-                    return null;
-                  },
-                ),
-            ActivateCreateCircleToolIntent:
-                CallbackAction<ActivateCreateCircleToolIntent>(
-                  onInvoke: (_) {
-                    context.read<EditorContext>().setTool(
-                      CreateFeatureTool.circle(),
-                    );
-                    return null;
-                  },
-                ),
-            ActivateCreateLineToolIntent:
-                CallbackAction<ActivateCreateLineToolIntent>(
-                  onInvoke: (_) {
-                    context.read<EditorContext>().setTool(CreateLineTool());
-                    return null;
-                  },
-                ),
-            ActivateCreateTextToolIntent:
-                CallbackAction<ActivateCreateTextToolIntent>(
-                  onInvoke: (_) {
-                    context.read<EditorContext>().setTool(CreateTextTool());
-                    return null;
-                  },
-                ),
-            CopySelectedFeaturesIntent:
-                CallbackAction<CopySelectedFeaturesIntent>(
-                  onInvoke: (_) {
-                    if (textEditOpen) {
-                      return null;
-                    }
-                    copySelectedNodesToClipboard(
-                      context: context.read<EditorContext>(),
-                      imageRepository: context.read<ImageRepository>(),
-                    );
-                    return null;
-                  },
-                ),
-            CutSelectedFeaturesIntent:
-                CallbackAction<CutSelectedFeaturesIntent>(
-                  onInvoke: (_) {
-                    if (textEditOpen) return null;
-                    cutSelectedNodesToClipboard(
-                      context: context.read<EditorContext>(),
-                      imageRepository: context.read<ImageRepository>(),
-                    );
-                    return null;
-                  },
-                ),
+            CutSelectedFeaturesIntent: _action<CutSelectedFeaturesIntent>(
+              (editor, _) => cutSelectedNodesToClipboard(
+                context: editor,
+                imageRepository: context.read<ImageRepository>(),
+              ),
+            ),
+            PasteImageIntent: _action<PasteImageIntent>(
+              (editor, _) => pasteFromClipboard(
+                context: editor,
+                imageRepository: context.read<ImageRepository>(),
+              ),
+            ),
             DuplicateSelectedFeaturesIntent:
-                CallbackAction<DuplicateSelectedFeaturesIntent>(
-                  onInvoke: (_) {
-                    if (textEditOpen) return null;
-                    duplicateSelectedNodes(context.read<EditorContext>());
-                    return null;
-                  },
+                _action<DuplicateSelectedFeaturesIntent>(
+                  (editor, _) => duplicateSelectedNodes(editor),
                 ),
-            PasteImageIntent: CallbackAction<PasteImageIntent>(
-              onInvoke: (_) {
-                if (textEditOpen) {
-                  return null;
-                }
-                pasteFromClipboard(
-                  context: context.read<EditorContext>(),
-                  imageRepository: context.read<ImageRepository>(),
-                );
-                return null;
-              },
+            UndoDocumentIntent: _action<UndoDocumentIntent>(
+              (editor, _) => editor.undo(),
             ),
-            UndoDocumentIntent: CallbackAction<UndoDocumentIntent>(
-              onInvoke: (_) {
-                context.read<EditorContext>().undo();
-                return null;
-              },
+            RedoDocumentIntent: _action<RedoDocumentIntent>(
+              (editor, _) => editor.redo(),
             ),
-            RedoDocumentIntent: CallbackAction<RedoDocumentIntent>(
-              onInvoke: (_) {
-                context.read<EditorContext>().redo();
-                return null;
-              },
+            OpenPreferencesIntent: _action<OpenPreferencesIntent>(
+              (editor, _) => editor.openPreferences(context),
             ),
           },
           child: Focus(
@@ -320,6 +198,26 @@ class _ToolShortcutsState extends State<ToolShortcuts> {
         ),
       ),
     );
+  }
+
+  /// An action that does nothing while text is edited, when these keys belong
+  /// to the text.
+  Action<T> _action<T extends Intent>(
+    void Function(EditorContext editor, T intent) run,
+  ) => CallbackAction<T>(
+    onInvoke: (intent) {
+      if (!widget.textEditOpen) run(context.read<EditorContext>(), intent);
+      return null;
+    },
+  );
+
+  void _activateBrush(EditorContext editor, int index) {
+    final profiles = editor.brushes.profiles;
+    if (editor.selection.isEmpty &&
+        editor.tool.activeTool is DrawingTool &&
+        index < profiles.length) {
+      editor.brushes.activate(profiles[index].id);
+    }
   }
 }
 
