@@ -24,6 +24,7 @@ class InlineTextEditor extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.layout,
+    required this.color,
     required this.editorContext,
     required this.onTapOutside,
     required this.pointerClaims,
@@ -34,6 +35,9 @@ class InlineTextEditor extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueGetter<LabelLayout> layout;
+
+  /// The color the canvas paints the text in, for the current theme.
+  final Color Function(Brightness brightness) color;
   final EditorContext editorContext;
   final VoidCallback onTapOutside;
 
@@ -60,6 +64,7 @@ class InlineTextEditor extends StatelessWidget {
         final pixel = camera.zoom;
         final cursorWidth = 1.5 * pixel;
         final layout = this.layout();
+        final color = this.color(Theme.of(context).brightness);
         final origin = camera.worldToScreen(layout.textOrigin(controller.text));
         final frame = this.frame?.call();
         return Positioned(
@@ -93,7 +98,7 @@ class InlineTextEditor extends StatelessWidget {
                         clipBehavior: Clip.none,
                         children: [
                           if (outlined) _outline(accent, pixel),
-                          _textField(layout, cursorWidth),
+                          _textField(layout, color, cursorWidth),
                         ],
                       ),
                     ),
@@ -123,7 +128,7 @@ class InlineTextEditor extends StatelessWidget {
     );
   }
 
-  Widget _textField(LabelLayout layout, double cursorWidth) {
+  Widget _textField(LabelLayout layout, Color color, double cursorWidth) {
     return Listener(
       onPointerDown: pointerClaims.claim,
       child: TextField(
@@ -133,8 +138,8 @@ class InlineTextEditor extends StatelessWidget {
         maxLines: null,
         keyboardType: TextInputType.multiline,
         textAlign: layout.horizontalAlignment.textAlign,
-        style: canvasTextStyle(layout.fontSize, color: layout.color),
-        cursorColor: layout.color,
+        style: canvasTextStyle(layout.fontSize, color: color),
+        cursorColor: color,
         cursorWidth: cursorWidth,
         onTapOutside: (_) => onTapOutside(),
         decoration: const InputDecoration.collapsed(hintText: null),

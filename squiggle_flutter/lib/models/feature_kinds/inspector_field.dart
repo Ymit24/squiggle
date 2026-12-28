@@ -1,17 +1,24 @@
-import 'package:flutter/material.dart';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_group.dart';
+import 'package:squiggle_flutter/models/style_value_serialization.dart';
 
-export 'inspector_color_field.dart';
-export 'inspector_end_cap_field.dart';
-export 'inspector_fill_type_field.dart';
 export 'inspector_group.dart';
-export 'inspector_numeric_field.dart';
-export 'inspector_opacity_field.dart';
-export 'inspector_stroke_type_field.dart';
-export 'inspector_text_alignment_field.dart';
 
-abstract class InspectorField<T> {
+part 'inspector_color_field.dart';
+part 'inspector_end_cap_field.dart';
+part 'inspector_fill_type_field.dart';
+part 'inspector_numeric_field.dart';
+part 'inspector_opacity_field.dart';
+part 'inspector_stroke_type_field.dart';
+part 'inspector_text_alignment_field.dart';
+
+/// One style value of a feature kind that the inspector and brushes can edit.
+///
+/// Fields only describe the value; the inspector picks the control for each.
+sealed class InspectorField<T> {
   InspectorField({
     required this.fieldKey,
     required this.label,
@@ -30,9 +37,6 @@ abstract class InspectorField<T> {
   T get activeValue => values.first;
 
   bool get isMixed => values.toSet().length > 1;
-
-  /// Whether the control is narrow enough to share its row with another.
-  bool get isHalfWidth => false;
 
   static Map<String, InspectorField> byKeyForFeatures(List<Feature> features) {
     final inspectorFieldByKey = <String, InspectorField>{};
@@ -55,9 +59,6 @@ abstract class InspectorField<T> {
     // A color shared by a shape and a text is listed once, as a stroke.
     if (other.group.index < group.index) group = other.group;
   }
-
-  /// Builds the control alone; whoever places it adds the group's name.
-  Widget build(BuildContext context, void Function(T) onUpdate);
 
   void apply(T value) {
     for (final callback in callbacks) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/context_bar/context_bar_tab.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_control.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/line_end_cap_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/stroke_type_preview.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -70,7 +71,7 @@ class ContextBarTabPreview extends StatelessWidget {
     BoxDecoration Function(Color shown) decorationFor,
   ) {
     final field = tab.fieldsIn(fields).whereType<InspectorColorField>().first;
-    final shown = field.shownColor(Theme.of(context).brightness);
+    final shown = shownInspectorColor(field, Theme.of(context).brightness);
     return Container(
       width: 13,
       height: 13,

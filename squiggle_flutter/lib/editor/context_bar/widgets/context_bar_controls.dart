@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/context_bar/context_bar_tab.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_control.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/node_align_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/node_distribute_selector.dart';
@@ -32,32 +33,31 @@ class ContextBarControls extends StatelessWidget {
       spacing: 8,
       children: tab == ContextBarTab.arrange
           ? _arrangeActions()
-          : [for (final field in fields) _buildField(context, field)],
+          : [for (final field in fields) _buildField(field)],
     ),
   );
 
-  Widget _buildField(BuildContext context, InspectorField field) {
-    if (field is InspectorColorField) {
-      final palette = field.buildPalette(
-        context,
-        (color) => _apply(field, color),
-        singleLine: true,
-      );
-      // Beside another control the swatches stay close together.
-      return fields.length == 1 ? Expanded(child: palette) : palette;
-    }
-    if (field is InspectorFillOpacityField) {
-      return SizedBox(
-        width: _sliderWidth,
-        child: field.build(context, (value) => _apply(field, value)),
-      );
-    }
-    return Expanded(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: _minSegmentsWidth),
-        child: field.build(context, (dynamic value) => _apply(field, value)),
-      ),
+  Widget _buildField(InspectorField field) {
+    final control = InspectorFieldControl(
+      field: field,
+      onChanged: (value) => _apply(field, value),
+      singleLine: true,
     );
+    return switch (field) {
+      // Beside another control the swatches stay close together.
+      InspectorColorField() when fields.length > 1 => control,
+      InspectorColorField() => Expanded(child: control),
+      InspectorFillOpacityField() => SizedBox(
+        width: _sliderWidth,
+        child: control,
+      ),
+      _ => Expanded(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: _minSegmentsWidth),
+          child: control,
+        ),
+      ),
+    };
   }
 
   List<Widget> _arrangeActions() => [

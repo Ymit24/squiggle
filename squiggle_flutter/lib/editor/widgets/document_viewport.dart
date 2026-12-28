@@ -39,7 +39,7 @@ class _DocumentViewportState extends State<DocumentViewport> {
         final session = widget.editorContext.textEdit.session;
         return LayoutBuilder(
           builder: (context, constraints) {
-            widget.editorContext.viewportSize = Size(
+            widget.editorContext.viewport.size = Size(
               constraints.maxWidth,
               constraints.maxHeight,
             );

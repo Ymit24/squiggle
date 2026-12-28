@@ -38,6 +38,9 @@ void main() {
       context: context,
     );
     await active.initialize();
+    dao
+      ..bodySaves = 0
+      ..cameraSaves = 0;
   });
 
   tearDown(() async {
@@ -53,12 +56,8 @@ void main() {
   Future<DateTime> updatedAt(String id) async =>
       (await dao.list()).firstWhere((doc) => doc.id == id).updatedAt;
 
-  void moveCamera(Offset location, double zoom) {
-    context.camera
-      ..location = location
-      ..zoom = zoom;
-    context.notifyViewportChanged();
-  }
+  void moveCamera(Offset location, double zoom) =>
+      context.viewport.moveTo(location: location, zoom: zoom);
 
   test(
     'each document opens at its own camera, never the previous one',
@@ -88,15 +87,15 @@ void main() {
     final id = active.activeId!;
     final before = await updatedAt(id);
     for (var step = 1; step <= 20; step++) {
-      context.panByScreenDelta(Offset(step.toDouble(), 0));
+      context.viewport.panBy(Offset(step.toDouble(), 0));
     }
     await pumpEventQueue();
-    expect(dao.saves, 0);
+    expect(dao.cameraSaves, 0);
 
     await Future<void>.delayed(ActiveDocumentCoordinator.cameraSaveDelay * 1.5);
     await active.flush();
 
-    expect(dao.saves, 1);
+    expect((dao.cameraSaves, dao.bodySaves), (1, 0));
     expect(await storedCamera(id), context.camera);
     expect(await updatedAt(id), before);
     expect(context.history.canUndo, isFalse);
@@ -106,18 +105,18 @@ void main() {
     final id = active.activeId!;
     final before = await updatedAt(id);
     await active.flush();
-    expect(dao.saves, 0);
+    expect(dao.cameraSaves, 0);
 
     moveCamera(const Offset(3, 4), 3);
     await active.flush();
     await active.flush();
 
-    expect(dao.saves, 1);
+    expect((dao.cameraSaves, dao.bodySaves), (1, 0));
     expect(await storedCamera(id), context.camera);
     expect(await updatedAt(id), before);
     // The settle timer was cancelled by the flush and writes nothing later.
     await Future<void>.delayed(ActiveDocumentCoordinator.cameraSaveDelay * 1.5);
-    expect(dao.saves, 1);
+    expect(dao.cameraSaves, 1);
   });
 
   test('an edit still bumps updatedAt and carries the camera', () async {
@@ -135,7 +134,7 @@ void main() {
     });
     await active.flush();
 
-    expect(dao.saves, 1);
+    expect(dao.bodySaves, 1);
     expect((await updatedAt(id)).isAfter(before), isTrue);
     expect(await storedCamera(id), context.camera);
   });
@@ -144,11 +143,18 @@ void main() {
 class _CountingDocumentsDao extends DocumentsDao {
   _CountingDocumentsDao(super.attachedDatabase);
 
-  int saves = 0;
+  int bodySaves = 0;
+  int cameraSaves = 0;
 
   @override
-  Future<void> save(String id, data.Document document, {bool touch = true}) {
-    saves++;
-    return super.save(id, document, touch: touch);
+  Future<void> save(String id, data.Document document) {
+    bodySaves++;
+    return super.save(id, document);
+  }
+
+  @override
+  Future<void> saveCamera(String id, data.CameraView camera) {
+    cameraSaves++;
+    return super.saveCamera(id, camera);
   }
 }

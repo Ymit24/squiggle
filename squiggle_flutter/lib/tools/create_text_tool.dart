@@ -34,6 +34,7 @@ class CreateTextTool extends Tool implements DrawingTool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
     final rect = _dragRect;
     if (rect == null) return;
@@ -47,10 +48,13 @@ class CreateTextTool extends Tool implements DrawingTool {
   }
 
   @override
-  void deactivate(EditorContext context) => _reset();
+  void deactivate(EditorContext context) => cancelInteraction(context);
 
   @override
-  bool onPointerDown(
+  void cancelInteraction(EditorContext context) => _reset();
+
+  @override
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -58,11 +62,10 @@ class CreateTextTool extends Tool implements DrawingTool {
     required bool isAltPressed,
   }) {
     _pressWorld = worldPosition;
-    return true;
   }
 
   @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -70,17 +73,16 @@ class CreateTextTool extends Tool implements DrawingTool {
     required bool isAltPressed,
   }) {
     final press = _pressWorld;
-    if (press == null) return false;
+    if (press == null) return;
     final travelled = camera.worldLengthToScreenLength(
       (worldPosition.dx - press.dx).abs(),
     );
-    if (travelled < _dragThreshold && _dragRect == null) return false;
+    if (travelled < _dragThreshold && _dragRect == null) return;
     _dragRect = Rect.fromPoints(press, worldPosition);
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -95,7 +97,6 @@ class CreateTextTool extends Tool implements DrawingTool {
     );
     _reset();
     context.resetToSelectTool();
-    return true;
   }
 
   void _reset() {

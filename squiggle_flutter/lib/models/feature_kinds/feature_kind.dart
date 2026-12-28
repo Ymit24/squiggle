@@ -6,12 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_geometry.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/label_layout.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
 import 'package:squiggle_flutter/painting/fill_painter.dart';
 import 'package:squiggle_flutter/painting/stroke_painter.dart';
 import 'package:squiggle_flutter/painting/text_painter.dart' as text_painter;
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 
@@ -21,17 +21,16 @@ part 'feature_kind_circle.dart';
 part 'feature_kind_image.dart';
 part 'feature_kind_polyline.dart';
 part 'feature_kind_rectangle.dart';
+part 'feature_kind_shape.dart';
 part 'feature_kind_text.dart';
 
 sealed class FeatureKind {
   Map<String, dynamic> toDataModel();
 
-  /// Style fields for the inspector and brushes. With [feature], edits also
-  /// keep that feature's geometry consistent with the new style.
-  // TODO: port this to reflection
-  Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
-    return [];
-  }
+  /// Style fields for the inspector and brushes, in the order they are shown.
+  /// With [feature], edits also keep that feature's geometry consistent with
+  /// the new style.
+  Iterable<InspectorField> buildInspectorFields({Feature? feature}) => const [];
 
   /// One-off commands for [feature], offered when every selected feature
   /// shares them.
@@ -59,9 +58,9 @@ sealed class FeatureKind {
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  });
+    ImageSource images,
+    Brightness brightness,
+  );
 }
 
 FillType _fillTypeFromDataModel(Map<String, dynamic> content) =>
@@ -75,14 +74,6 @@ double _fillOpacityFromDataModel(Map<String, dynamic> content) {
   if (!content.containsKey('fillOpacity')) return defaultFillOpacity;
   return decodeStyleNumber(content['fillOpacity']).clamp(0.0, 1.0).toDouble();
 }
-
-InspectorField _fillOpacityField(FillColorCapable kind) =>
-    InspectorFillOpacityField(
-      fieldKey: 'fillOpacity',
-      label: 'Fill Opacity',
-      value: kind.fillOpacity,
-      onOpacityChanged: (opacity) => kind.fillOpacity = opacity,
-    );
 
 StrokeType _strokeTypeFromDataModel(Map<String, dynamic> content) =>
     decodeStyleEnum(
@@ -112,21 +103,6 @@ Rect _inscribedLabelBounds(Rect bounds) => _paddedLabelBounds(
 double _measuredLabelHeight(String label, double width) => text_painter
     .measureText(label, width: math.max(1, width), fontSize: _labelFontSize)
     .height;
-
-void _growHeightToFitLabel(
-  Feature feature,
-  String label,
-  Rect labelBounds, {
-  double outerHeightScale = 1,
-}) {
-  if (label.isEmpty) return;
-  final requiredHeight =
-      (_measuredLabelHeight(label, labelBounds.width) + 2 * _labelPadding) *
-      outerHeightScale;
-  if (requiredHeight > feature.height) {
-    feature.editFrame(() => feature.size = Size(feature.width, requiredHeight));
-  }
-}
 
 double _doubleFromDataModel(Map<String, dynamic> content, String key) {
   return decodeStyleNumber(content[key]);

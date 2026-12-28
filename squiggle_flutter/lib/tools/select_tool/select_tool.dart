@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
@@ -78,7 +77,7 @@ class SelectTool extends Tool {
   void onPointerExit(EditorContext context) => setHovered(context, null);
 
   @override
-  bool onPointerHover(
+  void onPointerHover(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -92,11 +91,10 @@ class SelectTool extends Tool {
       isShiftPressed: isShiftPressed,
       isAltPressed: isAltPressed,
     );
-    return true;
   }
 
   @override
-  bool onPointerDown(
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -110,13 +108,10 @@ class SelectTool extends Tool {
       isShiftPressed: isShiftPressed,
       isAltPressed: isAltPressed,
     );
-
-    // TODO: Update how change detection works to not be bool response based.
-    return true;
   }
 
   @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -130,12 +125,10 @@ class SelectTool extends Tool {
       isShiftPressed: isShiftPressed,
       isAltPressed: isAltPressed,
     );
-    // TODO: Update how change detection works to not be bool response based.
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -153,18 +146,15 @@ class SelectTool extends Tool {
       context.history.commit();
       _hasTransaction = false;
     }
-    // TODO: Update how change detection works to not be bool response based.
-    return true;
   }
 
   @override
-  bool onDoubleClick(
+  void onDoubleClick(
     EditorContext context,
     Offset worldPosition,
     Camera camera,
   ) {
     _activeInteractionState.onDoubleClick(context, worldPosition, camera);
-    return true;
   }
 
   @override
@@ -173,6 +163,7 @@ class SelectTool extends Tool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
     _activeInteractionState.paint(canvas, camera, context, imageRepository);
 

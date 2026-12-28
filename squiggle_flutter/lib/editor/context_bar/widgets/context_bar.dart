@@ -99,7 +99,7 @@ class _ContextBarState extends State<ContextBar> {
     final camera = _editor.camera;
     final frame = selection.frame;
     final avoid = selectionChromeBounds(frame, camera);
-    final viewport = Offset.zero & _editor.viewportSize;
+    final viewport = Offset.zero & _editor.viewport.size;
     if (!avoid.overlaps(viewport)) return null;
     final nodes = {..._editor.selection.selectedNodeIds};
     final view = (camera.location, camera.zoom, viewport.size);

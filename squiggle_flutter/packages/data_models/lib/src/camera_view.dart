@@ -11,6 +11,4 @@ class CameraView {
   final double x;
   final double y;
   final double zoom;
-
-  Map<String, dynamic> toJson() => {'x': x, 'y': y, 'zoom': zoom};
 }

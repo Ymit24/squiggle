@@ -235,7 +235,7 @@ void main() {
 
     // Panning still carries it along, without opening the tab that lands
     // under the pointer.
-    editor.panByScreenDelta(const Offset(0, 40));
+    editor.viewport.panBy(const Offset(0, 40));
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
     expect(tester.getRect(_bar), isNot(place));
     expect(isArrangeOpen(), isTrue);
@@ -310,7 +310,7 @@ void main() {
     (tester) async {
       final editor = await mount(tester, [_rect(const Offset(600, 400))]);
       final before = tester.getTopLeft(_bar);
-      editor.panByScreenDelta(const Offset(40, 25));
+      editor.viewport.panBy(const Offset(40, 25));
       await tester.pump();
       expect(tester.getTopLeft(_bar), before + const Offset(40, 25));
 
@@ -321,7 +321,7 @@ void main() {
       await tester.pump();
       expect(editor.camera.zoom, isNot(zoom));
 
-      editor.panByScreenDelta(const Offset(5000, 0));
+      editor.viewport.panBy(const Offset(5000, 0));
       await tester.pump();
       expect(_bar, findsNothing);
     },

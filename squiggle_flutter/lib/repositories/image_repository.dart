@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/database/daos/images_dao.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 
 /// Result of importing a clipboard image into app storage.
 class ImportedImage {
@@ -21,7 +22,7 @@ class ImportedImage {
 /// same image twice yields one id and one stored row. Bytes live in the
 /// database ([ImagesDao]); without one the repository can still decode and
 /// cache, but cannot store or load images.
-class ImageRepository {
+class ImageRepository implements ImageSource {
   ImageRepository({ImagesDao? images})
     : _images = images; // ignore: prefer_initializing_formals
 
@@ -33,8 +34,19 @@ class ImageRepository {
 
   Stream<void> get repaintStream => _repaintController.stream;
 
+  /// Whether a requested image is not yet available.
+  bool get isLoading => _loading.isNotEmpty;
+
+  /// Completes once every image requested so far has loaded or failed.
+  Future<void> get settled => Future.wait([
+    for (final loading in _loading.values)
+      loading.then((_) {}, onError: (_) {}),
+  ]);
+
+  @override
   ui.Image? getCached(String imageId) => _cache[imageId];
 
+  @override
   void requestImage(String imageId) {
     if (_cache.containsKey(imageId) || _loading.containsKey(imageId)) {
       return;
@@ -55,7 +67,8 @@ class ImageRepository {
 
   /// Stores [bytes] and caches the decoded image under the content-hash id.
   ///
-  /// Importing bytes that are already stored returns the same id.
+  /// Importing bytes that are already stored returns the same id. Returns null
+  /// when [bytes] cannot be decoded.
   Future<ImportedImage?> importPngBytes(Uint8List bytes) async {
     final decoded = await _decodeImage(bytes);
     if (decoded == null) {
@@ -100,14 +113,19 @@ class ImageRepository {
     return decoded?.image;
   }
 
+  /// Returns null when [bytes] are not an image the engine can decode.
   Future<({ui.Image image, Size size})?> _decodeImage(Uint8List bytes) async {
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
-    return (
-      image: image,
-      size: Size(image.width.toDouble(), image.height.toDouble()),
-    );
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      return (
+        image: image,
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+      );
+    } on Exception {
+      return null;
+    }
   }
 }
 
