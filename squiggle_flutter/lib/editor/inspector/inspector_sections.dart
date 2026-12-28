@@ -1,11 +1,6 @@
 import 'package:squiggle_flutter/editor/inspector/inspector_section.dart';
-import 'package:squiggle_flutter/editor/inspector/sections/arrange_section.dart';
 import 'package:squiggle_flutter/editor/inspector/sections/drawing_section.dart';
-import 'package:squiggle_flutter/editor/inspector/sections/style_section.dart';
 
-/// The inspector's sections, top to bottom.
-const defaultInspectorSections = <InspectorSection>[
-  DrawingSection(),
-  StyleSection(),
-  ArrangeSection(),
-];
+/// The inspector's sections, top to bottom. It styles what is drawn next; the
+/// context bar edits what is selected.
+const defaultInspectorSections = <InspectorSection>[DrawingSection()];

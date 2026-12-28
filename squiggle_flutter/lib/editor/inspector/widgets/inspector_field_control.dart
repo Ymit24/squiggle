@@ -11,18 +11,37 @@ import 'package:squiggle_flutter/editor/inspector/widgets/text_vertical_alignmen
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 import 'package:squiggle_flutter/theme/document_colors.dart';
 
+/// The color of [field] as the canvas draws it, or null when it is mixed.
+Color? shownInspectorColor(InspectorColorField field, Brightness brightness) {
+  if (field.isMixed) return null;
+  return switch (field.preset) {
+    InspectorColorPreset.stroke => resolveDocumentStrokeColor(
+      field.activeValue,
+      brightness,
+    ),
+    InspectorColorPreset.fill => resolveDocumentFillColor(
+      field.activeValue,
+      brightness,
+    ),
+  };
+}
+
 /// The control that edits the value [field] describes.
 class InspectorFieldControl extends StatelessWidget {
   const InspectorFieldControl({
     super.key,
     required this.field,
     required this.onChanged,
+    this.singleLine = false,
   });
 
   final InspectorField field;
 
   /// Called with a value of the type [field] holds.
   final ValueChanged<Object?> onChanged;
+
+  /// Whether a palette keeps to one line instead of wrapping.
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) => switch (field) {
@@ -91,24 +110,13 @@ class InspectorFieldControl extends StatelessWidget {
     return ColorRow(
       presets: colors,
       names: [for (final item in presets) item.name],
-      activePresetIndex: _activeIndex(colors, _shownColor(field, brightness)),
+      activePresetIndex: _activeIndex(
+        colors,
+        shownInspectorColor(field, brightness),
+      ),
       onPresetSelected: (index) => onChanged(colors[index]),
+      singleLine: singleLine,
     );
-  }
-
-  /// The color as the canvas draws it, or null when the values are mixed.
-  Color? _shownColor(InspectorColorField field, Brightness brightness) {
-    if (field.isMixed) return null;
-    return switch (field.preset) {
-      InspectorColorPreset.stroke => resolveDocumentStrokeColor(
-        field.activeValue,
-        brightness,
-      ),
-      InspectorColorPreset.fill => resolveDocumentFillColor(
-        field.activeValue,
-        brightness,
-      ),
-    };
   }
 
   int? _activeIndex(List<Color> colors, Color? shown) {
