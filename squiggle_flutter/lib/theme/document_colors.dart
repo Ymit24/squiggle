@@ -6,6 +6,7 @@ export 'package:squiggle_flutter/models/stroke_width_preset.dart';
 /// Default colors for new canvas features (document content, not UI chrome).
 const defaultFeatureStrokeColor = Color(0xFFFFFFFF);
 const defaultFeatureFillColor = Color(0xFF000000);
+const blackPresetColor = Color(0xFF121418);
 const transparentFillColor = Color(0x00000000);
 const transparentStrokeColor = Color(0x00000000);
 
@@ -83,8 +84,8 @@ const darkStylePresets = <StylePreset>[
   ),
   StylePreset(
     name: 'Black',
-    strokeColor: Color(0xFF121418),
-    fillColor: Color(0xFF121418),
+    strokeColor: blackPresetColor,
+    fillColor: blackPresetColor,
   ),
 ];
 
@@ -98,8 +99,8 @@ const lightStylePresets = <StylePreset>[
   ),
   StylePreset(
     name: 'Black',
-    strokeColor: Color(0xFF121418),
-    fillColor: Color(0xFF121418),
+    strokeColor: blackPresetColor,
+    fillColor: blackPresetColor,
   ),
   StylePreset(
     name: 'Red',

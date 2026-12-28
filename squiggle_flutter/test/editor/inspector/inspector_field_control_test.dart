@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_control.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 
 /// Moves the control of [field] off its default value.
 Future<void> _operate(WidgetTester tester, InspectorField field) async {
-  final swatches = find.byType(StyleColorSwatch);
   await switch (field) {
     InspectorFillOpacityField() => tester.drag(
       find.byType(Slider),
       const Offset(-200, 0),
     ),
     // The last color is the default stroke, the first is none.
-    InspectorColorField() => tester.tap(swatches.first),
-    _ => tester.tap(swatches.last),
+    InspectorColorField() => tester.tap(find.byType(StyleColorSwatch).first),
+    _ => tester.tap(find.byType(InspectorOption).last),
   };
   await tester.pump();
 }
@@ -72,10 +72,10 @@ void main() {
 
     expect(
       [
-        for (final swatch in tester.widgetList<StyleColorSwatch>(
-          find.byType(StyleColorSwatch),
+        for (final option in tester.widgetList<InspectorOption>(
+          find.byType(InspectorOption),
         ))
-          swatch.isActive,
+          option.isActive,
       ],
       [for (final type in StrokeType.values) type == StrokeType.dotted],
     );

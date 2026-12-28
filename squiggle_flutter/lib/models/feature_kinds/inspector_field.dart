@@ -2,7 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/feature_kinds/inspector_group.dart';
 import 'package:squiggle_flutter/models/style_value_serialization.dart';
+
+export 'inspector_group.dart';
 
 part 'inspector_color_field.dart';
 part 'inspector_end_cap_field.dart';
@@ -19,12 +22,14 @@ sealed class InspectorField<T> {
   InspectorField({
     required this.fieldKey,
     required this.label,
+    required this.group,
     required this.values,
     required this.callbacks,
   });
 
   String fieldKey;
   String label;
+  InspectorGroup group;
 
   List<T> values;
   List<Function(T)> callbacks;
@@ -51,6 +56,8 @@ sealed class InspectorField<T> {
   void merge(InspectorField<T> other) {
     values.addAll(other.values);
     callbacks.addAll(other.callbacks);
+    // A color shared by a shape and a text is listed once, as a stroke.
+    if (other.group.index < group.index) group = other.group;
   }
 
   void apply(T value) {

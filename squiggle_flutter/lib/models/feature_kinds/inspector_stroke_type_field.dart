@@ -6,7 +6,11 @@ final class InspectorStrokeTypeField extends InspectorField<StrokeType> {
     required super.label,
     required StrokeType value,
     required ValueChanged<StrokeType> onTypeChanged,
-  }) : super(values: [value], callbacks: [onTypeChanged]);
+  }) : super(
+         group: InspectorGroup.stroke,
+         values: [value],
+         callbacks: [onTypeChanged],
+       );
 
   @override
   Object? encodeValue(StrokeType value) => value.name;

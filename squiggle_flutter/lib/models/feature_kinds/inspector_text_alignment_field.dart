@@ -7,7 +7,11 @@ final class InspectorVerticalTextAlignmentField
     required super.label,
     required TextVerticalAlignment value,
     required ValueChanged<TextVerticalAlignment> onTextAlignChanged,
-  }) : super(values: [value], callbacks: [onTextAlignChanged]);
+  }) : super(
+         group: InspectorGroup.text,
+         values: [value],
+         callbacks: [onTextAlignChanged],
+       );
 
   @override
   Object? encodeValue(TextVerticalAlignment value) => value.name;
@@ -24,7 +28,11 @@ final class InspectorHorizontalTextAlignmentField
     required super.label,
     required TextHorizontalAlignment value,
     required ValueChanged<TextHorizontalAlignment> onTextAlignChanged,
-  }) : super(values: [value], callbacks: [onTextAlignChanged]);
+  }) : super(
+         group: InspectorGroup.text,
+         values: [value],
+         callbacks: [onTextAlignChanged],
+       );
 
   @override
   Object? encodeValue(TextHorizontalAlignment value) => value.name;

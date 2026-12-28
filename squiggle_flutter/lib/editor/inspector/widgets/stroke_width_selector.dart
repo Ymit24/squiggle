@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
 import 'package:squiggle_flutter/models/stroke_width_preset.dart';
-import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
-/// Icon bar height in the width picker (not the canvas stroke width).
+/// Sample bar height in the width picker (not the canvas stroke width).
 double _previewBarHeight(StrokeWidthPreset preset) => switch (preset) {
-  StrokeWidthPreset.thin => 2,
-  StrokeWidthPreset.medium => 5,
-  StrokeWidthPreset.thick => 9,
+  StrokeWidthPreset.thin => 1.5,
+  StrokeWidthPreset.medium => 3.5,
+  StrokeWidthPreset.thick => 6,
 };
 
 class StrokeWidthSelector extends StatelessWidget {
@@ -16,74 +15,29 @@ class StrokeWidthSelector extends StatelessWidget {
     required this.activePreset,
     required this.isMixed,
     required this.onPresetSelected,
-    this.enabled = true,
   });
 
   final StrokeWidthPreset? activePreset;
   final bool isMixed;
   final ValueChanged<StrokeWidthPreset> onPresetSelected;
-  final bool enabled;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-    final presets = StrokeWidthPreset.values;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: theme.spacing.swatchGap,
-      children: [
-        for (final preset in presets)
-          StyleColorSwatch(
-            color: theme.colors.base,
-            tooltip: switch (preset) {
-              StrokeWidthPreset.thin => 'Thin',
-              StrokeWidthPreset.medium => 'Medium',
-              StrokeWidthPreset.thick => 'Thick',
-            },
-            isActive: !isMixed && activePreset == preset,
-            enabled: enabled,
-            onPressed: () => onPresetSelected(preset),
-            overlay: CustomPaint(
-              painter: _StrokeWidthPreviewPainter(
-                barHeight: _previewBarHeight(preset),
-                color: !isMixed && activePreset == preset
-                    ? theme.colors.text
-                    : theme.colors.subtext0,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _StrokeWidthPreviewPainter extends CustomPainter {
-  const _StrokeWidthPreviewPainter({
-    required this.barHeight,
-    required this.color,
-  });
-
-  final double barHeight;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final barWidth = size.width * 0.52;
-    final rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height / 2),
-        width: barWidth,
-        height: barHeight,
+  Widget build(BuildContext context) => InspectorSegments(
+    options: StrokeWidthPreset.values,
+    active: isMixed ? null : activePreset,
+    tooltipFor: (preset) => switch (preset) {
+      StrokeWidthPreset.thin => 'Thin',
+      StrokeWidthPreset.medium => 'Medium',
+      StrokeWidthPreset.thick => 'Thick',
+    },
+    onSelected: onPresetSelected,
+    builder: (preset, color) => Container(
+      width: 16,
+      height: _previewBarHeight(preset),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(1),
       ),
-      Radius.circular(barHeight / 2),
-    );
-    canvas.drawRRect(rect, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _StrokeWidthPreviewPainter oldDelegate) {
-    return oldDelegate.barHeight != barHeight || oldDelegate.color != color;
-  }
+    ),
+  );
 }

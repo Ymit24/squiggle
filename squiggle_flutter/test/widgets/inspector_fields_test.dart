@@ -4,8 +4,8 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/fill_opacity_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/fill_type_selector.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_fields.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_option.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/stroke_type_selector.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 
@@ -18,7 +18,7 @@ void main() {
 
   Finder swatches() => find.descendant(
     of: find.byType(StrokeTypeSelector),
-    matching: find.byType(StyleColorSwatch),
+    matching: find.byType(InspectorOption),
   );
 
   testWidgets(
@@ -50,7 +50,7 @@ void main() {
       expect(swatches(), findsNWidgets(3));
       expect(
         tester
-            .widgetList<StyleColorSwatch>(swatches())
+            .widgetList<InspectorOption>(swatches())
             .every((swatch) => !swatch.isActive),
         isTrue,
       );
@@ -61,10 +61,7 @@ void main() {
         StrokeType.dotted,
       ]);
       await pumpInspector();
-      expect(
-        tester.widget<StyleColorSwatch>(swatches().at(2)).isActive,
-        isTrue,
-      );
+      expect(tester.widget<InspectorOption>(swatches().at(2)).isActive, isTrue);
 
       context.undo();
       expect(types(), [StrokeType.solid, StrokeType.dotted, StrokeType.dashed]);
@@ -116,12 +113,12 @@ void main() {
       );
       final swatches = find.descendant(
         of: find.byType(FillTypeSelector),
-        matching: find.byType(StyleColorSwatch),
+        matching: find.byType(InspectorOption),
       );
       expect(swatches, findsNWidgets(3));
       expect(
         tester
-            .widgetList<StyleColorSwatch>(swatches)
+            .widgetList<InspectorOption>(swatches)
             .every((swatch) => !swatch.isActive),
         isTrue,
       );

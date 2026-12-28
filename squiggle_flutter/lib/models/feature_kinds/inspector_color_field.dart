@@ -7,6 +7,7 @@ final class InspectorColorField extends InspectorField<Color> {
   InspectorColorField({
     required super.fieldKey,
     required super.label,
+    super.group = InspectorGroup.stroke,
     required Color value,
     required ValueChanged<Color> onColorChanged,
     this.preset = InspectorColorPreset.stroke,

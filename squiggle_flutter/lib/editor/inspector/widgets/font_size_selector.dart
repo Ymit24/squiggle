@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
-import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/theme/squiggle_theme.dart';
-
-/// Preview label size in the font-size picker (not the canvas font size).
-double _previewFontSize(FontSizePreset preset) => switch (preset) {
-  FontSizePreset.small => 8,
-  FontSizePreset.medium => 11,
-  FontSizePreset.large => 15,
-};
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
+import 'package:squiggle_flutter/models/font_size_preset.dart';
 
 class FontSizeSelector extends StatelessWidget {
   const FontSizeSelector({
@@ -16,45 +8,26 @@ class FontSizeSelector extends StatelessWidget {
     required this.activePreset,
     required this.isMixed,
     required this.onPresetSelected,
-    this.enabled = true,
   });
 
   final FontSizePreset? activePreset;
   final bool isMixed;
   final ValueChanged<FontSizePreset> onPresetSelected;
-  final bool enabled;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-    final presets = FontSizePreset.values;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: theme.spacing.swatchGap,
-      children: [
-        for (final preset in presets)
-          StyleColorSwatch(
-            color: theme.colors.base,
-            tooltip: switch (preset) {
-              FontSizePreset.small => 'Small',
-              FontSizePreset.medium => 'Medium',
-              FontSizePreset.large => 'Large',
-            },
-            isActive: !isMixed && activePreset == preset,
-            enabled: enabled,
-            onPressed: () => onPresetSelected(preset),
-            overlay: Center(
-              child: Text(
-                'aA',
-                style: theme.typography.swatchOverlayLabel(
-                  isActive: !isMixed && activePreset == preset,
-                  fontSize: _previewFontSize(preset),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => InspectorSegments(
+    options: FontSizePreset.values,
+    active: isMixed ? null : activePreset,
+    tooltipFor: (preset) => switch (preset) {
+      FontSizePreset.small => 'Small',
+      FontSizePreset.medium => 'Medium',
+      FontSizePreset.large => 'Large',
+    },
+    onSelected: onPresetSelected,
+    builder: (preset, color) => Text(switch (preset) {
+      FontSizePreset.small => 'S',
+      FontSizePreset.medium => 'M',
+      FontSizePreset.large => 'L',
+    }, style: TextStyle(color: color, fontSize: 12, height: 1)),
+  );
 }

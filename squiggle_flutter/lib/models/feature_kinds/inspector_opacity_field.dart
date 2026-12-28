@@ -6,7 +6,11 @@ final class InspectorFillOpacityField extends InspectorField<double> {
     required super.label,
     required double value,
     required ValueChanged<double> onOpacityChanged,
-  }) : super(values: [value], callbacks: [onOpacityChanged]);
+  }) : super(
+         group: InspectorGroup.fill,
+         values: [value],
+         callbacks: [onOpacityChanged],
+       );
 
   @override
   Object? encodeValue(double value) => value;

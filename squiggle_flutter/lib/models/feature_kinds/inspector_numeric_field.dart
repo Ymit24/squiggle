@@ -6,7 +6,11 @@ final class InspectorWidthField extends InspectorField<double> {
     required super.label,
     required double value,
     required ValueChanged<double> onWidthChanged,
-  }) : super(values: [value], callbacks: [onWidthChanged]);
+  }) : super(
+         group: InspectorGroup.stroke,
+         values: [value],
+         callbacks: [onWidthChanged],
+       );
 
   @override
   Object? encodeValue(double value) => value;
@@ -21,7 +25,11 @@ final class InspectorFontSizeField extends InspectorField<double> {
     required super.label,
     required double value,
     required ValueChanged<double> onFontSizeChanged,
-  }) : super(values: [value], callbacks: [onFontSizeChanged]);
+  }) : super(
+         group: InspectorGroup.text,
+         values: [value],
+         callbacks: [onFontSizeChanged],
+       );
 
   @override
   Object? encodeValue(double value) => value;

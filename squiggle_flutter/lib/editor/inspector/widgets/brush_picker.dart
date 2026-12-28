@@ -3,6 +3,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_dropdown.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_name_dialog.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/delete_brush_dialog.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/theme.dart';
 import 'package:squiggle_flutter/widgets/squiggle_menu_item.dart';
@@ -29,104 +30,98 @@ class _BrushPickerState extends State<BrushPicker> {
     final theme = context.squiggleTheme;
     final editor = widget.editorContext;
     final brush = editor.brushes.active;
-    final width = theme.spacing.menuWidth;
+    const width = inspectorWidth;
     final buttonStyle = theme.menuItemStyle().copyWith(
-      minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
+      minimumSize: const WidgetStatePropertyAll(
+        Size(0, inspectorControlHeight),
+      ),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 6),
       ),
       side: WidgetStatePropertyAll(BorderSide(color: theme.colors.surface1)),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        const Text('Brush'),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: MenuAnchor(
-                controller: _picker,
-                consumeOutsideTap: false,
-                alignmentOffset: Offset(-theme.spacing.panelPadding, 2),
-                style: theme.menuStyle().copyWith(
-                  fixedSize: WidgetStatePropertyAll(Size.fromWidth(width)),
-                ),
-                menuChildren: [
-                  Focus(
-                    autofocus: true,
-                    child: BrushDropdown(
-                      brushes: editor.brushes,
-                      imageRepository: widget.imageRepository,
-                      onCreate: _create,
-                    ),
-                  ),
-                ],
-                builder: (context, controller, _) => TextButton(
-                  key: const ValueKey('brush-picker-trigger'),
-                  style: buttonStyle,
-                  onPressed: () {
-                    _actions.close();
-                    controller.isOpen ? controller.close() : controller.open();
-                  },
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          brush.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const Icon(Icons.expand_more, size: 16),
-                    ],
-                  ),
-                ),
-              ),
+        Expanded(
+          child: MenuAnchor(
+            controller: _picker,
+            consumeOutsideTap: false,
+            // Line the menu up with the panel's left edge.
+            alignmentOffset: Offset(-theme.spacing.panelPadding, 4),
+            style: theme.menuStyle().copyWith(
+              fixedSize: const WidgetStatePropertyAll(Size.fromWidth(width)),
             ),
-            if (!brush.isScratch) ...[
-              const SizedBox(width: 4),
-              MenuAnchor(
-                controller: _actions,
-                consumeOutsideTap: false,
-                style: theme.menuStyle(),
-                menuChildren: [
-                  Focus(
-                    autofocus: true,
-                    child: SquiggleMenuItem(
-                      label: 'Rename…',
-                      icon: Icons.edit_outlined,
-                      onPressed: _rename,
-                    ),
-                  ),
-                  SquiggleMenuItem(
-                    label: 'Delete brush',
-                    icon: Icons.delete_outline,
-                    danger: true,
-                    onPressed: _delete,
-                  ),
-                ],
-                builder: (context, controller, _) => Tooltip(
-                  message: 'Manage active brush',
-                  child: SizedBox(
-                    width: 28,
-                    child: TextButton(
-                      key: const ValueKey('brush-actions-trigger'),
-                      style: buttonStyle,
-                      onPressed: () {
-                        _picker.close();
-                        controller.isOpen
-                            ? controller.close()
-                            : controller.open();
-                      },
-                      child: const Icon(Icons.more_horiz, size: 18),
-                    ),
-                  ),
+            menuChildren: [
+              Focus(
+                autofocus: true,
+                child: BrushDropdown(
+                  brushes: editor.brushes,
+                  imageRepository: widget.imageRepository,
+                  onCreate: _create,
                 ),
               ),
             ],
-          ],
+            builder: (context, controller, _) => TextButton(
+              key: const ValueKey('brush-picker-trigger'),
+              style: buttonStyle,
+              onPressed: () {
+                _actions.close();
+                controller.isOpen ? controller.close() : controller.open();
+              },
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      brush.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 16),
+                ],
+              ),
+            ),
+          ),
         ),
+        if (!brush.isScratch) ...[
+          const SizedBox(width: 4),
+          MenuAnchor(
+            controller: _actions,
+            consumeOutsideTap: false,
+            style: theme.menuStyle(),
+            menuChildren: [
+              Focus(
+                autofocus: true,
+                child: SquiggleMenuItem(
+                  label: 'Rename…',
+                  icon: Icons.edit_outlined,
+                  onPressed: _rename,
+                ),
+              ),
+              SquiggleMenuItem(
+                label: 'Delete brush',
+                icon: Icons.delete_outline,
+                danger: true,
+                onPressed: _delete,
+              ),
+            ],
+            builder: (context, controller, _) => Tooltip(
+              message: 'Manage active brush',
+              child: SizedBox(
+                width: 28,
+                child: TextButton(
+                  key: const ValueKey('brush-actions-trigger'),
+                  style: buttonStyle,
+                  onPressed: () {
+                    _picker.close();
+                    controller.isOpen ? controller.close() : controller.open();
+                  },
+                  child: const Icon(Icons.more_horiz, size: 18),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

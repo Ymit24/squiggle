@@ -6,7 +6,11 @@ final class InspectorFillTypeField extends InspectorField<FillType> {
     required super.label,
     required FillType value,
     required ValueChanged<FillType> onTypeChanged,
-  }) : super(values: [value], callbacks: [onTypeChanged]);
+  }) : super(
+         group: InspectorGroup.fill,
+         values: [value],
+         callbacks: [onTypeChanged],
+       );
 
   @override
   Object? encodeValue(FillType value) => value.name;

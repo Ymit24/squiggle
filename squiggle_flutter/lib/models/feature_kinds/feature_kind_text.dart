@@ -186,22 +186,22 @@ final class FeatureKindText extends FeatureKind
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
     return [
-      strokeColorField,
-      InspectorHorizontalTextAlignmentField(
-        fieldKey: 'horizontalAlignment',
-        label: 'Horizontal Alignment',
-        value: horizontalAlignment,
-        onTextAlignChanged: (value) {
-          horizontalAlignment = value;
-          _refit(feature);
-        },
-      ),
+      strokeColorField..group = InspectorGroup.text,
       InspectorFontSizeField(
         fieldKey: 'fontSize',
         label: 'Font Size',
         value: fontSize,
         onFontSizeChanged: (value) {
           fontSize = value;
+          _refit(feature);
+        },
+      ),
+      InspectorHorizontalTextAlignmentField(
+        fieldKey: 'horizontalAlignment',
+        label: 'Horizontal Alignment',
+        value: horizontalAlignment,
+        onTextAlignChanged: (value) {
+          horizontalAlignment = value;
           _refit(feature);
         },
       ),

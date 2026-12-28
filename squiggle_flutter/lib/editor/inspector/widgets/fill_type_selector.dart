@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/style_color_swatch.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
 import 'package:squiggle_flutter/models/fill_type.dart';
 import 'package:squiggle_flutter/painting/fill_painter.dart';
-import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 class FillTypeSelector extends StatelessWidget {
   const FillTypeSelector({
@@ -10,44 +9,27 @@ class FillTypeSelector extends StatelessWidget {
     required this.activeType,
     required this.isMixed,
     required this.onTypeSelected,
-    this.enabled = true,
   });
 
   final FillType? activeType;
   final bool isMixed;
   final ValueChanged<FillType> onTypeSelected;
-  final bool enabled;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: theme.spacing.swatchGap,
-      children: [
-        for (final type in FillType.values)
-          StyleColorSwatch(
-            color: theme.colors.base,
-            tooltip: switch (type) {
-              FillType.solid => 'Solid',
-              FillType.lines => 'Lines',
-              FillType.crosshatch => 'Crosshatch',
-            },
-            isActive: !isMixed && activeType == type,
-            enabled: enabled,
-            onPressed: () => onTypeSelected(type),
-            overlay: CustomPaint(
-              painter: _FillTypePreviewPainter(
-                type: type,
-                color: !isMixed && activeType == type
-                    ? theme.colors.text
-                    : theme.colors.subtext0,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => InspectorSegments(
+    options: FillType.values,
+    active: isMixed ? null : activeType,
+    tooltipFor: (type) => switch (type) {
+      FillType.solid => 'Solid',
+      FillType.lines => 'Lines',
+      FillType.crosshatch => 'Crosshatch',
+    },
+    onSelected: onTypeSelected,
+    builder: (type, color) => CustomPaint(
+      size: const Size.square(14),
+      painter: _FillTypePreviewPainter(type: type, color: color),
+    ),
+  );
 }
 
 class _FillTypePreviewPainter extends CustomPainter {
@@ -58,20 +40,23 @@ class _FillTypePreviewPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final box = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.5),
+      const Radius.circular(2),
+    );
     paintFill(
       canvas,
-      Path()..addRect(
-        Rect.fromLTWH(
-          size.width * 0.2,
-          size.height * 0.2,
-          size.width * 0.6,
-          size.height * 0.6,
-        ),
-      ),
+      Path()..addRRect(box),
       Paint()..color = color,
       type,
-      spacing: 5,
+      spacing: 4,
       lineWidth: 1,
+    );
+    canvas.drawRRect(
+      box,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke,
     );
   }
 

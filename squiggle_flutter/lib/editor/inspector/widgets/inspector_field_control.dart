@@ -26,7 +26,7 @@ class InspectorFieldControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (field) {
-    InspectorColorField(:final preset) => _colorRow(context, preset),
+    final InspectorColorField field => _colorRow(context, field),
     InspectorFillTypeField(:final activeValue, :final isMixed) =>
       FillTypeSelector(
         activeType: activeValue,
@@ -78,11 +78,12 @@ class InspectorFieldControl extends StatelessWidget {
       ),
   };
 
-  Widget _colorRow(BuildContext context, InspectorColorPreset preset) {
-    final presets = stylePresetsFor(Theme.of(context).brightness);
+  Widget _colorRow(BuildContext context, InspectorColorField field) {
+    final brightness = Theme.of(context).brightness;
+    final presets = stylePresetsFor(brightness);
     final colors = [
       for (final item in presets)
-        switch (preset) {
+        switch (field.preset) {
           InspectorColorPreset.stroke => item.strokeColor,
           InspectorColorPreset.fill => item.fillColor,
         },
@@ -90,9 +91,34 @@ class InspectorFieldControl extends StatelessWidget {
     return ColorRow(
       presets: colors,
       names: [for (final item in presets) item.name],
-      activePresetIndex: null,
-      noneEnabled: true,
+      activePresetIndex: _activeIndex(colors, _shownColor(field, brightness)),
       onPresetSelected: (index) => onChanged(colors[index]),
     );
+  }
+
+  /// The color as the canvas draws it, or null when the values are mixed.
+  Color? _shownColor(InspectorColorField field, Brightness brightness) {
+    if (field.isMixed) return null;
+    return switch (field.preset) {
+      InspectorColorPreset.stroke => resolveDocumentStrokeColor(
+        field.activeValue,
+        brightness,
+      ),
+      InspectorColorPreset.fill => resolveDocumentFillColor(
+        field.activeValue,
+        brightness,
+      ),
+    };
+  }
+
+  int? _activeIndex(List<Color> colors, Color? shown) {
+    if (shown == null) return null;
+    if (shown.a == 0) return 0;
+    final opaque = shown.withValues(alpha: 1);
+    // New shapes are filled with pure black, which is not in the palette.
+    final index = colors.indexOf(
+      opaque == defaultFeatureFillColor ? blackPresetColor : opaque,
+    );
+    return index < 0 ? null : index;
   }
 }

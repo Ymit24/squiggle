@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_section.dart';
 import 'package:squiggle_flutter/editor/inspector/inspector_sections.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/divided_column.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/resolved_selection.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
@@ -18,7 +20,6 @@ class InspectorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.squiggleTheme;
-    final spacing = theme.spacing;
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -36,17 +37,16 @@ class InspectorPanel extends StatelessWidget {
         if (shown.isEmpty) return const SizedBox.shrink();
 
         return SizedBox(
-          width: spacing.menuWidth,
+          width: inspectorWidth,
           child: DecoratedBox(
             decoration: theme.decorations.floatingPanel(),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(theme.radii.floatingPanel),
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(spacing.panelPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: spacing.panelSectionSpacing,
+                padding: EdgeInsets.symmetric(
+                  horizontal: theme.spacing.panelPadding,
+                ),
+                child: DividedColumn(
                   children: [
                     for (final section in shown)
                       section.build(context, editorContext, selection),

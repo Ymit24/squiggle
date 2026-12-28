@@ -7,7 +7,11 @@ final class InspectorEndCapField extends InspectorField<LineEndCap> {
     required this.isStart,
     required LineEndCap value,
     required ValueChanged<LineEndCap> onEndCapChanged,
-  }) : super(values: [value], callbacks: [onEndCapChanged]);
+  }) : super(
+         group: InspectorGroup.ends,
+         values: [value],
+         callbacks: [onEndCapChanged],
+       );
   final bool isStart;
   @override
   Object? encodeValue(LineEndCap value) => value.name;

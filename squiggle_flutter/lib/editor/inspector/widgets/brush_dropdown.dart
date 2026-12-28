@@ -41,7 +41,7 @@ class BrushDropdown extends StatelessWidget {
         return SizedBox(
           // Explicit dimensions keep the viewport out of MenuAnchor's
           // intrinsic measurement. Only the profile list scrolls.
-          width: spacing.menuWidth - spacing.menuPadding * 2,
+          width: inspectorWidth - spacing.menuPadding * 2,
           height: math.min(
             availableHeight,
             profiles.length * brushEntryHeight +

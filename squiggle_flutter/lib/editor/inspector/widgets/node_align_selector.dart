@@ -1,50 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:squiggle_flutter/editor/inspector/widgets/layout_swatch.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_segments.dart';
 import 'package:squiggle_flutter/models/node_layout.dart';
-import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
+/// One-click alignment actions in equal widths.
 class NodeAlignSelector extends StatelessWidget {
   const NodeAlignSelector({super.key, required this.onAlign});
 
   final ValueChanged<NodeAlignment> onAlign;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = context.squiggleTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildAlignmentRow(theme.spacing.swatchGap, [
-          NodeAlignment.left,
-          NodeAlignment.centerHorizontal,
-          NodeAlignment.right,
-        ]),
-        SizedBox(height: theme.spacing.swatchGap),
-        _buildAlignmentRow(theme.spacing.swatchGap, [
-          NodeAlignment.top,
-          NodeAlignment.centerVertical,
-          NodeAlignment.bottom,
-        ]),
-      ],
-    );
-  }
-
-  Widget _buildAlignmentRow(double swatchGap, List<NodeAlignment> alignments) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: swatchGap,
-      children: [
-        for (final alignment in alignments)
-          LayoutSwatch(
-            icon: _alignmentIcon(alignment),
-            tooltip: _alignmentTooltip(alignment),
-            onPressed: () => onAlign(alignment),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => InspectorSegments.actions(
+    options: NodeAlignment.values,
+    tooltipFor: _alignmentTooltip,
+    onSelected: onAlign,
+    builder: (alignment, color) =>
+        Icon(_alignmentIcon(alignment), size: 16, color: color),
+  );
 }
 
 IconData _alignmentIcon(NodeAlignment alignment) => switch (alignment) {
