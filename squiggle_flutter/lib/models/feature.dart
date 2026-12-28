@@ -1,9 +1,9 @@
 import 'package:data_models/data_models.dart' as data;
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/models/feature_kinds/feature_kind.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 
 export 'feature_kinds/feature_kind.dart';
 export 'feature_kinds/fill_color_capable.dart';
@@ -124,13 +124,9 @@ class Feature extends Node {
   );
 
   @override
-  void paint(
-    Canvas canvas,
-    ImageRepository imageRepository,
-    Brightness brightness,
-  ) {
+  void paint(Canvas canvas, ImageSource images, Brightness brightness) {
     if (rotation == 0) {
-      return kind.paint(this, canvas, imageRepository, brightness);
+      return kind.paint(this, canvas, images, brightness);
     }
     final center = this.center();
     canvas
@@ -138,7 +134,7 @@ class Feature extends Node {
       ..translate(center.dx, center.dy)
       ..rotate(rotation)
       ..translate(-center.dx, -center.dy);
-    kind.paint(this, canvas, imageRepository, brightness);
+    kind.paint(this, canvas, images, brightness);
     canvas.restore();
   }
 }

@@ -162,7 +162,7 @@ final class FeatureKindText extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository,
+    ImageSource images,
     Brightness brightness,
   ) {
     if (feature.hideLabel) return;
