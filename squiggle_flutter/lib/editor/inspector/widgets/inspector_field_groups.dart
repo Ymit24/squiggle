@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_field_reset_button.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/divided_column.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_control.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_titled_group.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/metrics.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/text_position_selector.dart';
@@ -37,7 +38,7 @@ class InspectorFieldGroups extends StatelessWidget {
             InspectorTitledGroup(
               label: group.label,
               action: _buildReset(fields),
-              child: _buildControls(context, fields),
+              child: _buildControls(fields),
             ),
       ],
     );
@@ -53,8 +54,8 @@ class InspectorFieldGroups extends StatelessWidget {
   }
 
   /// Full-width controls get a row each; neighbouring half-width ones pair up.
-  Widget _buildControls(BuildContext context, List<InspectorField> fields) {
-    final controls = _controls(context, fields);
+  Widget _buildControls(List<InspectorField> fields) {
+    final controls = _controls(fields);
     final rows = controls.splitBetween((a, b) => !(a.isHalf && b.isHalf));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,10 +78,7 @@ class InspectorFieldGroups extends StatelessWidget {
     );
   }
 
-  List<({Widget widget, bool isHalf})> _controls(
-    BuildContext context,
-    List<InspectorField> fields,
-  ) {
+  List<({Widget widget, bool isHalf})> _controls(List<InspectorField> fields) {
     final vertical = fields
         .whereType<InspectorVerticalTextAlignmentField>()
         .firstOrNull;
@@ -91,7 +89,7 @@ class InspectorFieldGroups extends StatelessWidget {
     return [
       for (final field in fields)
         if (!hasPosition || (field != vertical && field != horizontal))
-          (widget: _buildField(context, field), isHalf: field.isHalfWidth),
+          (widget: _buildField(field), isHalf: _isHalfWidth(field)),
       if (hasPosition)
         (
           widget: TextPositionSelector(
@@ -104,10 +102,21 @@ class InspectorFieldGroups extends StatelessWidget {
     ];
   }
 
-  Widget _buildField(BuildContext context, InspectorField field) => Semantics(
+  /// Whether the control is narrow enough to share its row with another.
+  bool _isHalfWidth(InspectorField field) => switch (field) {
+    InspectorColorField() ||
+    InspectorFillTypeField() ||
+    InspectorFillOpacityField() => false,
+    _ => true,
+  };
+
+  Widget _buildField(InspectorField field) => Semantics(
     container: true,
     explicitChildNodes: true,
     label: field.label,
-    child: field.build(context, (dynamic value) => onChanged({field: value})),
+    child: InspectorFieldControl(
+      field: field,
+      onChanged: (value) => onChanged({field: value}),
+    ),
   );
 }

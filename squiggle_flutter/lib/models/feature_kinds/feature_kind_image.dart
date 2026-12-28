@@ -40,11 +40,11 @@ final class FeatureKindImage extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageSource images,
+    Brightness brightness,
+  ) {
     final bounds = feature.bounds();
-    final image = imageRepository.getCached(imageId);
+    final image = images.getCached(imageId);
     if (image != null) {
       canvas.drawImageRect(
         image,
@@ -53,7 +53,7 @@ final class FeatureKindImage extends FeatureKind
         Paint()..filterQuality = FilterQuality.medium,
       );
     } else {
-      imageRepository.requestImage(imageId);
+      images.requestImage(imageId);
       canvas.drawRect(bounds, Paint()..color = SquiggleColors.surface1);
     }
 
@@ -61,7 +61,7 @@ final class FeatureKindImage extends FeatureKind
       canvas.drawRect(
         bounds,
         Paint()
-          ..color = strokeColor
+          ..color = resolveDocumentStrokeColor(strokeColor, brightness)
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth,
       );
@@ -70,17 +70,7 @@ final class FeatureKindImage extends FeatureKind
 
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) => [
-    InspectorColorField(
-      fieldKey: 'strokeColor',
-      label: 'Stroke Color',
-      value: strokeColor,
-      onColorChanged: (color) => strokeColor = color,
-    ),
-    InspectorWidthField(
-      fieldKey: 'strokeWidth',
-      label: 'Stroke Width',
-      value: strokeWidth,
-      onWidthChanged: (width) => strokeWidth = width,
-    ),
+    strokeColorField,
+    strokeWidthField,
   ];
 }

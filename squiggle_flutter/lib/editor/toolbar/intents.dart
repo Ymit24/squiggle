@@ -1,5 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/editor/layer_order_commands.dart';
+import 'package:squiggle_flutter/editor/toolbar/tool_descriptor.dart';
+
+class ActivateToolIntent extends Intent {
+  const ActivateToolIntent(this.tool);
+
+  final ToolDescriptor tool;
+}
 
 class ActivateBrushIntent extends Intent {
   const ActivateBrushIntent(this.index);
@@ -13,32 +20,8 @@ class ReorderSelectedNodesIntent extends Intent {
   final LayerOrder action;
 }
 
-class ActivateSelectToolIntent extends Intent {
-  const ActivateSelectToolIntent();
-}
-
-class ActivatePanToolIntent extends Intent {
-  const ActivatePanToolIntent();
-}
-
 class ToggleToolLockIntent extends Intent {
   const ToggleToolLockIntent();
-}
-
-class ActivateCreateRectToolIntent extends Intent {
-  const ActivateCreateRectToolIntent();
-}
-
-class ActivateCreateCircleToolIntent extends Intent {
-  const ActivateCreateCircleToolIntent();
-}
-
-class ActivateCreateLineToolIntent extends Intent {
-  const ActivateCreateLineToolIntent();
-}
-
-class ActivateCreateTextToolIntent extends Intent {
-  const ActivateCreateTextToolIntent();
 }
 
 class DeleteSelectedFeaturesIntent extends Intent {

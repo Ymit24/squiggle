@@ -33,7 +33,10 @@ class DocumentSession {
       DocumentSession(
         brushes: raw.brushes.map(BrushProfile.fromDataModel),
         activeBrushId: raw.activeBrushId,
-        camera: Camera.fromDataModel(raw.camera),
+        camera: switch (raw.camera) {
+          final view? => Camera.fromDataModel(view),
+          null => null,
+        },
       );
 
   static const maxBrushes = 9;

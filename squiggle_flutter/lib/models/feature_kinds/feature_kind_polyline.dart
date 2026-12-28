@@ -249,9 +249,9 @@ final class FeatureKindPolyline extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageSource images,
+    Brightness brightness,
+  ) {
     if (localPoints.length < 2) {
       return;
     }
@@ -278,7 +278,7 @@ final class FeatureKindPolyline extends FeatureKind
           ..strokeCap = StrokeCap.round,
         strokeType,
       );
-      if (_hasArrows) _paintArrowHeads(canvas, feature);
+      if (_hasArrows) _paintArrowHeads(canvas, feature, brightness);
     }
   }
 
@@ -289,45 +289,10 @@ final class FeatureKindPolyline extends FeatureKind
     final showsFill = feature == null || isClosed;
     final showsEndCaps = feature == null || !isClosed;
     return [
-      InspectorColorField(
-        fieldKey: 'strokeColor',
-        label: 'Stroke Color',
-        value: strokeColor,
-        onColorChanged: (color) {
-          strokeColor = color;
-        },
-      ),
-      InspectorStrokeTypeField(
-        fieldKey: 'strokeType',
-        label: 'Stroke Type',
-        value: strokeType,
-        onTypeChanged: (type) => strokeType = type,
-      ),
-      InspectorWidthField(
-        fieldKey: 'strokeWidth',
-        label: 'Stroke Width',
-        value: strokeWidth,
-        onWidthChanged: (width) {
-          strokeWidth = width;
-        },
-      ),
-      if (showsFill) ...[
-        InspectorColorField(
-          fieldKey: 'fillColor',
-          label: 'Fill Color',
-          group: InspectorGroup.fill,
-          value: fillColor,
-          preset: InspectorColorPreset.fill,
-          onColorChanged: (color) => fillColor = color,
-        ),
-        InspectorFillTypeField(
-          fieldKey: 'fillType',
-          label: 'Fill Type',
-          value: fillType,
-          onTypeChanged: (type) => fillType = type,
-        ),
-        _fillOpacityField(this),
-      ],
+      strokeColorField,
+      strokeTypeField,
+      strokeWidthField,
+      if (showsFill) ...[fillColorField, fillTypeField, fillOpacityField],
       if (showsEndCaps) ...[
         InspectorEndCapField(
           fieldKey: 'startEndCap',
@@ -446,10 +411,12 @@ final class FeatureKindPolyline extends FeatureKind
     return from + delta / delta.distance * math.min(distance, delta.distance);
   }
 
-  void _paintArrowHeads(Canvas canvas, Feature feature) {
+  void _paintArrowHeads(Canvas canvas, Feature feature, Brightness brightness) {
     final points = worldPoints(feature.origin, localPoints);
+    final paint = Paint()
+      ..color = resolveDocumentStrokeColor(strokeColor, brightness);
     for (final arrow in _arrowPaths(points)) {
-      canvas.drawPath(arrow, Paint()..color = strokeColor);
+      canvas.drawPath(arrow, paint);
     }
   }
 }

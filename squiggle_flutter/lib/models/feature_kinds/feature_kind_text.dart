@@ -162,12 +162,18 @@ final class FeatureKindText extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageSource images,
+    Brightness brightness,
+  ) {
     if (feature.hideLabel) return;
-    labelLayout(feature).paint(canvas, label, clipToBounds: false);
+    labelLayout(
+      feature,
+    ).paint(canvas, label, color: labelColor(brightness), clipToBounds: false);
   }
+
+  @override
+  Color labelColor(Brightness brightness) =>
+      resolveDocumentStrokeColor(strokeColor, brightness);
 
   @override
   LabelLayout labelLayout(Feature feature) => _layoutIn(feature.bounds());
@@ -180,15 +186,7 @@ final class FeatureKindText extends FeatureKind
   @override
   Iterable<InspectorField> buildInspectorFields({Feature? feature}) {
     return [
-      InspectorColorField(
-        fieldKey: 'strokeColor',
-        label: 'Stroke Color',
-        group: InspectorGroup.text,
-        value: strokeColor,
-        onColorChanged: (color) {
-          strokeColor = color;
-        },
-      ),
+      strokeColorField..group = InspectorGroup.text,
       InspectorFontSizeField(
         fieldKey: 'fontSize',
         label: 'Font Size',
@@ -272,7 +270,6 @@ final class FeatureKindText extends FeatureKind
   LabelLayout _layoutIn(Rect bounds) => LabelLayout(
     bounds: bounds,
     fontSize: fontSize,
-    color: strokeColor,
     horizontalAlignment: horizontalAlignment,
     verticalAlignment: TextVerticalAlignment.top,
   );
