@@ -33,6 +33,34 @@ void main() {
       expect(await second.appStateDao.activeDocumentId(), 'doc-1');
     });
 
+    test('upgrades a version 3 database and keeps documents', () async {
+      final directory = await Directory.systemTemp.createTemp('squiggle_db_');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/squiggle.sqlite');
+
+      final old = openAppDatabaseFile(file);
+      final info = await old.documentsDao.create(name: 'Old');
+      for (final statement in [
+        'DROP TABLE document_views',
+        'ALTER TABLE document_metadata ADD COLUMN preview_png BLOB NULL',
+        'PRAGMA user_version = 3',
+      ]) {
+        await old.customStatement(statement);
+      }
+      await old.close();
+
+      final upgraded = openAppDatabaseFile(file);
+      addTearDown(upgraded.close);
+      final stored = await upgraded.documentsDao.load(info.id);
+      expect(stored!.name, 'Old');
+      expect(stored.session.camera, isNull);
+      await upgraded.documentsDao.save(info.id, stored);
+      final schema = await upgraded
+          .customSelect("SELECT group_concat(sql) AS s FROM sqlite_master")
+          .getSingle();
+      expect(schema.read<String>('s'), isNot(contains('preview')));
+    });
+
     test('seeds grid-lines-visible preference to lines on create', () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);

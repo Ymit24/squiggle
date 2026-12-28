@@ -54,8 +54,9 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
-    _previewFeature?.paint(canvas, imageRepository);
+    _previewFeature?.paint(canvas, imageRepository, brightness);
     ends.paint(canvas, camera);
   }
 
@@ -76,7 +77,7 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
   }
 
   @override
-  bool onPointerDown(
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -89,11 +90,10 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
       camera,
       modifiers: modifiers,
     );
-    return true;
   }
 
   @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -106,11 +106,10 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
       camera,
       modifiers: modifiers,
     );
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -123,21 +122,19 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
       camera,
       modifiers: modifiers,
     );
-    return true;
   }
 
   @override
-  bool onDoubleClick(
+  void onDoubleClick(
     EditorContext context,
     Offset worldPosition,
     Camera camera,
   ) {
     _activeInteractionState.onDoubleClick(context, worldPosition, camera);
-    return true;
   }
 
   @override
-  bool onPointerHover(
+  void onPointerHover(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -150,7 +147,6 @@ class CreateLineTool extends Tool implements DrawingTool, BrushPreviewTool {
       camera,
       modifiers: modifiers,
     );
-    return true;
   }
 
   @override

@@ -48,9 +48,10 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
     if (_state case _Dragging(:final feature)) {
-      feature.paint(canvas, imageRepository);
+      feature.paint(canvas, imageRepository, brightness);
     }
   }
 
@@ -63,15 +64,7 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
   }
 
   @override
-  bool onPointerDown(
-    EditorContext context,
-    Offset worldPosition,
-    Camera camera, {
-    required PointerModifiers modifiers,
-  }) => true;
-
-  @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -91,11 +84,10 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
           _boundsFromDrag(start, worldPosition, modifiers: modifiers),
         );
     }
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
@@ -109,7 +101,6 @@ class CreateFeatureTool extends Tool implements DrawingTool, BrushPreviewTool {
       _state = const _Idle();
       context.resetToSelectTool();
     }
-    return true;
   }
 
   Feature _buildFeature(EditorContext context, Rect bounds) {

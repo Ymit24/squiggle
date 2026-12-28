@@ -5,10 +5,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
-import 'package:squiggle_flutter/editor/fling_controller.dart';
 import 'package:squiggle_flutter/editor/toolbar/toolbar.dart';
+import 'package:squiggle_flutter/editor/viewport_controller.dart';
+import 'package:squiggle_flutter/editor/widgets/canvas_gesture.dart';
+import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
-import 'package:squiggle_flutter/editor/widgets/pointer_record.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
@@ -38,23 +39,19 @@ class EditorInteractions extends StatefulWidget {
   State<EditorInteractions> createState() => _EditorInteractionsState();
 }
 
-class _EditorInteractionsState extends State<EditorInteractions>
-    with SingleTickerProviderStateMixin {
-  late final FlingController _flingController;
+class _EditorInteractionsState extends State<EditorInteractions> {
+  CanvasGesture _gesture = const NoGesture();
 
-  PointerRecord? lastPointerRecord;
+  /// The last primary click, which the next one can turn into a double-click.
+  PointerUpEvent? _lastClick;
 
   static const _pinchScaleThreshold = 0.02;
+  static const _doubleClickDistance = 10.0;
   static const _secondaryDragThreshold = 5.0;
 
   double _initialZoom = 1.0;
   Offset _initialLocation = Offset.zero;
   Offset? _pointerInCanvas;
-  int? _pointerDownButtons;
-  bool _isPrimaryDragging = false;
-
-  Offset? _secondaryPointerDownAt;
-  bool _isSecondaryDragging = false;
   bool _panZoomHadSignificantPinch = false;
 
   VelocityTracker _panVelocityTracker = VelocityTracker.withKind(
@@ -63,7 +60,9 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   PointerClaims get _claims => widget.pointerClaims;
 
-  Camera get _camera => widget.context.camera;
+  ViewportController get _viewport => widget.context.viewport;
+
+  Camera get _camera => _viewport.camera;
 
   PointerModifiers get _modifiers {
     final keyboard = HardwareKeyboard.instance;
@@ -75,16 +74,8 @@ class _EditorInteractionsState extends State<EditorInteractions>
   }
 
   @override
-  void initState() {
-    super.initState();
-    _flingController = FlingController(vsync: this, onPan: _onFlingPan);
-    widget.context.attachViewportMotionCanceller(_flingController.stop);
-  }
-
-  @override
   void dispose() {
-    widget.context.detachViewportMotionCanceller(_flingController.stop);
-    _flingController.dispose();
+    _viewport.stopMotion();
     super.dispose();
   }
 
@@ -92,55 +83,13 @@ class _EditorInteractionsState extends State<EditorInteractions>
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) {
-        if (_claims.isClaimed(event)) return;
-        _pointerDownButtons = event.buttons;
-
-        if (event.buttons == kPrimaryButton) {
-          _onLeftPointerDown(event);
-        } else if (event.buttons == kSecondaryButton) {
-          _onRightPointerDown(event);
-        }
-      },
-      onPointerMove: (event) {
-        if (_claims.isClaimed(event)) return;
-        // TODO: This sucks for state machine
-        if (_isPrimaryDragging) {
-          _onLeftPointerUpdate(event);
-        } else if (_secondaryPointerDownAt != null) {
-          _onRightPointerUpdate(event);
-        }
-      },
+      onPointerDown: _onPointerDown,
+      onPointerMove: _onPointerMove,
       onPointerHover: _onPointerHover,
-      onPointerUp: (event) {
-        if (_claims.isClaimed(event)) {
-          _claims.release(event);
-          return;
-        }
-        // TODO: This sucks for state machine
-        if (_isPrimaryDragging) {
-          _onLeftPointerUp(event);
-        } else if (_secondaryPointerDownAt != null) {
-          _onRightPointerUp(context, event);
-        }
-
-        _checkForDoubleClick(event);
-      },
-      onPointerCancel: (event) {
-        if (_claims.isClaimed(event)) {
-          _claims.release(event);
-          return;
-        }
-        // TODO: This sucks for state machine
-        _pointerDownButtons = null;
-        if (_isPrimaryDragging) {
-          _onLeftPointerCancel(event);
-        } else if (_secondaryPointerDownAt != null) {
-          _onRightPointerCancel(event);
-        }
-      },
+      onPointerUp: _onPointerUp,
+      onPointerCancel: _onPointerCancel,
       onPointerPanZoomStart: (event) {
-        _flingController.stop();
+        _viewport.stopMotion();
         _panVelocityTracker = VelocityTracker.withKind(
           PointerDeviceKind.trackpad,
         );
@@ -153,13 +102,76 @@ class _EditorInteractionsState extends State<EditorInteractions>
         if (_panZoomHadSignificantPinch) return;
         final velocity = _panVelocityTracker.getVelocity().pixelsPerSecond;
         if (velocity.distance < kMinFlingVelocity) return;
-        _flingController.fling(velocity);
+        _viewport.fling(velocity);
       },
       onPointerSignal: _onPointerSignal,
       onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
       child: widget.child,
     );
   }
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (_claims.isClaimed(event)) return;
+    if (event.buttons != kPrimaryButton) _lastClick = null;
+
+    switch (event.buttons) {
+      case kPrimaryButton:
+        _onLeftPointerDown(event);
+      case kSecondaryButton when _gesture is! ToolGesture:
+        _onRightPointerDown(event);
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (_claims.isClaimed(event)) return;
+
+    switch (_gesture) {
+      case NoGesture():
+        break;
+      case ToolGesture():
+        _onLeftPointerUpdate(event);
+      case SecondaryPress(:final start):
+        if (event.synthesized || !_isSecondaryDrag(start, event)) return;
+        _gesture = const SecondaryPan();
+        _viewport.panBy(event.delta);
+      case SecondaryPan():
+        if (event.synthesized) return;
+        _viewport.panBy(event.delta);
+    }
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    if (_claims.isClaimed(event)) {
+      _claims.release(event);
+      return;
+    }
+
+    final gesture = _gesture;
+    _gesture = const NoGesture();
+    switch (gesture) {
+      case ToolGesture():
+        _onLeftPointerUp(event);
+        _checkForDoubleClick(event);
+      case SecondaryPress(:final start) when !_isSecondaryDrag(start, event):
+        _openContextMenu(event);
+      case NoGesture() || SecondaryPress() || SecondaryPan():
+        break;
+    }
+  }
+
+  void _onPointerCancel(PointerCancelEvent event) {
+    if (_claims.isClaimed(event)) {
+      _claims.release(event);
+      return;
+    }
+
+    final gesture = _gesture;
+    _gesture = const NoGesture();
+    if (gesture is ToolGesture) widget.context.cancelInteraction();
+  }
+
+  bool _isSecondaryDrag(Offset start, PointerEvent event) =>
+      (event.position - start).distance >= _secondaryDragThreshold;
 
   void _onPointerHover(PointerHoverEvent event) {
     _pointerInCanvas = _canvasLocal(event);
@@ -187,10 +199,11 @@ class _EditorInteractionsState extends State<EditorInteractions>
       0.05,
       10.0,
     );
-    _camera.zoom = newZoom;
-    _camera.location =
-        _initialLocation + focal * (prevZoom - newZoom) - event.pan * newZoom;
-    widget.context.notifyViewportChanged();
+    _viewport.moveTo(
+      location:
+          _initialLocation + focal * (prevZoom - newZoom) - event.pan * newZoom,
+      zoom: newZoom,
+    );
   }
 
   /// Wheel scrolling zooms on desktop. Browsers can't reliably tell trackpads
@@ -199,49 +212,28 @@ class _EditorInteractionsState extends State<EditorInteractions>
   void _onPointerSignal(PointerSignalEvent event) {
     final focal = _canvasLocal(event);
     if (focal == null) return;
-    _flingController.stop();
+    _viewport.stopMotion();
     switch (event) {
       case PointerScaleEvent(:final scale):
-        _camera.zoomToward(focal, 1 / scale);
+        _viewport.zoomToward(focal, 1 / scale);
       case PointerScrollEvent(:final scrollDelta)
           when kIsWeb && !_modifiers.command:
-        _camera.panByScreenDelta(-scrollDelta);
+        _viewport.panBy(-scrollDelta);
       case PointerScrollEvent(:final scrollDelta):
-        _camera.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
-      default:
-        return;
+        _viewport.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
     }
-    widget.context.notifyViewportChanged();
-  }
-
-  void _onFlingPan(Offset delta) {
-    widget.context.panByScreenDelta(delta);
   }
 
   void _checkForDoubleClick(PointerUpEvent event) {
-    final pointerDownButtons = _pointerDownButtons;
-    if (pointerDownButtons != null && lastPointerRecord != null) {
-      final recentEnough =
-          event.timeStamp - lastPointerRecord!.timeStamp <=
-          kDoubleClickInterval;
-      final sameButton = pointerDownButtons == lastPointerRecord!.buttons;
-      final closeEnough =
-          (event.position - lastPointerRecord!.screenPosition).distance < 10;
-      final isLeftClick = pointerDownButtons == kPrimaryButton;
+    final previous = _lastClick;
+    _lastClick = event;
+    if (previous == null) return;
 
-      if (recentEnough && sameButton && closeEnough && isLeftClick) {
-        _onLeftPointerDouble(event);
-      }
-    }
-    if (pointerDownButtons != null) {
-      lastPointerRecord = PointerRecord(
-        pointer: event.pointer,
-        buttons: pointerDownButtons,
-        screenPosition: event.position,
-        timeStamp: event.timeStamp,
-      );
-    }
-    _pointerDownButtons = null;
+    final recentEnough =
+        event.timeStamp - previous.timeStamp <= kDoubleClickInterval;
+    final closeEnough =
+        (event.position - previous.position).distance < _doubleClickDistance;
+    if (recentEnough && closeEnough) _onLeftPointerDouble(event);
   }
 
   Offset? _canvasLocal(PointerEvent event) {
@@ -261,9 +253,9 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   void _onLeftPointerDown(PointerDownEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
-    _isPrimaryDragging = true;
+    _gesture = const ToolGesture();
     _pointerInCanvas = _canvasLocal(event);
 
     final world = _screenToWorld(event);
@@ -279,7 +271,7 @@ class _EditorInteractionsState extends State<EditorInteractions>
 
   void _onLeftPointerDouble(PointerUpEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
     final world = _screenToWorld(event);
     if (world == null) return;
@@ -302,8 +294,6 @@ class _EditorInteractionsState extends State<EditorInteractions>
   }
 
   void _onLeftPointerUp(PointerUpEvent event) {
-    _isPrimaryDragging = false;
-
     final world = _screenToWorld(event);
     if (world == null) return;
 
@@ -315,48 +305,21 @@ class _EditorInteractionsState extends State<EditorInteractions>
     );
   }
 
-  void _onLeftPointerCancel(PointerCancelEvent event) {
-    _isPrimaryDragging = false;
-    widget.context.cancelInteraction();
-  }
-
   void _onRightPointerDown(PointerDownEvent event) {
     ShortcutsScope.maybeOf(context)?.requestShortcutsFocus();
-    _flingController.stop();
+    _viewport.stopMotion();
 
-    _secondaryPointerDownAt = event.position;
-    _isSecondaryDragging = false;
+    _gesture = SecondaryPress(event.position);
   }
 
-  void _onRightPointerUpdate(PointerMoveEvent event) {
-    if (event.synthesized) return;
-
-    final distance = (event.position - _secondaryPointerDownAt!).distance;
-    if (!_isSecondaryDragging && distance < _secondaryDragThreshold) return;
-    _isSecondaryDragging = true;
-
-    widget.context.panByScreenDelta(event.delta);
-  }
-
-  void _onRightPointerUp(BuildContext context, PointerUpEvent event) {
-    final distance = (event.position - _secondaryPointerDownAt!).distance;
-    final isClick = !_isSecondaryDragging && distance < _secondaryDragThreshold;
-    _secondaryPointerDownAt = null;
-    _isSecondaryDragging = false;
-    if (!isClick) return;
-
+  void _openContextMenu(PointerUpEvent event) {
     final local = _canvasLocal(event);
     if (local == null) return;
-    widget.context.openContextMenuAt(
+    showCanvasContextMenu(
       context,
-      local,
-      _camera.screenToWorld(local),
+      editorContext: widget.context,
+      localScreenPosition: local,
       imageRepository: widget.imageRepository,
     );
-  }
-
-  void _onRightPointerCancel(PointerCancelEvent event) {
-    _secondaryPointerDownAt = null;
-    _isSecondaryDragging = false;
   }
 }

@@ -1,11 +1,12 @@
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:data_models/data_models.dart' as data;
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
+import 'package:squiggle_flutter/models/image_source.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/models/rotated_rect.dart';
-import 'package:squiggle_flutter/repositories/image_repository.dart';
 
 /// Something drawn on the canvas. Every node is positioned in world space;
 /// [groupId] records membership only and never changes coordinates.
@@ -40,6 +41,10 @@ abstract class Node {
     return rect ?? Rect.zero;
   }
 
+  /// The one of [nodes] whose center is closest to [point].
+  static Node closestTo(Offset point, Iterable<Node> nodes) =>
+      minBy(nodes, (node) => (node.center() - point).distanceSquared)!;
+
   /// The frame selection chrome wraps around [nodes]: a lone node's own
   /// rotated frame, otherwise the unrotated union of their world bounds.
   static RotatedRect frameOf(List<Node> nodes) =>
@@ -61,11 +66,7 @@ abstract class Node {
 
   void restoreFromDataModel(data.Node raw);
 
-  void paint(
-    Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  });
+  void paint(Canvas canvas, ImageSource images, Brightness brightness);
 
   bool intersectsRect(Rect rect);
 

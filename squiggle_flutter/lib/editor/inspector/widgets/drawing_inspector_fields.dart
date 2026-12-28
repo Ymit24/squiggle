@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/brush_field_reset_button.dart';
+import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_control.dart';
 import 'package:squiggle_flutter/editor/inspector/widgets/inspector_field_shell.dart';
 import 'package:squiggle_flutter/models/feature.dart';
-import 'package:squiggle_flutter/models/feature_kinds/inspector_field.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
 
 class DrawingInspectorFields extends StatelessWidget {
@@ -22,26 +22,23 @@ class DrawingInspectorFields extends StatelessWidget {
     spacing: context.squiggleTheme.spacing.panelSectionSpacing,
     children: [
       for (final field in kind.buildInspectorFields())
-        _buildField(context, field),
+        InspectorFieldShell(
+          label: field.label,
+          trailing:
+              editorContext.brushes.active.values.containsKey(field.fieldKey)
+              ? BrushFieldResetButton(
+                  onPressed: () =>
+                      editorContext.brushes.clearField(field.fieldKey),
+                )
+              : null,
+          child: InspectorFieldControl(
+            field: field,
+            onChanged: (value) => editorContext.brushes.setField(
+              field.fieldKey,
+              field.encodeValue(value),
+            ),
+          ),
+        ),
     ],
   );
-
-  Widget _buildField(BuildContext context, InspectorField field) {
-    final shell = field.build(
-      context,
-      (dynamic value) => editorContext.brushes.setField(
-        field.fieldKey,
-        field.encodeValue(value),
-      ),
-    );
-    return InspectorFieldShell(
-      label: shell.label,
-      trailing: editorContext.brushes.active.values.containsKey(field.fieldKey)
-          ? BrushFieldResetButton(
-              onPressed: () => editorContext.brushes.clearField(field.fieldKey),
-            )
-          : null,
-      child: shell.child,
-    );
-  }
 }

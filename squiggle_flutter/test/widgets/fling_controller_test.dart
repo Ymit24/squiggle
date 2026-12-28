@@ -6,7 +6,7 @@ void main() {
     tester,
   ) async {
     final deltas = <Offset>[];
-    final fling = FlingController(vsync: TestVSync(), onPan: deltas.add);
+    final fling = FlingController(onPan: deltas.add);
 
     fling.fling(const Offset(1000, 0));
     await tester.pump();
@@ -27,7 +27,7 @@ void main() {
 
   testWidgets('stop halts a running fling', (tester) async {
     final deltas = <Offset>[];
-    final fling = FlingController(vsync: TestVSync(), onPan: deltas.add);
+    final fling = FlingController(onPan: deltas.add);
 
     fling.fling(const Offset(1000, 0));
     await tester.pump();

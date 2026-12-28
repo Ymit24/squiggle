@@ -19,8 +19,10 @@ class LineEndSnapper {
 
   /// Shows where a line started at [worldPoint] would attach.
   void hover(EditorContext context, Offset worldPoint) {
-    _start = placeFreely ? null : bindTargetAt(context, worldPoint);
-    _end = null;
+    final target = placeFreely ? null : bindTargetAt(context, worldPoint);
+    if (target == _start) return;
+    _start = target;
+    context.notifyOverlayChanged();
   }
 
   /// [points] with the ends moved onto the features beneath them. A closed

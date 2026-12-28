@@ -90,6 +90,7 @@ class ToolModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Leaves notifying to the tool, since most mouse moves change nothing.
   void onPointerHover(
     EditorContext context,
     Offset worldPosition,
@@ -102,7 +103,6 @@ class ToolModel extends ChangeNotifier {
       camera,
       modifiers: modifiers,
     );
-    notifyListeners();
   }
 
   void onPointerExit(EditorContext context) =>

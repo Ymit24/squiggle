@@ -57,7 +57,7 @@ Future<void> pasteFromClipboard({
   required EditorContext context,
   required ImageRepository imageRepository,
 }) async {
-  final center = context.worldCenterAtViewportCenter();
+  final center = context.viewport.center;
   if (center == null) return;
 
   final fragment = await _readFragmentForPaste(

@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:squiggle_flutter/editor/bloc/notifier_stream.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
@@ -43,17 +42,14 @@ void main() {
       ]);
     });
 
-    test('notifies the editor context when moving nodes', () async {
+    test('notifies the editor context when moving nodes', () {
       harness.pointerDown(const Offset(50, 50));
-      final changes = <void>[];
-      final subscription = notifierChangesStream(harness.context)
-          .listen((_) => changes.add(null));
+      var changes = 0;
+      harness.context.addListener(() => changes++);
 
       harness.pointerMove(const Offset(60, 60));
-      await Future<void>.delayed(Duration.zero);
 
-      expect(changes, isNotEmpty);
-      await subscription.cancel();
+      expect(changes, isPositive);
     });
 
     test('commits one undo entry for a drag', () {

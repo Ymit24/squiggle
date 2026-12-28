@@ -11,6 +11,8 @@ import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/theme/squiggle_theme.dart';
+import 'package:squiggle_flutter/tools/create_line_tool.dart';
+import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 Future<EditorContext> _pumpEditor(
   WidgetTester tester, {
@@ -96,6 +98,40 @@ void main() {
     expect(editor.history.canUndo, isFalse);
   });
 
+  for (final (description, clicks, expected) in [
+    (
+      'ends a line on one point',
+      const [Offset(100, 100), Offset(200, 100), Offset(300, 200)],
+      const [Offset.zero, Offset(100, 0), Offset(200, 100)],
+    ),
+    ('on the first point draws nothing', const [Offset(100, 100)], null),
+  ]) {
+    testWidgets('double-clicking $description', (tester) async {
+      final editor = await _pumpEditor(tester);
+      editor.setTool(CreateLineTool());
+      var time = Duration.zero;
+      Future<void> click(Offset position) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.down(position, timeStamp: time);
+        await mouse.up(timeStamp: time);
+      }
+
+      for (final position in clicks) {
+        time += const Duration(seconds: 1);
+        await click(position);
+      }
+      time += kDoubleClickInterval ~/ 2;
+      await click(clicks.last);
+
+      final lines = editor.document.nodes.cast<Feature>();
+      expect(
+        lines.map((line) => (line.kind as FeatureKindPolyline).localPoints),
+        [?expected],
+      );
+      expect(editor.tool.activeTool, isA<SelectTool>());
+    });
+  }
+
   testWidgets('a right drag keeps panning back to its start without a menu', (
     tester,
   ) async {
@@ -118,6 +154,160 @@ void main() {
     await _rightClick(tester, const Offset(300, 300));
     expect(find.byType(ContextMenu), findsOneWidget);
   });
+
+  group('viewport motion', () {
+    const center = Offset(400, 300);
+
+    /// Releases a trackpad pan while it is still moving right.
+    Future<void> fling(WidgetTester tester) async {
+      await tester.trackpadFling(
+        find.byType(EditorInteractions),
+        const Offset(100, 0),
+        1000,
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a trackpad pan keeps moving after release until a press', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      await fling(tester);
+      final released = editor.camera.location.dx;
+      expect(released, closeTo(-100, 0.01));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location.dx, lessThan(released));
+
+      final press = await tester.startGesture(center);
+      final pressed = editor.camera.location;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location, pressed);
+      await press.up();
+    });
+
+    testWidgets('leaving the canvas ends the motion', (tester) async {
+      final editor = await _pumpEditor(tester);
+      await fling(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final left = editor.camera.location;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera.location, left);
+    });
+
+    testWidgets('a pinch zooms about the pointer and does not fling', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final pinch = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await pinch.panZoomStart(center);
+      await pinch.panZoomUpdate(center, scale: 2);
+      expect(editor.camera.zoom, closeTo(0.2973, 0.0001));
+      expect(
+        editor.camera.screenToWorld(center),
+        offsetMoreOrLessEquals(center, epsilon: 0.001),
+      );
+
+      final zoomed = editor.camera.copy();
+      await pinch.panZoomEnd();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(editor.camera, zoomed);
+    });
+
+    testWidgets('the wheel zooms about the pointer and repaints', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      var changes = 0;
+      editor.addListener(() => changes++);
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(mouse.hover(center));
+      changes = 0;
+
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+      expect(editor.camera.zoom, closeTo(1.2214, 0.0001));
+      expect(
+        editor.camera.screenToWorld(center),
+        offsetMoreOrLessEquals(center, epsilon: 0.001),
+      );
+      expect(changes, 1);
+    });
+  });
+
+  testWidgets('a cancelled right press neither pans nor opens the menu', (
+    tester,
+  ) async {
+    final editor = await _pumpEditor(tester);
+    final right = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await right.cancel();
+
+    final middle = await tester.startGesture(
+      const Offset(300, 300),
+      kind: PointerDeviceKind.mouse,
+      buttons: kMiddleMouseButton,
+    );
+    await middle.moveBy(const Offset(60, 0));
+    await middle.up();
+    await tester.pumpAndSettle();
+    expect(editor.camera.location, Offset.zero);
+    expect(find.byType(ContextMenu), findsNothing);
+  });
+
+  testWidgets('a cancelled left drag stops moving the node under it', (
+    tester,
+  ) async {
+    final node = _rectangle(const Offset(100, 100));
+    final editor = await _pumpEditor(
+      tester,
+      document: Document.fromFeatures([node]),
+    );
+    final left = await tester.startGesture(const Offset(150, 150));
+    await left.moveBy(const Offset(40, 0));
+    expect(node.origin, const Offset(140, 100));
+    await left.cancel();
+    expect(editor.document.nodes.single.origin, const Offset(100, 100));
+    expect(editor.history.canUndo, isFalse);
+  });
+
+  for (final (name, button) in [
+    ('right', kSecondaryButton),
+    ('middle', kMiddleMouseButton),
+  ]) {
+    testWidgets('a $name click between two clicks breaks the double-click', (
+      tester,
+    ) async {
+      const position = Offset(300, 300);
+      final editor = await _pumpEditor(tester);
+      Future<void> click([int buttons = kPrimaryButton]) async {
+        final gesture = await tester.startGesture(
+          position,
+          kind: PointerDeviceKind.mouse,
+          buttons: buttons,
+        );
+        await gesture.up();
+      }
+
+      await click();
+      await click(button);
+      if (button == kSecondaryButton) {
+        // Dismiss the menu so the next click reaches the canvas.
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(find.byType(ContextMenu))).pop();
+        await tester.pumpAndSettle();
+      }
+      await click();
+      expect(editor.textEdit.session, isNull);
+
+      await click();
+      expect(editor.textEdit.session, isA<CreateTextEditSession>());
+    });
+  }
 
   testWidgets('right-click selects the topmost node at the world position', (
     tester,

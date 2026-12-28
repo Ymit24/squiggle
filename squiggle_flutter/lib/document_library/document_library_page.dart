@@ -25,6 +25,8 @@ class DocumentLibraryPage extends StatefulWidget {
 }
 
 class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
+  static const _gap = 18.0;
+
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _shortcutFocus = FocusNode();
@@ -135,6 +137,9 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
                                 final crossAxisCount = _gridColumnCount(
                                   gridWidth,
                                 );
+                                final cardWidth =
+                                    (gridWidth - _gap * (crossAxisCount - 1)) /
+                                    crossAxisCount;
 
                                 return SliverPadding(
                                   padding: EdgeInsets.fromLTRB(
@@ -147,11 +152,10 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
                                     gridDelegate:
                                         SliverGridDelegateWithFixedCrossAxisCount(
                                           crossAxisCount: crossAxisCount,
-                                          mainAxisSpacing: 18,
-                                          crossAxisSpacing: 18,
-                                          childAspectRatio: crossAxisCount == 1
-                                              ? 1.6
-                                              : 0.94,
+                                          mainAxisSpacing: _gap,
+                                          crossAxisSpacing: _gap,
+                                          mainAxisExtent:
+                                              DocumentCard.heightFor(cardWidth),
                                         ),
                                     delegate: SliverChildBuilderDelegate(
                                       (context, index) {
@@ -241,7 +245,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
 
   int _gridColumnCount(double width) {
     if (width >= 1020) return 3;
-    if (width >= 680) return 2;
+    if (width >= 500) return 2;
     return 1;
   }
 

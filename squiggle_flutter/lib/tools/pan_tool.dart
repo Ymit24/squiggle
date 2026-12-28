@@ -19,42 +19,39 @@ class PanTool extends Tool {
   ) => _lastScreen == null ? EditorCursor.grab : EditorCursor.grabbing;
 
   @override
-  bool onPointerDown(
+  void onPointerDown(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
-    context.cancelViewportMotion();
+    context.viewport.stopMotion();
     _lastScreen = camera.worldToScreen(worldPosition);
-    return true;
   }
 
   @override
-  bool onPointerMove(
+  void onPointerMove(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
     final lastScreen = _lastScreen;
-    if (lastScreen == null) return false;
+    if (lastScreen == null) return;
 
     final screen = camera.worldToScreen(worldPosition);
-    context.panByScreenDelta(screen - lastScreen);
+    context.viewport.panBy(screen - lastScreen);
     _lastScreen = screen;
-    return true;
   }
 
   @override
-  bool onPointerUp(
+  void onPointerUp(
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
     required PointerModifiers modifiers,
   }) {
     _lastScreen = null;
-    return true;
   }
 
   @override
@@ -69,5 +66,6 @@ class PanTool extends Tool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {}
 }

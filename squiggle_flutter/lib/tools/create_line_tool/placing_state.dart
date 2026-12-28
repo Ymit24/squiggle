@@ -77,6 +77,7 @@ class PlacingState extends InteractionState<CreateLineTool> {
     required PointerModifiers modifiers,
   }) {
     _updateTip(context, worldPosition, camera, isShiftPressed: modifiers.shift);
+    context.notifyOverlayChanged();
   }
 
   @override
@@ -85,6 +86,9 @@ class PlacingState extends InteractionState<CreateLineTool> {
     Offset worldPosition,
     Camera camera,
   ) {
+    // The double-click's second release already placed a point on top of the
+    // one its first release placed.
+    points.removeLast();
     parent.finish(context, points);
   }
 

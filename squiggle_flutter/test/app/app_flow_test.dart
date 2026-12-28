@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:squiggle_flutter/app/app_router.dart';
 import 'package:squiggle_flutter/app/squiggle_app.dart';
 import 'package:squiggle_flutter/database/app_database.dart';
+import 'package:squiggle_flutter/document_library/widgets/document_preview.dart';
+import 'package:squiggle_flutter/document_library/widgets/document_preview_placeholder.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/editor/editor_page.dart';
 import 'package:squiggle_flutter/models/document.dart';
@@ -10,6 +12,7 @@ import 'package:squiggle_flutter/models/document_info.dart';
 import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/repositories/active_document_coordinator.dart';
 import 'package:squiggle_flutter/repositories/document_list_notifier.dart';
+import 'package:squiggle_flutter/repositories/document_thumbnails.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 
 import '../support/test_database.dart';
@@ -76,6 +79,86 @@ void main() {
       context.dispose();
     },
   );
+  testWidgets('leaving a canvas shows the library, then its thumbnail', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late AppDatabase database;
+    late ActiveDocumentCoordinator active;
+    late DocumentListNotifier list;
+    final context = EditorContext(document: Document());
+    await tester.runAsync(() async {
+      database = createTestDatabase();
+      list = DocumentListNotifier(documentsDao: database.documentsDao);
+      active = ActiveDocumentCoordinator(
+        documentsDao: database.documentsDao,
+        appStateDao: database.appStateDao,
+        documentList: list,
+        context: context,
+      );
+      await active.initialize();
+    });
+    await tester.pumpWidget(
+      SquiggleApp(
+        appRouter: AppRouter(),
+        imageRepository: ImageRepository(images: database.imagesDao),
+        context: context,
+        database: database,
+        documentList: list,
+        activeDocument: active,
+      ),
+    );
+    await tester.pumpAndSettle();
+    context.history.run('Add feature', (transaction) {
+      transaction.add(
+        Feature(
+          origin: const Offset(100, 100),
+          size: const Size(300, 200),
+          kind: FeatureKindRectangle(),
+        ),
+      );
+    });
+
+    await tester.tap(find.byTooltip('Canvas library'));
+    var sawPlaceholder = false;
+    for (
+      var i = 0;
+      i < 100 && find.byType(DocumentPreview).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+      sawPlaceholder |= find
+          .byType(DocumentPreviewPlaceholder, skipOffstage: false)
+          .evaluate()
+          .isNotEmpty;
+    }
+    expect(sawPlaceholder, isTrue);
+
+    final preview = tester.widget<DocumentPreview>(
+      find.byType(DocumentPreview),
+    );
+    final stored = await tester.runAsync(
+      () => database.documentsDao.loadThumbnail(
+        active.activeId!,
+        Theme.of(tester.element(find.byType(DocumentPreview))).brightness,
+      ),
+    );
+    expect(stored, isNotNull);
+    expect(preview.thumbnail, stored);
+    expect(
+      tester.getSize(find.byType(DocumentPreview)).aspectRatio,
+      closeTo(DocumentThumbnails.size.aspectRatio, 0.03),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => database.close());
+    context.dispose();
+  });
   testWidgets('asks before leaving a canvas whose changes could not be saved', (
     tester,
   ) async {

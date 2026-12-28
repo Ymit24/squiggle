@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/theme/squiggle_colors.dart';
 import 'package:squiggle_flutter/tools/create_line_tool.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/rotation_handle_util.dart';
 import 'package:squiggle_flutter/tools/select_tool/selection_painter.dart';
 
@@ -77,6 +78,26 @@ void main() {
       left.groupId = group.id;
       final line = drawLine(const Offset(200, 300), const Offset(350, 50));
       expect(line.references, [right.id]);
+    });
+
+    test('hovering repaints only when the shape to attach to changes', () {
+      context().setTool(CreateLineTool());
+      var repaints = 0;
+      context().addListener(() => repaints++);
+      void hover(Offset point) => context().tool.onPointerHover(
+        context(),
+        point,
+        harness.camera,
+        modifiers: PointerModifiers.none,
+      );
+
+      hover(const Offset(200, 300));
+      expect(repaints, 0);
+      hover(const Offset(50, 50));
+      hover(const Offset(60, 50));
+      expect(repaints, 1);
+      hover(const Offset(200, 300));
+      expect(repaints, 2);
     });
 
     test('closing a shape does not bind the points over other shapes', () {
