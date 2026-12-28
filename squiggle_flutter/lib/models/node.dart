@@ -64,9 +64,9 @@ abstract class Node {
 
   void paint(
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  });
+    ImageRepository imageRepository,
+    Brightness brightness,
+  );
 
   bool intersectsRect(Rect rect);
 

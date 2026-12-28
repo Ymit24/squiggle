@@ -126,11 +126,11 @@ class Feature extends Node {
   @override
   void paint(
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageRepository imageRepository,
+    Brightness brightness,
+  ) {
     if (rotation == 0) {
-      return kind.paint(this, canvas, imageRepository, brightness: brightness);
+      return kind.paint(this, canvas, imageRepository, brightness);
     }
     final center = this.center();
     canvas
@@ -138,7 +138,7 @@ class Feature extends Node {
       ..translate(center.dx, center.dy)
       ..rotate(rotation)
       ..translate(-center.dx, -center.dy);
-    kind.paint(this, canvas, imageRepository, brightness: brightness);
+    kind.paint(this, canvas, imageRepository, brightness);
     canvas.restore();
   }
 }

@@ -105,9 +105,9 @@ final class FeatureKindRectangle extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageRepository imageRepository,
+    Brightness brightness,
+  ) {
     final bounds = feature.bounds();
     final path = Path()..addRect(bounds);
     paintFill(
@@ -126,14 +126,18 @@ final class FeatureKindRectangle extends FeatureKind
       strokeType,
     );
 
-    if (!feature.hideLabel) labelLayout(feature).paint(canvas, label);
+    if (!feature.hideLabel) {
+      labelLayout(feature).paint(canvas, label, color: labelColor(brightness));
+    }
   }
+
+  @override
+  Color labelColor(Brightness brightness) => _labelColor;
 
   @override
   LabelLayout labelLayout(Feature feature) => LabelLayout(
     bounds: _paddedLabelBounds(feature.bounds()),
     fontSize: labelFontSize,
-    color: _labelColor,
     horizontalAlignment: labelHorizontalAlignment,
     verticalAlignment: labelVerticalAlignment,
   );

@@ -68,5 +68,6 @@ class PanTool extends Tool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {}
 }

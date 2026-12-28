@@ -165,9 +165,10 @@ mixin _PaintCounting on Tool {
     Camera camera,
     EditorContext context,
     ImageRepository imageRepository,
+    Brightness brightness,
   ) {
     paints++;
-    super.paint(canvas, camera, context, imageRepository);
+    super.paint(canvas, camera, context, imageRepository, brightness);
   }
 }
 

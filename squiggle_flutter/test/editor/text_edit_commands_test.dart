@@ -12,7 +12,6 @@ import 'package:squiggle_flutter/models/text_feature_placement.dart';
 const _layout = LabelLayout(
   bounds: Rect.fromLTWH(10, 20, 200, 48),
   fontSize: 24,
-  color: Color(0xFFFFFFFF),
   horizontalAlignment: TextHorizontalAlignment.left,
   verticalAlignment: TextVerticalAlignment.top,
 );

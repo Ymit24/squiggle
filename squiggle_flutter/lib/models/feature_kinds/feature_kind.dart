@@ -59,9 +59,9 @@ sealed class FeatureKind {
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  });
+    ImageRepository imageRepository,
+    Brightness brightness,
+  );
 }
 
 FillType _fillTypeFromDataModel(Map<String, dynamic> content) =>

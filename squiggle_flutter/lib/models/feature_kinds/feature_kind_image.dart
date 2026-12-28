@@ -40,9 +40,9 @@ final class FeatureKindImage extends FeatureKind
   void paint(
     Feature feature,
     Canvas canvas,
-    ImageRepository imageRepository, {
-    Brightness brightness = Brightness.dark,
-  }) {
+    ImageRepository imageRepository,
+    Brightness brightness,
+  ) {
     final bounds = feature.bounds();
     final image = imageRepository.getCached(imageId);
     if (image != null) {
@@ -61,7 +61,7 @@ final class FeatureKindImage extends FeatureKind
       canvas.drawRect(
         bounds,
         Paint()
-          ..color = strokeColor
+          ..color = resolveDocumentStrokeColor(strokeColor, brightness)
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth,
       );

@@ -27,7 +27,6 @@ void main() {
       final layout = LabelLayout(
         bounds: const Rect.fromLTWH(40, 30, 180, 100),
         fontSize: 20,
-        color: Colors.white,
         horizontalAlignment: alignment,
         verticalAlignment: TextVerticalAlignment.center,
       );
@@ -48,6 +47,7 @@ void main() {
                 controller: controller,
                 focusNode: focusNode,
                 layout: () => layout,
+                color: (_) => Colors.white,
                 editorContext: editorContext,
                 onTapOutside: () {},
                 pointerClaims: PointerClaims(),
@@ -80,7 +80,6 @@ void main() {
     const layout = LabelLayout(
       bounds: bounds,
       fontSize: 20,
-      color: Colors.white,
       horizontalAlignment: TextHorizontalAlignment.center,
       verticalAlignment: TextVerticalAlignment.center,
     );
@@ -102,6 +101,7 @@ void main() {
                 controller: controller,
                 focusNode: focusNode,
                 layout: () => layout,
+                color: (_) => Colors.white,
                 frame: () => frame,
                 editorContext: editorContext,
                 onTapOutside: () {},
@@ -166,10 +166,10 @@ void main() {
               layout: () => const LabelLayout(
                 bounds: Rect.fromLTWH(100, 100, 200, 40),
                 fontSize: 20,
-                color: Colors.white,
                 horizontalAlignment: TextHorizontalAlignment.left,
                 verticalAlignment: TextVerticalAlignment.top,
               ),
+              color: (_) => Colors.white,
               editorContext: editorContext,
               onTapOutside: () => tappedOutside++,
               pointerClaims: PointerClaims(),
