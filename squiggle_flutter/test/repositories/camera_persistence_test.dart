@@ -56,12 +56,8 @@ void main() {
   Future<DateTime> updatedAt(String id) async =>
       (await dao.list()).firstWhere((doc) => doc.id == id).updatedAt;
 
-  void moveCamera(Offset location, double zoom) {
-    context.camera
-      ..location = location
-      ..zoom = zoom;
-    context.notifyViewportChanged();
-  }
+  void moveCamera(Offset location, double zoom) =>
+      context.viewport.moveTo(location: location, zoom: zoom);
 
   test(
     'each document opens at its own camera, never the previous one',
@@ -91,7 +87,7 @@ void main() {
     final id = active.activeId!;
     final before = await updatedAt(id);
     for (var step = 1; step <= 20; step++) {
-      context.panByScreenDelta(Offset(step.toDouble(), 0));
+      context.viewport.panBy(Offset(step.toDouble(), 0));
     }
     await pumpEventQueue();
     expect(dao.cameraSaves, 0);
