@@ -6,6 +6,7 @@ import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/duplicate_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
@@ -56,39 +57,22 @@ class ClickNodeState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     final selection = ResolvedSelection.of(context);
     if (selection.isEmpty) return;
-    parent.beginTransaction(
-      context,
-      isAltPressed ? 'Duplicate selection' : 'Move selection',
-      selection.nodes,
-    );
-    final state = isAltPressed
-        ? DuplicateState(
-            parent: parent,
-            start: _start,
-            units: selection.units,
-            originsAtDragStart: {
-              for (final node in selection.nodes) node.id: node.origin,
-            },
-            selectionAlreadyMoved: false,
-          )
+    if (!modifiers.alt) {
+      parent.beginTransaction(context, 'Move selection', selection.nodes);
+    }
+    final state = modifiers.alt
+        ? DuplicateState(parent: parent, start: _start)
         : TranslateState(
             parent: parent,
             selectedNodes: selection.nodes,
             start: _start,
           );
     parent.transition(state, context);
-    state.onPointerMove(
-      context,
-      worldPosition,
-      camera,
-      isShiftPressed: isShiftPressed,
-      isAltPressed: isAltPressed,
-    );
+    state.onPointerMove(context, worldPosition, camera, modifiers: modifiers);
   }
 
   @override
@@ -96,10 +80,9 @@ class ClickNodeState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
-    if (isShiftPressed) {
+    if (modifiers.shift) {
       if (_wasSelected) {
         context.selection.deselectNode(_target);
       }

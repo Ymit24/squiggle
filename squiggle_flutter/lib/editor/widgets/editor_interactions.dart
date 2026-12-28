@@ -12,6 +12,7 @@ import 'package:squiggle_flutter/editor/widgets/context_menu.dart';
 import 'package:squiggle_flutter/editor/widgets/pointer_claims.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/select_tool.dart';
 
 class EditorInteractions extends StatefulWidget {
@@ -63,13 +64,14 @@ class _EditorInteractionsState extends State<EditorInteractions> {
 
   Camera get _camera => _viewport.camera;
 
-  bool get _isShiftPressed => HardwareKeyboard.instance.isShiftPressed;
-
-  bool get _isAltPressed => HardwareKeyboard.instance.isAltPressed;
-
-  bool get _isZoomModifierPressed =>
-      HardwareKeyboard.instance.isControlPressed ||
-      HardwareKeyboard.instance.isMetaPressed;
+  PointerModifiers get _modifiers {
+    final keyboard = HardwareKeyboard.instance;
+    return PointerModifiers(
+      shift: keyboard.isShiftPressed,
+      alt: keyboard.isAltPressed,
+      command: keyboard.isControlPressed || keyboard.isMetaPressed,
+    );
+  }
 
   @override
   void dispose() {
@@ -179,8 +181,7 @@ class _EditorInteractionsState extends State<EditorInteractions> {
       widget.context,
       world,
       _camera,
-      isShiftPressed: _isShiftPressed,
-      isAltPressed: _isAltPressed,
+      modifiers: _modifiers,
     );
   }
 
@@ -216,7 +217,7 @@ class _EditorInteractionsState extends State<EditorInteractions> {
       case PointerScaleEvent(:final scale):
         _viewport.zoomToward(focal, 1 / scale);
       case PointerScrollEvent(:final scrollDelta)
-          when kIsWeb && !_isZoomModifierPressed:
+          when kIsWeb && !_modifiers.command:
         _viewport.panBy(-scrollDelta);
       case PointerScrollEvent(:final scrollDelta):
         _viewport.zoomToward(focal, math.exp(scrollDelta.dy * 0.002));
@@ -264,8 +265,7 @@ class _EditorInteractionsState extends State<EditorInteractions> {
       widget.context,
       world,
       _camera,
-      isShiftPressed: _isShiftPressed,
-      isAltPressed: _isAltPressed,
+      modifiers: _modifiers,
     );
   }
 
@@ -289,8 +289,7 @@ class _EditorInteractionsState extends State<EditorInteractions> {
       widget.context,
       world,
       _camera,
-      isShiftPressed: _isShiftPressed,
-      isAltPressed: _isAltPressed,
+      modifiers: _modifiers,
     );
   }
 
@@ -302,8 +301,7 @@ class _EditorInteractionsState extends State<EditorInteractions> {
       widget.context,
       world,
       _camera,
-      isShiftPressed: _isShiftPressed,
-      isAltPressed: _isAltPressed,
+      modifiers: _modifiers,
     );
   }
 

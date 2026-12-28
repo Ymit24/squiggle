@@ -1,12 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
-
-/// Whether Ctrl/Cmd is held, which makes clicks select nodes inside groups.
-bool get isDeepSelectPressed =>
-    HardwareKeyboard.instance.isControlPressed ||
-    HardwareKeyboard.instance.isMetaPressed;
 
 /// What a click on [node] selects, and the group it is selected within.
 ///

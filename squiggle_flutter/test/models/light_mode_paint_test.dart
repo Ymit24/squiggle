@@ -7,6 +7,7 @@ import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/repositories/image_repository.dart';
 import 'package:squiggle_flutter/tools/create_feature_tool.dart';
 import 'package:squiggle_flutter/tools/create_line_tool.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/tool.dart';
 
 const _white = 0xFFFFFFFF;
@@ -71,13 +72,7 @@ void main() {
         (model.onPointerMove, start),
         (model.onPointerMove, end),
       ]) {
-        send(
-          context,
-          point,
-          context.camera,
-          isShiftPressed: false,
-          isAltPressed: false,
-        );
+        send(context, point, context.camera, modifiers: PointerModifiers.none);
       }
 
       final drawing = await _opaqueColors(
@@ -93,8 +88,7 @@ void main() {
         context,
         end,
         context.camera,
-        isShiftPressed: false,
-        isAltPressed: false,
+        modifiers: PointerModifiers.none,
       );
       final committed = await _opaqueColors(
         (canvas) => context.document.nodes.single.paint(

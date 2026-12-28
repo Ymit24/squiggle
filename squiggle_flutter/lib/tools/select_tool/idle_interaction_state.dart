@@ -8,6 +8,7 @@ import 'package:squiggle_flutter/models/feature.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 import 'package:squiggle_flutter/tools/select_tool/click_canvas_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/click_node_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/drag_polyline_handle_state.dart';
@@ -44,13 +45,12 @@ class IdleInteractionState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     final target = getTargetUnderCursor(
       context,
       worldPosition,
-      deep: isDeepSelectPressed,
+      deep: modifiers.command,
     );
     parent.setHovered(context, target is NodeTarget ? target.target : null);
   }
@@ -60,14 +60,13 @@ class IdleInteractionState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     parent.setHovered(context, null);
     final target = getTargetUnderCursor(
       context,
       worldPosition,
-      deep: isDeepSelectPressed,
+      deep: modifiers.command,
     );
     switch (target) {
       case ResizeHandleTarget(handle: var handle):
@@ -100,7 +99,7 @@ class IdleInteractionState extends SelectInteractionState {
             start: worldPosition,
             target: target,
             scope: scope,
-            isShiftPressed: isShiftPressed,
+            isShiftPressed: modifiers.shift,
           ),
           context,
         );
@@ -147,8 +146,9 @@ class IdleInteractionState extends SelectInteractionState {
         context.deleteSelection();
         return true;
       case LogicalKeyboardKey.keyG:
-        if (!isDeepSelectPressed) return false;
-        if (HardwareKeyboard.instance.isShiftPressed) {
+        final keyboard = HardwareKeyboard.instance;
+        if (!keyboard.isControlPressed && !keyboard.isMetaPressed) return false;
+        if (keyboard.isShiftPressed) {
           ungroupSelectedNodes(context);
         } else {
           groupSelectedNodes(context);

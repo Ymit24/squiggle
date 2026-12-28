@@ -46,15 +46,7 @@ abstract final class SelectionPainter {
     if (hoveredId != null &&
         context.document.contains(hoveredId) &&
         !selection.units.contains(hoveredId)) {
-      // Padded like the selection box: a node's bounds are its stroke-free
-      // envelope, so an unpadded outline lets the stroke escape.
-      final frame = context.document.frameOf(hoveredId);
-      paintUnitOutline(
-        canvas,
-        camera,
-        frame.rect.inflate(camera.screenLengthToWorldLength(boxPadding)),
-        rotation: frame.rotation,
-      );
+      paintHighlight(canvas, camera, context.document.frameOf(hoveredId));
     }
     paintSelectedFeatureBoxes(canvas, camera, context, selection);
     paintSelectedPolylineHandles(canvas, camera, selection);
@@ -92,9 +84,25 @@ abstract final class SelectionPainter {
     if (node is! Feature || node.kind is! FeatureKindPolyline) return;
 
     final kind = node.kind as FeatureKindPolyline;
-    for (final point in kind.vertices(node)) {
-      paintVertexHandle(canvas, camera, point);
+    final points = kind.vertices(node);
+    for (final (index, point) in points.indexed) {
+      final isBound =
+          (index == 0 && kind.startBinding != null) ||
+          (index == points.length - 1 && kind.endBinding != null);
+      paintVertexHandle(canvas, camera, point, isBound: isBound);
     }
+  }
+
+  /// Outlines a unit the pointer would act on: the one a click selects, or the
+  /// one a line end attaches to. Padded like the selection box, because a
+  /// node's bounds are its stroke-free envelope and its stroke would escape.
+  static void paintHighlight(Canvas canvas, Camera camera, RotatedRect frame) {
+    paintUnitOutline(
+      canvas,
+      camera,
+      frame.rect.inflate(camera.screenLengthToWorldLength(boxPadding)),
+      rotation: frame.rotation,
+    );
   }
 
   /// A thin outline around a unit that is hovered or part of a selection.
@@ -167,12 +175,19 @@ abstract final class SelectionPainter {
     });
   }
 
+  /// A bound line end is drawn filled so attachment is visible at a glance.
   static void paintVertexHandle(
     Canvas canvas,
     Camera camera,
-    Offset worldPoint,
-  ) {
-    _paintCircleHandleAtWorldCenter(canvas, camera, worldPoint);
+    Offset worldPoint, {
+    bool isBound = false,
+  }) {
+    _paintCircleHandleAtWorldCenter(
+      canvas,
+      camera,
+      worldPoint,
+      fill: isBound ? SquiggleColors.accent : SquiggleColors.base,
+    );
   }
 
   static void paintMarquee(Canvas canvas, Camera camera, Rect worldBounds) {
@@ -232,14 +247,15 @@ abstract final class SelectionPainter {
   static void _paintCircleHandleAtWorldCenter(
     Canvas canvas,
     Camera camera,
-    Offset center,
-  ) {
+    Offset center, {
+    Color fill = SquiggleColors.base,
+  }) {
     final radius = camera.screenLengthToWorldLength(handleSize / 2);
     canvas.drawCircle(
       center,
       radius,
       Paint()
-        ..color = SquiggleColors.base
+        ..color = fill
         ..style = PaintingStyle.fill,
     );
     canvas.drawCircle(

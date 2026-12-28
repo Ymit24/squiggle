@@ -26,6 +26,10 @@ final class FeatureKindCircle extends FeatureKindShape {
   FeatureKindCircle clone() => FeatureKindCircle().._copyFrom(this);
 
   @override
+  Offset outlinePointToward(Feature feature, Offset localPoint) =>
+      ellipseOutlinePointToward(boundsFor(feature), localPoint);
+
+  @override
   Path _outline(Rect bounds) => Path()..addOval(bounds);
 
   @override

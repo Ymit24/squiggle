@@ -3,6 +3,7 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/document.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
 import 'package:squiggle_flutter/tools/pan_tool.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
 
 void main() {
   test('PanTool pans the camera in screen space', () {
@@ -17,8 +18,7 @@ void main() {
       context,
       camera.screenToWorld(const Offset(10, 20)),
       camera,
-      isShiftPressed: false,
-      isAltPressed: false,
+      modifiers: PointerModifiers.none,
     );
     expect(
       tool.resolveCursor(context, Offset.zero, camera),
@@ -29,8 +29,7 @@ void main() {
       context,
       camera.screenToWorld(const Offset(30, 50)),
       camera,
-      isShiftPressed: false,
-      isAltPressed: false,
+      modifiers: PointerModifiers.none,
     );
     expect(camera.location, const Offset(-40, -60));
 
@@ -38,8 +37,7 @@ void main() {
       context,
       camera.screenToWorld(const Offset(40, 60)),
       camera,
-      isShiftPressed: false,
-      isAltPressed: false,
+      modifiers: PointerModifiers.none,
     );
     expect(camera.location, const Offset(-60, -80));
 
@@ -47,8 +45,7 @@ void main() {
       context,
       camera.screenToWorld(const Offset(40, 60)),
       camera,
-      isShiftPressed: false,
-      isAltPressed: false,
+      modifiers: PointerModifiers.none,
     );
     expect(tool.resolveCursor(context, Offset.zero, camera), EditorCursor.grab);
   });

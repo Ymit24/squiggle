@@ -49,7 +49,7 @@ void main() {
     final scope = target.addGroup(Group());
     target.nodes.single.groupId = scope.id;
     final edit = DocumentTransaction(document: target, label: 'Paste');
-    final topLevel = fragment.insertInto(
+    final (:topLevel, :copiesById) = fragment.insertInto(
       edit,
       index: 1,
       parent: scope.id,
@@ -58,6 +58,7 @@ void main() {
     edit.commit();
 
     expect(topLevel, hasLength(2));
+    expect(copiesById, hasLength(3));
     final groupCopy = target.groups.firstWhere((g) => g.id != scope.id);
     expect(groupCopy.id, isNot(group.id));
     expect(groupCopy.groupId, scope.id);

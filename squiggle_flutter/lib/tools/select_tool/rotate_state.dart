@@ -6,6 +6,8 @@ import 'package:squiggle_flutter/editor/editor_context.dart';
 import 'package:squiggle_flutter/models/camera.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/tools/editor_cursor.dart';
+import 'package:squiggle_flutter/tools/pointer_modifiers.dart';
+import 'package:squiggle_flutter/tools/select_tool/helpers.dart';
 import 'package:squiggle_flutter/tools/select_tool/idle_interaction_state.dart';
 import 'package:squiggle_flutter/tools/select_tool/interaction_state.dart';
 
@@ -38,8 +40,9 @@ class RotateState extends SelectInteractionState {
 
   @override
   void onEnter(EditorContext context) {
-    _snapshots = [for (final node in _nodes) node.toDataModel()];
     parent.beginTransaction(context, 'Rotate', _nodes);
+    detachDraggedSelection(context);
+    _snapshots = [for (final node in _nodes) node.toDataModel()];
   }
 
   @override
@@ -54,11 +57,10 @@ class RotateState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     final turned = _reference + _angleFrom(_pivot, worldPosition) - _startAngle;
-    final target = isShiftPressed
+    final target = modifiers.shift
         ? (turned / kRotationSnapIncrement).round() * kRotationSnapIncrement
         : turned;
     final delta = target - _reference;
@@ -74,8 +76,7 @@ class RotateState extends SelectInteractionState {
     EditorContext context,
     Offset worldPosition,
     Camera camera, {
-    required bool isShiftPressed,
-    required bool isAltPressed,
+    required PointerModifiers modifiers,
   }) {
     parent.transition(IdleInteractionState(parent: parent), context);
   }

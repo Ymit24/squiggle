@@ -7,6 +7,21 @@ import 'package:squiggle_flutter/models/group.dart';
 import 'package:squiggle_flutter/models/node.dart';
 import 'package:squiggle_flutter/models/node_id.dart';
 
+/// Ids of inserted copies: the top-level ones, and each node's copy by the id
+/// of its original.
+typedef InsertedCopies = ({
+  List<NodeId> topLevel,
+  Map<NodeId, NodeId> copiesById,
+});
+
+/// Points references between the originals in [copiesById] at their copies, and
+/// makes the copies forget every other reference.
+void retargetCopies(Document document, Map<NodeId, NodeId> copiesById) {
+  for (final copyId in copiesById.values) {
+    document.requireNodeById(copyId).remapReferences((id) => copiesById[id]);
+  }
+}
+
 /// A detached copy of some nodes and the groups among them, for duplicating
 /// and pasting.
 ///
@@ -77,8 +92,9 @@ class NodeFragment {
   };
 
   /// Inserts copies with fresh ids at paint [index], moved by [offset]. Copies
-  /// without a parent join [parent]. Returns the ids of the top-level copies.
-  List<NodeId> insertInto(
+  /// without a parent join [parent]. Copies still refer to the originals until
+  /// [retargetCopies], which callers run once everything is inserted.
+  InsertedCopies insertInto(
     Transaction transaction, {
     required int index,
     NodeId? parent,
@@ -88,6 +104,7 @@ class NodeFragment {
       for (final group in groups) group.id: transaction.addGroup(Group()),
     };
     final topLevel = <NodeId>[];
+    final copiesById = <NodeId, NodeId>{};
     NodeId? rehome(NodeId copyId, NodeId? groupId) {
       final inside = fresh[groupId]?.id;
       if (inside == null) topLevel.add(copyId);
@@ -102,7 +119,8 @@ class NodeFragment {
       final copy = node.copyWith(id: noId, origin: node.origin + offset);
       transaction.add(copy, index: index + offsetIndex);
       copy.groupId = rehome(copy.id, node.groupId);
+      copiesById[node.id] = copy.id;
     }
-    return topLevel;
+    return (topLevel: topLevel, copiesById: copiesById);
   }
 }
